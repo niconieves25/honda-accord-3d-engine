@@ -199,7 +199,12 @@ export function detailInternals(ctx) {
   for (const [x,y,r] of [[0,L.camY,15.9],[-L.rockX,L.rockY,8.1],[L.rockX,L.rockY,8.1]]) {
     const hole = new THREE.Path(); hole.absarc(x,y,r,0,TAU,true); holder.holes.push(hole);
   }
+  // Head pedestals carry the holders up from the port floor to the high camshaft.
+  const pedestal = new THREE.Shape();
+  [[-49,L.camY-60],[-49,y0],[49,y0],[49,L.camY-60]].forEach(([x,y], i) => i ? pedestal.lineTo(x,y) : pedestal.moveTo(x,y));
+  pedestal.closePath();
   for (const [i,z] of [192, 96, 0, -96, -192].entries()) {
+    at(add('head', plate(pedestal, 12), M.castLight), 0, 0, z);
     mark(at(add('head', plate(holder, 12), M.castLight), 0, 0, z),'camshaft-holder',i);
     mark(at(add('head', annulus(15.85, 13.08, 12), M.steel), 0, L.camY, z),'camshaft-holder',i);
     for (const x of [-40, 40]) {
@@ -215,7 +220,7 @@ export function detailInternals(ctx) {
     const id = vv.kind === 'in' ? 'intakeValves' : 'exhaustValves';
     const instance = vv.cy.i * 2 + (vv.which === 'b' ? 1 : 0);
     const valveId = vv.kind === 'in' ? 'valve-inlet' : 'valve-exhaust';
-    const stem = vv.g.children.find(m => m.geometry?.type === 'CylinderGeometry' && m.geometry.parameters.height === 80);
+    const stem = vv.stem, more = vv.more;
     if (stem) mark(stem, valveId, instance);
     mark(vv.coil, vv.kind === 'in' ? 'spring-valve-inlet' : 'spring-valve-exhaust', instance);
     const radius = vv.kind === 'in' ? 16 : 14;
@@ -229,14 +234,14 @@ export function detailInternals(ctx) {
     if (retainer) mark(replace(retainer, new THREE.CylinderGeometry(12.8, 11.5, 3, 24)), 'retainer-valve', instance + (vv.kind === 'ex' ? 8 : 0));
     // Guides, stem seals and lower spring seats stay in the head while the valve
     // and its pair of split keepers travel with the retainer.
-    const guide = washerY(id, 5.4, 2.86, 20, 0, 35, 0, M.brass, vv.sp);
-    const seal = washerY(id, 6.4, 2.86, 5, 0, 47.5, 0, M.rubber, vv.sp);
-    const sealBand = washerY(id, 6.5, 5.7, 1.2, 0, 49.2, 0, M.steel, vv.sp);
+    const guide = washerY(id, 5.4, 2.86, 32, 0, 29 + more, 0, M.brass, vv.sp);
+    const seal = washerY(id, 6.4, 2.86, 5, 0, 47.5 + more, 0, M.rubber, vv.sp);
+    const sealBand = washerY(id, 6.5, 5.7, 1.2, 0, 49.2 + more, 0, M.steel, vv.sp);
     if (vv.kind === 'in') { mark(guide, 'guide-valve', instance); mark(seal, 'seal-valve-stem', instance); mark(sealBand, 'seal-valve-stem', instance); }
-    washerY(id, 13.2, 5.5, 1.8, 0, 41.2, 0, M.darkSteel, vv.sp);
+    washerY(id, 13.2, 5.5, 1.8, 0, 41.2 + more, 0, M.darkSteel, vv.sp);
     for (const [half, a] of [0.035, Math.PI + 0.035].entries()) {
       const geo = annulus(4.5, 2.8, 3.6, a, Math.PI - 0.07); geo.rotateX(-Math.PI / 2);
-      mark(at(add(id, geo, M.steel, vv.g), 0, 76.4, 0), 'keepers-valve', (instance + (vv.kind === 'ex' ? 8 : 0)) * 2 + half);
+      mark(at(add(id, geo, M.steel, vv.g), 0, 76.4 + more, 0), 'keepers-valve', (instance + (vv.kind === 'ex' ? 8 : 0)) * 2 + half);
     }
   }
 

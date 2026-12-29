@@ -27,11 +27,11 @@ const v = (x, y, z) => new V3(x, y, z);
 export const L = {
   blockZ: [-250, 211],
   headZ: [-250, 211],
-  camY: DECK + 62, // camshaft axis
+  camY: DECK + 101.8351, // camshaft axis, solved so the timing belt closes on 113 teeth
   camBase: 16, // lobe base-circle radius (drawn)
-  rockY: DECK + 86, // rocker-shaft axis height
-  rockX: 26, // rocker shafts at ±26
-  coverY: [DECK + 100, DECK + 155],
+  rockY: DECK + 125.6, // rocker-shaft axis height
+  rockX: 30, // rocker shafts at ±30
+  coverY: [DECK + 100, DECK + 172],
   beltZ: 223.5, // timing belt plane, next to the block
   balZ: 244, // balancer belt plane, in FRONT of the timing belt (crankshaft plate calls 16, 15, 18)
   frontShift: 14, // room for the two belt planes: covers, mount, crank pulley and accessories
@@ -505,7 +505,7 @@ export function buildEngine(options = {}) {
   add('accessoryBelts', beltGeo(beltPath([[0, 0, PULLEY.crank / 2], [L.alt[0], L.alt[1], PULLEY.alternator / 2]]), L.accZ[0], 18, 4), M.rubber);
   add('accessoryBelts', beltGeo(beltPath([[0, 0, PULLEY.crank / 2], [L.psp[0], L.psp[1], PULLEY.powerSteering / 2]]), L.accZ[1], 13, 4), M.rubber);
   // power-steering hose looping over the timing end to the intake side (illustrative shared layout)
-  tube('psHose', [[L.psp[0] + 30, L.psp[1] + 30, 186], [-40, DECK + 140, 214], [80, DECK + 120, 236], [138, DECK + 20, 250], [150, 80, 262], [160, -80, 270], [175, -125, 250]], 10, M.rubber, null, 96);
+  tube('psHose', [[L.psp[0] + 30, L.psp[1] + 30, 186], [-40, DECK + 182, 214], [84, DECK + 160, 236], [138, DECK + 20, 250], [150, 80, 262], [160, -80, 270], [175, -125, 250]], 10, M.rubber, null, 96);
   // dipstick: tube and yellow loop (illustrative shared layout)
   tube('dipstick', [[-62, 60, 188], [-58, 200, 196], [-55, DECK + 60, 206], [-54, DECK + 100, 208]], 4, M.steel, null, 32, 8);
   {
@@ -679,13 +679,16 @@ export function buildEngine(options = {}) {
   const tilt = ASSUMED.valveTilt * D2R;
   const valves = [];
   const springs = [];
+  const SHORT = 81; // valve length the 42/74/76 mm offsets below were laid out for
+  const extra = (side) => (side > 0 ? ASSUMED.intakeValveLength : ASSUMED.exhaustValveLength) - SHORT;
   const valveGroup = (id, x0, z, side) => {
+    const more = extra(side);
     const dir = v(side * Math.sin(tilt), Math.cos(tilt), 0);
     const g = new THREE.Group();
     g.position.set(x0, DECK + ASSUMED.valveSeatAboveDeck, z);
     g.quaternion.setFromUnitVectors(v(0, 1, 0), dir);
     G[id].add(g);
-    at(add(id, new THREE.CylinderGeometry(2.8, 2.8, 80, 10), M.steel, g), 0, 40, 0);
+    const stem = at(add(id, new THREE.CylinderGeometry(2.8, 2.8, 80 + more, 10), M.steel, g), 0, 40 + more / 2, 0);
     at(add(id, new THREE.CylinderGeometry(side > 0 ? 16 : 14, 4, 4, 28), M.steel, g), 0, 1, 0);
     // spring and retainer stay with the head; they compress as the valve opens
     const sp = new THREE.Group();
@@ -698,10 +701,10 @@ export function buildEngine(options = {}) {
       pts.push(v(Math.cos(a) * 11, (k / 140) * 30, Math.sin(a) * 11));
     }
     const coil = add(id, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 140, 1.6, 6, false), M.steel, sp);
-    coil.position.y = 42;
+    coil.position.y = 42 + more;
     const ret = add(id, new THREE.CylinderGeometry(9, 9, 3, 16), M.darkSteel, g);
-    ret.position.y = 74;
-    return {g, sp, coil, dir, x0, z, side};
+    ret.position.y = 74 + more;
+    return {g, sp, stem, more, coil, dir, x0, z, side};
   };
   CYL.forEach((cy) => {
     for (const [k, dz] of [['a', 17], ['b', -17]]) {
@@ -710,7 +713,7 @@ export function buildEngine(options = {}) {
     }
   });
   // where a valve tip sits (top of the stem), for the rocker arms
-  const tipOf = (x0, side) => [x0 + side * Math.sin(tilt) * 76, DECK + ASSUMED.valveSeatAboveDeck + Math.cos(tilt) * 76];
+  const tipOf = (x0, side) => [x0 + side * Math.sin(tilt) * (76 + extra(side)), DECK + ASSUMED.valveSeatAboveDeck + Math.cos(tilt) * (76 + extra(side))];
   /** a rocker arm on a shaft: pad over the cam lobe at padZ, tip over the valve (or plunger) at tipZ */
   const rocker = (id, side, padZ, tipXY, tipZ, mat = M.darkSteel) => {
     const g = new THREE.Group();
@@ -733,6 +736,9 @@ export function buildEngine(options = {}) {
     add(id, new THREE.CylinderGeometry(3, 3, 12, 8), M.steel, g).position.copy(tip).add(v(0, 4, 0)); // tappet screw
     return g;
   };
+  // valve-side arm lengths, so each tip follows its own valve
+  const leverIn = tipOf(22, 1)[0] - L.rockX;
+  const leverEx = -tipOf(-22, -1)[0] - L.rockX;
   const rockers = [];
   for (const cy of CYL) {
     const ti = tipOf(22, 1), te = tipOf(-22, -1);
@@ -914,15 +920,14 @@ export function buildEngine(options = {}) {
     updateTiming(th);
     updateComponents(th,st);
     // ---- fixed valve profiles: identical inlet lift, no state/history switching
-    const lever = 24; // illustrative valve-side arm length, mm
     for (const r of rockers) {
       const ps = phase(r.cy.c, th);
       const il = intakeLift(ps);
       const mm = ASSUMED.liftScale;
-      r.inA.rotation.z = -(il.a * mm) / lever;
-      r.inB.rotation.z = -(il.b * mm) / lever;
-      r.exA.rotation.z = exhaustLift(ps) * mm / lever;
-      r.exB.rotation.z = exhaustLift(ps) * mm / lever;
+      r.inA.rotation.z = -(il.a * mm) / leverIn;
+      r.inB.rotation.z = -(il.b * mm) / leverIn;
+      r.exA.rotation.z = exhaustLift(ps) * mm / leverEx;
+      r.exB.rotation.z = exhaustLift(ps) * mm / leverEx;
     }
     for (const vv of valves) {
       const ps = phase(vv.cy.c, th);
@@ -930,7 +935,6 @@ export function buildEngine(options = {}) {
       const lift = (vv.kind === 'ex' ? exhaustLift(ps) : vv.which === 'a' ? il.a : il.b) * ASSUMED.liftScale;
       vv.g.position.set(vv.x0, DECK + ASSUMED.valveSeatAboveDeck, vv.z).addScaledVector(vv.dir, -lift);
       vv.coil.scale.y = (30 - lift) / 30;
-      vv.coil.position.y = 42;
     }
 
     // ---- visibility: hidden parts, see-through shells, isolate, selection highlight

@@ -262,7 +262,7 @@ export function detailExterior({G, M, add, at, tube, cylZ, cylX, bolt, L, CYL, D
   for (const z of [-243, -209]) bolt('coolantOutlet', -153, DECK + 47, z, 'x', 5.5);
   const outlet = hollowTube('coolantOutlet', [[-145, DECK + 44, -226], [-173, DECK + 38, -240], [-205, DECK + 30, -252]], 17, 3.4, M.rubber, 24);
   clamp('coolantOutlet', outlet.getPointAt(0.47).toArray(), outlet.getTangentAt(0.47).toArray(), 17);
-  for (const [pos, normal] of [[[80, DECK + 120, 236], [0.4, -1, 0.3]], [[150, 80, 262], [0.05, -1, 0.05]], [[160, -78, 270], [0.1, -1, -0.1]]]) {
+  for (const [pos, normal] of [[[84, DECK + 160, 236], [0.4, -1, 0.3]], [[150, 80, 262], [0.05, -1, 0.05]], [[160, -78, 270], [0.1, -1, -0.1]]]) {
     annulus('psHose', 11.5, 10, 22, pos, normal, M.steel);
     for (const dy of [-6, 0, 6]) ring('psHose', 11.6, 0.6, [pos[0], pos[1] + dy, pos[2]], normal, M.darkSteel);
   }

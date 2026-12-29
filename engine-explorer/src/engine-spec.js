@@ -51,9 +51,10 @@ export const SPEC_EVIDENCE = freeze({
 export const ASSUMED = freeze({
   rod: 142, pistonCompressionHeight: 31, pitch: 96, valveTilt: 21,
   valveSeatAboveDeck: 11, liftScale: 9,
+  intakeValveLength: 112, exhaustValveLength: 123.5,
 });
 export const ASSUMED_EVIDENCE = freeze(Object.fromEntries(Object.keys(ASSUMED).map(key => [key,
-  illustrative(key === 'liftScale' ? 'Teaching valve travel in mm, not measured F22A6 valve lift.' : 'Illustrative layout dimension; not supplied by the exploded OEM plate.'),
+  illustrative(key === 'liftScale' ? 'Teaching valve travel in mm, not measured F22A6 valve lift.' : key.endsWith('ValveLength') ? 'Overall valve length from F-series family service data; not confirmed for the A6.' : 'Illustrative layout dimension; not supplied by the exploded OEM plate.'),
 ])));
 
 // The A6 has one fixed profile for each valve function. Windows are degrees after
@@ -83,14 +84,13 @@ export const CAM_LAYOUT = freeze([
 
 export const RATIO = freeze({cam: 0.5, distributor: 0.5, balanceFront: 2, balanceRear: -2});
 // Honda names the original timing belt 113RU24: 113 teeth, 24 mm wide, 9.525 mm pitch.
-// Pulley tooth counts are read from service-manual drawings, not measured. The drawn
-// belt carries 105 teeth at the true pitch because the illustrative camshaft axis sits
-// about 38 mm lower than on the real head; raising it needs full-length valves first.
+// Pulley tooth counts are read from service-manual drawings, not measured. The camshaft
+// height in engine.js is solved so that the drawn belt closes on exactly 113 teeth.
 const BELT_PITCH = 9.525;
 const pitchDiameter = teeth => teeth * BELT_PITCH / Math.PI;
 export const BELTS = freeze({
   pitch: BELT_PITCH, thickness: 3.5,
-  timing: {oemTeeth: 113, oemLengthMm: 1076.3, widthMm: 24, drawnTeeth: 105, crank: 20, cam: 40, waterPump: 19},
+  timing: {oemTeeth: 113, oemLengthMm: 1076.3, widthMm: 24, drawnTeeth: 113, crank: 20, cam: 40, waterPump: 19},
   balance: {widthMm: 14, drawnTeeth: 70, crank: 38, shaft: 19},
 });
 export const PULLEY = freeze({crank: 150, alternator: 62, powerSteering: 104,
