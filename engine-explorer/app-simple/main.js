@@ -14,8 +14,8 @@ import {lighten} from '../landing/lighten.js';
 import {softboxes} from '../landing/softboxes.js';
 
 const COPY = {
-  es: {title: 'Motor F22A6 en 3D', skip: 'Ir a la lista de piezas', back: 'Accord 1993', size: 'Cambiar el tamaño del texto', canvas: 'Motor en 3D. Usa las flechas para girarlo y los signos más y menos para acercarlo.', name: 'Motor F22A6', does: 'Arrástralo para girarlo. Toca una pieza para saber qué hace.', listen: 'Escuchar', whole: 'Ver todo el motor', find: 'O elige una pieza', none: 'Todas', views: 'Cómo ver el motor', full: 'Completo', cut: 'Cortado', crank: 'Por dentro', apart: 'Desarmado', on: 'Encender', off: 'Apagar', pieces: 'Piezas una por una', complete: 'Explorador completo'},
-  en: {title: 'F22A6 engine in 3D', skip: 'Go to the list of parts', back: 'Accord 1993', size: 'Change text size', canvas: '3D engine. Use the arrow keys to turn it and plus and minus to zoom.', name: 'F22A6 engine', does: 'Drag to turn it. Tap a part to learn what it does.', listen: 'Listen', whole: 'See the whole engine', find: 'Or choose a part', none: 'All', views: 'How to look at the engine', full: 'Whole', cut: 'Cut open', crank: 'Inside', apart: 'Taken apart', on: 'Start', off: 'Stop', pieces: 'Parts one by one', complete: 'Full explorer'},
+  es: {title: 'Motor F22A6 en 3D', skip: 'Ir a la lista de piezas', back: 'Accord 1993', size: 'Cambiar el tamaño del texto', canvas: 'Motor en 3D. Usa las flechas para girarlo y los signos más y menos para acercarlo.', name: 'Motor F22A6', does: 'Arrástralo para girarlo. Toca una pieza para saber qué hace.', listen: 'Escuchar', whole: 'Ver todo el motor', find: 'O elige una pieza', none: 'Todas', views: 'Cómo ver el motor', full: 'Completo', cut: 'Cortado', crank: 'Por dentro', apart: 'Desarmado', on: 'Encender', off: 'Apagar', flat: 'Este navegador no puede mostrar el modelo en 3D. Elige una pieza para saber qué hace.', pieces: 'Piezas una por una', complete: 'Explorador completo'},
+  en: {title: 'F22A6 engine in 3D', skip: 'Go to the list of parts', back: 'Accord 1993', size: 'Change text size', canvas: '3D engine. Use the arrow keys to turn it and plus and minus to zoom.', name: 'F22A6 engine', does: 'Drag to turn it. Tap a part to learn what it does.', listen: 'Listen', whole: 'See the whole engine', find: 'Or choose a part', none: 'All', views: 'How to look at the engine', full: 'Whole', cut: 'Cut open', crank: 'Inside', apart: 'Taken apart', on: 'Start', off: 'Stop', flat: 'This browser cannot show the 3D model. Choose a part to learn what it does.', pieces: 'Parts one by one', complete: 'Full explorer'},
 };
 const params = new URLSearchParams(location.search);
 if (params.get('view') === 'assembly') location.replace('completo.html' + location.search); // old links to the assembly film
@@ -27,7 +27,7 @@ let T, L, stage = null;
 
 function card() {
   const p = state.part && L.parts[state.part];
-  $('#name').textContent = p ? p.name : T.name;$('#does').textContent = p ? p.does : T.does;
+  $('#name').textContent = p ? p.name : T.name;$('#does').textContent = p ? p.does : html.classList.contains('no-3d') ? T.flat : T.does;
   $('.card-tools').hidden = !p;$('#piece').value = state.part ?? '';
   $('#run').textContent = state.running ? T.off : T.on;
   for (const b of $$('[data-view]')) b.setAttribute('aria-pressed', String(b.dataset.view === state.view));
@@ -67,7 +67,7 @@ function createStage(canvas) {
   const goal = () => {
     const [t, az, el, d, need] = LOOK[state.view], a = az * Math.PI / 180, e = el * Math.PI / 180, aspect = w / h;
     const target = new THREE.Vector3(...t), dir = new THREE.Vector3(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e));
-    let dist = d * Math.max(1, need * (aspect < .9 ? 1 : 1.7) / aspect);
+    let dist = d * (aspect < .9 ? Math.max(2, need / aspect) : Math.max(1, need * 1.7 / aspect));
     if (state.part) { engine.setExplode(state.view === 'apart' ? 1 : 0);target.lerp(engine.anchorOf(state.part), .45);dist *= .8; }
     return {target: target.multiplyScalar(.001), dir, dist};
   };
@@ -123,7 +123,7 @@ function createStage(canvas) {
     camera.position.setFromSpherical(s).add(controls.target);wake();
   });
   addEventListener('resize', () => { resize();show(true); });
-  canvas.addEventListener('webglcontextlost', () => { stage = null;html.classList.add('no-3d'); });
+  canvas.addEventListener('webglcontextlost', () => { stage = null;html.classList.add('no-3d');card(); });
   resize();show(true);
   return {show, wake, info: () => ({calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, idle: !frame})};
 }
@@ -148,6 +148,6 @@ if (PART[params.get('part')]) state.part = params.get('part');
 translate();
 requestAnimationFrame(() => setTimeout(() => {
   try { stage = createStage($('#stage'));html.classList.add('ready'); }
-  catch (error) { console.warn('3D is unavailable; showing the still picture.', error);html.classList.add('no-3d'); }
+  catch (error) { console.warn('3D is unavailable; showing the still picture.', error);html.classList.add('no-3d');card(); }
 }, 30));
 window.__engine = {state, info: () => stage?.info()}; // for visual checks
