@@ -174,8 +174,10 @@ export function createStoryStage(canvas, onChange) {
     const e = t - 1; // the engine's own story starts one section later than the page
     const [a, b, k0] = track(CAMERA, t), k = k0 * k0 * (3 - 2 * k0), portrait = size.w / size.h < .9, aspect = size.w / size.h;
     const v = a.map((x, i) => mix(x, b[i], k));
+    // On a phone the painted car fills the width under its text, and the open cylinder ends above its own.
+    const body = ease(.9, 1.1, t) * (1 - ease(1.5, 1.72, t)), strokes = ease(4.85, 5.05, t) * (1 - ease(8.85, 9.1, t));
     // Beside the copy the picture has about half the width, so it needs a wider screen.
-    const need = mix(a[9], b[9], k) * (portrait ? 1 : 1 + .8 * Math.min(1, v[7] / .12)), far = Math.exp(mix(Math.log(a[6]), Math.log(b[6]), k)) * Math.max(1, need / aspect);
+    const need = mix(a[9], b[9], k) * (portrait ? 1 : 1 + .8 * Math.min(1, v[7] / .12)), far = Math.exp(mix(Math.log(a[6]), Math.log(b[6]), k)) * Math.max(1, need / aspect) * (portrait ? 1 - .24 * body - .03 * ease(20.6, 20.9, t) + .42 * strokes : 1);
     // Seated, a narrow screen gets a wider lens instead of stepping back through the seat.
     const seat = ease(19.1, 19.45, t) * (1 - ease(20.02, 20.16, t)), dist = mix(far, Math.min(far, .9), seat);
     const az = v[4] * Math.PI / 180, el = v[5] * Math.PI / 180;
@@ -183,8 +185,8 @@ export function createStoryStage(canvas, onChange) {
     camera.position.set(target.x + dist * Math.sin(az) * Math.cos(el), target.y + dist * Math.sin(el), target.z + dist * Math.cos(az) * Math.cos(el));
     camera.lookAt(target);camera.aspect = aspect;
     // Copy sits beside the engine on wide screens and below it on tall ones.
-    const sx = portrait ? 0 : v[7], sy = portrait ? (v[7] > .07 ? -.17 * Math.min(1, v[7] / .12) : mix(v[8] * .7, .12, ease(20.1, 20.36, t))) : v[8], low = portrait ? ease(19.05, 19.5, t) * (1 - ease(20.02, 20.2, t)) : 0;
-    camera.setViewOffset(size.w, size.h, -sx * size.w, -mix(sy, .2, low) * size.h, size.w, size.h);
+    const sx = portrait ? 0 : v[7], sy = portrait ? (v[7] > .07 ? -.17 * Math.min(1, v[7] / .12) : mix(v[8] * .7, .16, ease(20.1, 20.36, t)) + .16 * body) : v[8], low = portrait ? ease(19.05, 19.5, t) * (1 - ease(20.02, 20.2, t)) : 0;
+    camera.setViewOffset(size.w, size.h, -sx * size.w, -mix(sy - (portrait ? .04 * strokes : 0), .2, low) * size.h, size.w, size.h);
 
     const dusk = 1 - ease(20.5, 20.7, t), night = ease(17.88, 18.06, t) * dusk, dark = ease(2.8, 3, e) * dusk;
     groundAt(t);DEEP.copy(wash).multiplyScalar(.5);backdrop.value.copyLinearToSRGB(DEEP);
