@@ -75,7 +75,8 @@ Remaining limits are explicit:
 - Rod length 142 mm, cylinder pitch 96 mm, valve lift/angles, piston pin and journal diameters, casting envelopes and many fastener details are nominal teaching geometry, not verified machining dimensions.
 - The 1-3-4-2 firing sequence and counter-rotating balance shafts at twice crank speed are implemented and tested. A primary A6 service-manual page for these entries remains pending in the evidence registry. Cam and distributor run at half crank speed.
 - The balance belt runs in front of the timing belt, and both tensioners share one centre and press on the back of their belts. Pulley centres are scaled from the family service manual, page 5-39.
-- Both belts are drawn at a 9.525 mm tooth pitch. The timing belt has 105 teeth (about 1,000 mm); the real one has 113 (1,076.3 mm). The model's camshaft sits about 38 mm too low, which accounts for nearly all of the difference. The balance-belt pitch and tooth count are assumed.
+- Both belts are drawn at a 9.525 mm tooth pitch. The timing belt has the original 113 teeth (1,076.3 mm), and the camshaft height is solved to close it. The balance-belt pitch and tooth count are assumed.
+- Valves are drawn 112 mm (intake) and 123.5 mm (exhaust) long, from family service data that is not confirmed for the A6. Valve angle, rocker shape and lift remain illustrative.
 - The rear balance drive includes a belt-driven input and reversing gear pair. Its positions, tooth profiles, phases and belt meshing are illustrative.
 - Vacuum routing, emissions equipment calibration and ECU thresholds remain unresolved. IAB travel is an independent educational state, not an RPM-triggered factory simulation.
 - Oil/coolant paths are schematic; pressures, temperatures, loads, deformation, tolerances and complete collision clearance are not simulated.
