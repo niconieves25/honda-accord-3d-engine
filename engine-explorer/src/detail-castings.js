@@ -157,7 +157,10 @@ export function detailCastings(ctx) {
     rib('head',[s*116,DECK+93,z0+6],[s*116,DECK+93,z1-6],4,4,M.castLight);
   }
   for(const z of [z0,z1-7]) {
-    const end=roundRect(-113,DECK+15,113,DECK+100,5);hole(end,0,L.camY,17);
+    // The camshaft runs at the head's top face, so each end wall has a half-round saddle.
+    const end=new THREE.Shape(),rise=DECK+100-L.camY,sx=Math.sqrt(17*17-rise*rise),sa=Math.atan2(rise,sx);
+    end.moveTo(-113,DECK+15);end.lineTo(113,DECK+15);end.lineTo(113,DECK+100);end.lineTo(sx,DECK+100);
+    end.absarc(0,L.camY,17,sa,Math.PI-sa,true);end.lineTo(-113,DECK+100);end.closePath();
     at(add('head',extrude(end,7),M.castLight),0,0,z);
   }
 
@@ -220,19 +223,20 @@ export function detailCastings(ctx) {
   // ---------------------------------------------------- shaped timing covers and fine moulded ribbing
   clear('timingCoverUpper');clear('timingCoverLower');
   const upperCover=new THREE.Shape();
-  upperCover.moveTo(-73,201);upperCover.lineTo(-72,310);
-  upperCover.bezierCurveTo(-69,356,-40,371,0,373);
-  upperCover.bezierCurveTo(39,373,68,354,73,316);
+  upperCover.moveTo(-73,201);upperCover.lineTo(-72,L.camY+27);
+  upperCover.bezierCurveTo(-69,L.camY+61,-40,L.camY+74,0,L.camY+76);
+  upperCover.bezierCurveTo(39,L.camY+76,68,L.camY+59,74,L.camY+27);
   upperCover.lineTo(112,217);upperCover.quadraticCurveTo(113,205,99,204);
   upperCover.lineTo(61,204);upperCover.lineTo(61,225);upperCover.lineTo(8,225);upperCover.lineTo(8,201);upperCover.closePath();
   const coverMat=M.plasticPlain;
   at(add('timingCoverUpper',extrude(upperCover,7,2.2),coverMat),0,0,246);
   tube('timingCoverUpper',upperCover.getPoints(36).map(p=>[p.x,p.y,255]),1.7,coverMat,null,120,6);
-  for(let y=238;y<=338;y+=5) {
-    const half=y>315?Math.max(40,69-(y-315)*.5):70;
+  const shoulder=L.camY+32;
+  for(let y=238;y<=L.camY+55;y+=5) {
+    const half=y>shoulder?Math.max(40,69-(y-shoulder)*.7):70;
     for(const s of [-1,1])rib('timingCoverUpper',[s*23,y,255],[s*half,y,255],1.2,1.3,coverMat);
   }
-  at(add('timingCoverUpper',new RoundedBoxGeometry(40,114,2,2,4),coverMat),0,295,257);
+  at(add('timingCoverUpper',new RoundedBoxGeometry(40,L.camY-169,2,2,4),coverMat),0,(L.camY+307)/2,257);
   for(const [x,y] of [[-67,207],[101,215],[86,262]]){washer('timingCoverUpper',x,y,256,'z',9,4,coverMat);bolt('timingCoverUpper',x,y,259,'z',5.5,M.darkSteel);}
   const lower=new THREE.Shape();
   lower.moveTo(-103,207);lower.lineTo(6,207);lower.lineTo(6,228);lower.lineTo(61,228);lower.lineTo(61,207);lower.lineTo(108,207);
