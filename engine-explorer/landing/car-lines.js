@@ -1,7 +1,9 @@
 // A 1993 Accord sedan drawn as ink lines around the reconstructed engine.
-// The contours come from body-shape.js, which follows Honda's dimensioned four-view drawing.
+// The lines are traced from the solid body (scripts/trace-car.mjs), so the drawing and the painted car are the
+// same car. The body also hides the lines behind it, as in a technical drawing, and gives the outer contour.
 import * as THREE from 'three';
-import {bonnetFront, bonnetRear, crease, edgeH, flank, lid, noseAt, roof, screen, sideZ, skin, tailAt, top} from './body-shape.js';
+import {noseAt, skin, tailAt} from './body-shape.js';
+import * as drawing from './car-drawing.js';
 export {skin};
 import {LineSegments2} from 'three/addons/lines/LineSegments2.js';
 import {LineSegmentsGeometry} from 'three/addons/lines/LineSegmentsGeometry.js';
@@ -14,7 +16,7 @@ export const AXLES = [925, 3645], WHEEL_H = 304, TRACK = 738;
 /** the engine sits this far to the left of the car's centre, so the gearbox clears the right wheel (estimated) */
 export const SIDE = 130;
 export const ROAD_Y = -CRANK_H;
-export const INK = new THREE.Color(0x15191c), PALE = new THREE.Color(0xe9dccd), DAY = new THREE.Color(0xd0d7d9), DEEP = new THREE.Color(0x221913);
+export const INK = new THREE.Color(0x15191c), PALE = new THREE.Color(0xe9dccd), DAY = new THREE.Color(0xd0d7d9), DEEP = new THREE.Color(0x221913); // DEEP follows the background of the part being shown
 // The drawing stays clear of the words: it fades out beside the copy, under the header and behind the list
 // of parts, while the metal stays whole. shy: screen size in device pixels, strength, how far the copy is
 // to the side (0 centred, 1 beside, -1 below on tall screens). shyEdge: header height in device pixels.
@@ -38,44 +40,14 @@ export const nose = (z, h) => place(noseAt(z, h)), tail = (z, h) => place(tailAt
 /** height of the bodywork seen from above at station s, z from the centre */
 export function over(s, z) { let a = 0, b = .66;for (let i = 0; i < 24; i++) { const m = (a + b) / 2;if (skin(s, m)[0] < Math.abs(z)) a = m;else b = m; } return skin(s, a)[1]; }
 
+const SKIN = new Set(['paint', 'glass', 'black', 'lens', 'amber', 'redLens']), UNDER = /^(floor|core|liner|cowl|wipers)/;
 export function buildCar() {
-  const heavy = [], fine = [];
   const V = (s, h, z) => new THREE.Vector3(s - CRANK_S, h - CRANK_H, z);
   const stroke = (into, points) => { for (let i = 0; i < points.length - 1; i++) into.push(...points[i].toArray(), ...points[i + 1].toArray()); };
   const run = (f, a, b, n = 60) => Array.from({length: n + 1}, (_, i) => f(mix(a, b, i / n)));
-  const both = (into, f, a, b, n) => { for (const side of [1, -1]) stroke(into, run(x => f(x, side), a, b, n)); };
-  const sides = (into, points) => { for (const side of [1, -1]) stroke(into, points.map(([s, h, z]) => V(s, h, z * side))); };
-  /** smooth line through [s, h] stations on the flank, mirrored to both sides */
-  const onSide = (into, stations, closed = false, n = 90) => { const c = new THREE.CatmullRomCurve3(stations.map(([s, h]) => new THREE.Vector3(s, h, 0)), closed, 'catmullrom', .35);sides(into, c.getPoints(n).map(p => [p.x, p.y, flank(p.x, p.y)])); };
-  const along = (into, h, a, b, n = 90) => sides(into, run(s => [s, h(s), flank(s, h(s))], a, b, n));
-
-  // silhouette, belt, pressed line and sill
-  stroke(heavy, run(s => V(s, top(s), 0), 108, 4612, 170));
-  along(heavy, s => edgeH(s) - .1, 262, 4540, 140);along(fine, crease, 400, 4440, 120);along(heavy, () => 277, 1303, 3267, 40);along(fine, () => 196, 1310, 3262, 40);
-  for (const h of [500, 578]) along(fine, () => h, 1300, 3300, 50);
-  // bonnet, screens, roof, boot lid
-  stroke(fine, run(z => V(bonnetFront(z), lid(bonnetFront(z), z), z), -712, 712, 50));stroke(fine, run(z => V(bonnetRear(z), lid(bonnetRear(z), z), z), -722, 722, 50));
-  sides(fine, run(s => { const z = mix(390, 596, (s - 178) / 1062);return [s, lid(s, z), z]; }, 200, 1180, 40));
-  for (const w of ['front', 'rear']) { for (const v of [0, 1]) stroke(heavy, run(u => V(...screen(w, u, v)), -1, 1, 50));sides(heavy, run(v => screen(w, 1, v), 0, 1, 30)); }
-  sides(heavy, run(v => roof(1, v), 0, 1, 40));
-  stroke(fine, run(z => V(tailAt(z, 940)[0], 940, z * .86), -760, 760, 50));
-  // side windows, pillars and doors
-  onSide(heavy, [[1548, 868], [1800, 1038], [2195, 1296], [2671, 1328], [3244, 1322], [3530, 1066], [3556, 990], [3516, 920], [2550, 892]], true, 220);
-  for (const [a, b] of [[[2502, 888], [2606, 1326]], [[2631, 890], [2696, 1328]], [[3192, 906], [3192, 1322]]]) onSide(fine, [a, b], false, 16);
-  onSide(fine, [[1470, 856], [1440, 757], [1432, 590], [1458, 277]], false, 40);onSide(fine, [[2568, 882], [2556, 820], [2534, 600], [2530, 277]], false, 40);onSide(fine, [[3497, 910], [3497, 700], [3400, 620], [3300, 508], [3249, 350], [3246, 277]], false, 40);
-  for (const s of [2282, 3236]) onSide(fine, [[s, 726], [s + 165, 726], [s + 165, 790], [s, 790]], true, 40);
-  // wheel arches
-  for (const axle of AXLES) both(heavy, (a, side) => { const s = axle + 378 * Math.cos(a), h = 304 + 378 * Math.sin(a);return V(s, h, side * sideZ(s, h)); }, -.08, Math.PI + .08, 60);
-  // nose: bumper, grille, lamps
-  for (const [h, z, into] of [[571, 835, heavy], [520, 832, fine], [283, 829, heavy]]) stroke(into, run(u => nose(u, h), -z, z, 90));
-  const plate = (into, f, z0, z1, h0, h1) => { stroke(into, run(z => f(z, h0), z0, z1, 20));stroke(into, run(z => f(z, h1), z0, z1, 20));for (const z of [z0, z1]) stroke(into, run(h => f(z, h), h0, h1, 6)); };
-  plate(heavy, nose, -322, 322, 580, 644);for (const h of [602, 622]) stroke(fine, run(z => nose(z, h), -300, 300, 20));
-  for (const s of [1, -1]) { plate(heavy, nose, s * 334, s * 790, 578, 662);plate(fine, nose, s * 690, s * 690, 578, 662);plate(fine, nose, s * 490, s * 700, 322, 432); }
-  plate(fine, nose, -480, 480, 322, 432);
-  // tail
-  for (const [h, z, into] of [[614, 843, heavy], [520, 841, fine], [283, 838, heavy], [940, 790, heavy]]) stroke(into, run(u => tail(u, h), -z, z, 90));
-  for (const s of [1, -1]) { plate(heavy, tail, s * 306, s * 786, 684, 846);plate(fine, tail, s * 560, s * 560, 684, 846); }
-  plate(fine, tail, -260, 260, 700, 840);
+  /** the traced lines as pairs of points */
+  const read = text => { const d = new Int16Array(Uint8Array.from(atob(text), c => c.charCodeAt(0)).buffer), out = [];for (let i = 0; i < d.length;) { const n = d[i++];for (let k = 0; k < n - 1; k++) for (let j = 0; j < 6; j++) out.push(d[i + k * 3 + j] / 8);i += n * 3; } return out; };
+  const heavy = read(drawing.heavy), fine = read(drawing.fine);
 
   const root = new THREE.Group(), materials = [];
   const ink = (list, into) => {
@@ -85,8 +57,30 @@ export function buildCar() {
       into(new LineSegmentsGeometry().setPositions(segments), material);
     }
   };
-  const lines = (geometry, material, parent) => { const m = new LineSegments2(geometry, material);m.frustumCulled = false;m.renderOrder = 20;parent.add(m); };
-  ink([[heavy, 1.9, .95], [fine, 1.1, .6]], (g, m) => lines(g, m, root));
+  const lines = (geometry, material, parent) => { const m = new LineSegments2(geometry, material);m.frustumCulled = false;m.renderOrder = 23.6;parent.add(m); };
+  ink([[heavy, 1.5, .9], [fine, 1, .55]], (g, m) => lines(g, m, root));
+  // The body itself, unseen. Two passes over the same metal: one only marks where it is, so it hides the lines
+  // behind; the other is a hair wider and drawn only outside that mark. What is left is the contour of the car.
+  const shell = new THREE.Group();root.add(shell);
+  const pass = (width, push, more) => new THREE.ShaderMaterial({transparent: true, side: THREE.DoubleSide, uniforms: {ink: {value: new THREE.Color(INK)}, alpha: {value: 1}, wide: {value: width}, push: {value: push}, size: {value: new THREE.Vector2(1, 1)}, shy, shyEdge},
+    vertexShader: `uniform float wide, push;uniform vec2 size;
+      void main() {
+        vec4 at = modelViewMatrix * vec4(position, 1.);at.xyz += normalize(at.xyz) * push;gl_Position = projectionMatrix * at;
+        vec2 d = normalize(normalMatrix * normal).xy;float l = length(d);if (l > .0001) gl_Position.xy += d / l * wide * 2. / size * gl_Position.w;
+      }`,
+    fragmentShader: SHY + `uniform vec3 ink;uniform float alpha;void main() { gl_FragColor = vec4(ink, alpha * clearOfText());\n#include <colorspace_fragment>\n}`, ...more});
+  const ours = {stencilWrite: true, stencilRef: 2, stencilFuncMask: 2, stencilWriteMask: 2};
+  const mask = pass(0, .014, {...ours, colorWrite: false, stencilZPass: THREE.ReplaceStencilOp, stencilZFail: THREE.ReplaceStencilOp}), contour = pass(1.7, .02, {...ours, depthWrite: false, stencilFunc: THREE.NotEqualStencilFunc, stencilZPass: THREE.ReplaceStencilOp});
+  // The door mirrors stand in front of the car, where the mark above would swallow their contour: they get their own.
+  const mirror = pass(1.5, 0, {depthWrite: false, side: THREE.BackSide});mirror.uniforms = contour.uniforms;
+  Object.assign(contour, {color: contour.uniforms.ink.value});contour.userData = {opacity: .95, width: 1.7};
+  /** takes over the shape of finished body parts */
+  const wear = group => group.traverse(m => {
+    if (!m.isMesh || !SKIN.has(m.name) || UNDER.test(m.parent.name)) return;
+    const {position, normal} = m.geometry.attributes, g = new THREE.BufferGeometry().setAttribute('position', position).setAttribute('normal', normal), all = m.geometry.index.array;g.setIndex(new THREE.BufferAttribute(all.subarray(m.geometry.userData.near), 1));
+    [mask, contour].forEach((material, i) => { const q = new THREE.Mesh(g, material);q.renderOrder = 23.4 + i * .1;shell.add(q); });
+    if (m.name === 'paint' && m.parent.name.startsWith('doorF')) { const q = new THREE.Mesh(g, mirror);q.renderOrder = 23.6;shell.add(q); }
+  });
 
   // The four wheels are separate: they roll, steer and ride over bumps. Outside faces +z.
   const tyre = [], rim = [], at = (r, a, z) => new THREE.Vector3(r * Math.cos(a), r * Math.sin(a), z);
@@ -101,13 +95,16 @@ export function buildCar() {
     hub.position.copy(V(axle, WHEEL_H, side * TRACK));face.rotation.y = side < 0 ? Math.PI : 0;
     hub.add(spin);spin.add(face);root.add(hub);wheels.push({hub, spin, face, side, front: axle === AXLES[0], y: hub.position.y});
   }
-  ink([[tyre, 1.9, .95], [rim, 1.1, .6]], (g, m) => { for (const w of wheels) lines(g, m, w.face); });
+  ink([[tyre, 1.6, .92], [rim, 1, .55]], (g, m) => { for (const w of wheels) lines(g, m, w.face); });
+  // A near wheel hides the far one, and its tread has a contour too.
+  const drum = new THREE.CylinderGeometry(303, 303, 172, 72).rotateX(Math.PI / 2).translate(0, 0, -8);
+  for (const w of wheels) [mask, contour].forEach((material, i) => { const q = new THREE.Mesh(drum, material);q.renderOrder = 23.4 + i * .1;w.face.add(q); });
   root.scale.setScalar(.001);root.position.z = -SIDE / 1000;
   return {
-    root, wheels,
+    root, wheels, wear,
     /** k: opacity, night: 0 ink on silver, 1 pale lines on the dark ground */
-    set(k, night) { root.visible = k > .004;for (const m of materials) { fade(m, m.userData.opacity * k, night); } },
+    set(k, night) { root.visible = k > .004;for (const m of materials) { fade(m, m.userData.opacity * k, night); }fade(contour, contour.userData.opacity * k, night);contour.uniforms.alpha.value = contour.opacity; },
     keepClear(w, h, ratio, strength, beside) { shy.value.set(w * ratio, h * ratio, strength, beside);shyEdge.value = 64 * ratio; },
-    setSize(w, h) { for (const m of materials) { m.resolution.set(w, h);m.linewidth = m.userData.width * Math.min(1, Math.max(.55, w / 1100)); } },
+    setSize(w, h) { for (const m of materials) { m.resolution.set(w, h);m.linewidth = m.userData.width * Math.min(1, Math.max(.55, w / 1100)); }contour.uniforms.size.value.set(w, h);contour.uniforms.wide.value = contour.userData.width * Math.min(1, Math.max(.6, w / 1100)); },
   };
 }

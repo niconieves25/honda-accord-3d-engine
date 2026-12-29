@@ -2,7 +2,9 @@
 
 `../index.html` is built from `landing/` by `node scripts/build-landing.mjs`. Scrolling moves one camera through the car and the same F22A6 model the explorer uses; nothing plays by itself.
 
-The eleven parts, in the owner's order: body, engine, clutch and gearbox, front-wheel drive, suspension, steering, brakes and wheels, fuel and exhaust, cooling, electrical system, interior.
+The eleven parts, in the owner's order: body, engine, clutch and gearbox, front-wheel drive, suspension, steering, brakes and wheels, fuel and exhaust, cooling, electrical system, interior. After them the bodywork closes over everything and the story ends with the whole car.
+
+Each part has its own ground colour (`GROUNDS` in `story-stage.js`). A system stays in the car once its section is over: it steps back towards the ground colour and is drawn only where the current system is not (`stand` in `solids.js`), so it can never cover it. The page opens with the name sliding in from the left and then the car being drawn; any scroll, tap or key skips it, and reduced motion never shows it.
 
 | File | Role |
 | --- | --- |
@@ -10,7 +12,8 @@ The eleven parts, in the owner's order: body, engine, clutch and gearbox, front-
 | `landing/charge.js` | Particles and flame inside cylinder 1. |
 | `landing/body-shape.js` | The outside shape of the car as functions, read off Honda's dimensioned four-view drawing. The drawing and the solid body share it. |
 | `landing/solid-body.js` | Hood, fenders, body sides, doors, roof, trunk lid, glass, bumpers, grille, mirrors, mouldings and emblems, one group per panel. |
-| `landing/car-lines.js` | The car and its wheels drawn as lines. |
+| `landing/car-lines.js` | The car and its wheels as a line drawing. The unseen body hides the lines behind it and gives the outer contour. |
+| `landing/car-drawing.js` | The lines themselves, traced from the solid body and lamps by `scripts/trace-car.mjs`. Run it after changing the body; `npm run build` does. |
 | `landing/car-systems.js` | Every system outside the engine, drawn as lines, with what flows through it and the places the labels point to. |
 | `landing/solid.js` | Workshop for solid parts: castings and forgings as distance fields meshed in the browser, plus turned parts, springs, bolts and finishes. |
 | `landing/solid-corners.js` | Front and rear suspension of one side, with hubs, discs and calipers. The other side is its mirror image. |
@@ -34,7 +37,7 @@ The eleven parts, in the owner's order: body, engine, clutch and gearbox, front-
 - Clutch controls, gearbox, driveshafts, steering, fuel, exhaust, cooling, electrics, suspension, brakes and wheels are solid parts modelled from the factory frame chart and the 1993 EX 5-speed parts catalogue. The comment at the top of `solid-corners.js`, `solid-brakes.js`, `solid-gearbox.js`, `solid-drive.js`, `solid-fuel.js`, `solid-cooling.js` , `solid-electric.js` and `solid-cabin.js` lists the sources and names every dimension that is approximate.
 - The other systems in `car-systems.js` are still sketches: positions and shapes are approximate until each one is modelled from its drawings.
 - No Honda drawing, plate or manual page is stored here; only shapes and measurements read from them.
-- To stay smooth, solid parts are drawn only in their own sections, phones get a coarser mesh, and engine parts sealed inside the closed engine are not drawn.
+- To stay smooth, systems that have stepped back use a much lighter mesh and cast no shadow, those shut inside the finished car are not drawn, phones get a coarser mesh, and engine parts sealed inside the closed engine are not drawn.
 - Sourced figures: 4704 mm length, 2720 mm wheelbase, 1476/1481 mm track, 4.06 final drive, 16.1:1 steering and 3.13 turns. Sources disagree on gears 3 to 5, so only rounded engine turns per wheel turn are shown.
 - The body follows Honda's four-view drawing of the 1993 sedan, scaled axle to axle; a point can be off by about 10 mm. How full each panel is between the drawn lines, panel gaps, paint colour and lettering are approximate. Lamps, mouldings, badges, paint colour, gauges, heater controls and the grey interior were checked by eye against photographs of 1993 EX 5-speed sedans; no photograph is in the repository.
 - Particles and flame illustrate the four strokes. They are not a flow simulation.

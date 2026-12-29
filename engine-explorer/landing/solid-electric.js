@@ -9,7 +9,7 @@
 import * as THREE from 'three';
 import {CRANK_H, CRANK_S, nose, over, SIDE, tail} from './car-lines.js';
 import {lampTop} from './body-shape.js';
-import {bar, bent, block, bolt, boss, carve, cast, drum, fuse, Kit, limb, nut, P, plate, rod, sheet, spun, turned} from './solid.js';
+import {bar, bent, block, bolt, boss, carve, cast, drum, fuse, Kit, limb, nut, P, plate, rod, sheet, spun, trace, turned} from './solid.js';
 
 const TAU = Math.PI * 2, X = P(1, 0, 0), Y = P(0, 1, 0), Z = P(0, 0, 1), FRONT = P(-1, 0, 0), IN = P(0, 0, -1), DOWN = P(0, -1, 0), O = P(0, 0, 0);
 const V = (s, h, z) => P(s - CRANK_S, h - CRANK_H, z);
@@ -101,7 +101,11 @@ export function buildLamps(Q) {
   // Lamps. Each lens is a piece of the bodywork; behind it sit the reflector, the bulb and the housing.
   const level = (h, z) => typeof h === 'function' ? h(z) : h;
   const face = (on, z0, z1, h0, h1, s, deep = 0) => (u, v) => { const z = z0 + (z1 - z0) * u, p = on(s * z, level(h0, z) + (level(h1, z) - level(h0, z)) * v);p.x += deep;return p; };
-  const pane3 = (finish, on, s, z0, z1, h0, h1, deep, thick = 3) => k.add(finish, sheet(s > 0 === (on === nose) ? face(on, z0, z1, h1, h0, s, deep) : face(on, z0, z1, h0, h1, s, deep), 22, 6, thick));
+  const pane3 = (finish, on, s, z0, z1, h0, h1, deep, thick = 3) => {
+    const f = s > 0 === (on === nose) ? face(on, z0, z1, h1, h0, s, deep) : face(on, z0, z1, h0, h1, s, deep), g = sheet(f, 22, 6, thick);
+    if (trace.seen) { const n = 16, round = Array.from({length: 4 * n + 1}, (_, i) => { const e = i >> 4 & 3, q = i % n / n;return f(...[[q, 0], [1, q], [1 - q, 1], [0, 1 - q]][e]); });g.userData.rim = round.slice(1).flatMap((p, i) => [round[i], p]); }
+    return k.add(finish, g);
+  };
   /** closed tub behind a lens: walls round its edge and a back wall, `depth` along the car */
   const tub = (finish, on, s, z0, z1, h0, h1, depth, thick = 2.5) => {
     const at = (a, b, d) => { const z = (z0 + z1) / 2 + a * (z1 - z0) / 2 * (1 - .07 * d), top = level(h1, z), p = on(s * z, (h0 + top) / 2 + b * (top - h0) / 2 * (1 - .1 * d));p.x += (on === nose ? 1 : -1) * depth * d;return p; };

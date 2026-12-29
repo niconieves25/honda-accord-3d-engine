@@ -10,7 +10,7 @@
 import * as THREE from 'three';
 import {CRANK_H, CRANK_S} from './car-lines.js';
 import {along, ARCH, AXLE_H, bonnetFront, bonnetRear, crease, curve, edgeH, edgeZ, flank, FRONT_AXLE, glassTop, HOUSE, lampTop, lid, rail, REAR_AXLE, roof, screen, wrap} from './body-shape.js';
-import {bar, bent, block, bolt, carve, cast, fuse, Kit, limb, P, rod, turned} from './solid.js';
+import {bar, bent, block, bolt, carve, cast, fuse, Kit, limb, P, rod, trace, turned} from './solid.js';
 
 const V = (s, h, z) => P(s - CRANK_S, h - CRANK_H, z), O = P(0, 0, 0), UP = P(0, 1, 0);
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), mix = (a, b, k) => a + (b - a) * k, step01 = x => { const t = clamp(x);return t * t * (3 - 2 * t); };
@@ -43,15 +43,16 @@ export function panel(f, d, [x0, x1, nx], [y0, y1, ny], out, thick = 7) {
     const o = a.copy(s.u).multiplyScalar(gx).addScaledVector(s.v, gy).normalize().clone();o.addScaledVector(n, -o.dot(n)).normalize();
     const h = min(1.3, thick * .3), r = {top: push(s.p, n), wall: push(s.p.clone().addScaledVector(o, h).addScaledVector(n, -h), o), foot: push(s.p.clone().addScaledVector(o, h).addScaledVector(n, -thick), o)};rims.set(k, r);return r; // a small rolled edge
   };
+  const line = []; // the outline as it lies on the surface, for the drawing
   const tri = (p, q, r) => flip > 0 ? idx.push(p, q, r) : idx.push(p, r, q);
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
     const c = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]], v = c.map(([q, r]) => D[r * W + q]);if (v.every(q => q > 0)) continue;
     const poly = [], cross = [];
     for (let n = 0; n < 4; n++) { const m = (n + 1) % 4;if (v[n] < 0) poly.push(inner(...c[n]));if (v[n] < 0 !== v[m] < 0) { const r = rim(...c[n], ...c[m]);poly.push(r.top);cross.push([r, v[n] < 0]); } }
     for (let n = 1; n < poly.length - 1; n++) tri(poly[0], poly[n], poly[n + 1]);
-    for (let n = 0; n < cross.length; n++) { const [p, leaving] = cross[n];if (!leaving) continue;const q = cross[(n + 1) % cross.length][0];tri(p.top, p.wall, q.wall);tri(p.top, q.wall, q.top);tri(p.wall, p.foot, q.foot);tri(p.wall, q.foot, q.wall); }
+    for (let n = 0; n < cross.length; n++) { const [p, leaving] = cross[n];if (!leaving) continue;const q = cross[(n + 1) % cross.length][0];if (trace.seen) line.push(p.top, q.top);tri(p.top, p.wall, q.wall);tri(p.top, q.wall, q.top);tri(p.wall, p.foot, q.foot);tri(p.wall, q.foot, q.wall); }
   }
-  const g = new THREE.BufferGeometry();g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));g.setIndex(idx);return g;
+  const g = new THREE.BufferGeometry();g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));g.setIndex(idx);if (trace.seen) g.userData.rim = line.map(i => P().fromArray(pos, i * 3));return g;
 }
 
 // ---- where panels meet, seen from the side: s for a given height
@@ -85,7 +86,7 @@ const word = (text, at, size, thick) => { const out = [];[...text].forEach((c, n
 const badge = (at, w, r) => [bent(Array.from({length: 24}, (_, i) => { const a = i / 24 * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), q = (Math.abs(c) ** 5 + Math.abs(s) ** 5) ** -.2;return at(c * q * w * (.5 + .05 * s), s * q * w * .42); }), r, {seg: 8, n: 72, closed: true}), ...[-1, 1].map(s => bent([at(s * w * .32, w * .3), at(s * w * .2, 0), at(s * w * .24, -w * .3)], r * 1.5, {seg: 8, n: 8})), bent([at(-w * .2, 0), at(w * .2, 0)], r * 1.5, {seg: 8, n: 2})];
 
 export function buildBody(Q) {
-  const root = new THREE.Group(), rough = Q > 4 ? 1.5 : 1, group = (name, fill) => { const g = new THREE.Group(), k = new Kit();g.name = name;fill(k);k.into(g, O);root.add(g); };
+  const root = new THREE.Group(), rough = Q > 4 ? 1.5 : 1, group = (name, fill) => { const g = new THREE.Group(), k = new Kit();g.name = name;trace.group = name;fill(k);k.into(g, O);root.add(g); };
   const fine = {ds: 14 * rough, dh: rough > 1 ? 20 : 10};
 
   // ---- hood: two folds that close in towards the nose

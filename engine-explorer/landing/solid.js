@@ -114,9 +114,10 @@ export const bellows = (a, dir, length, r0, r1, n, seg = 36) => { const pr = [[0
 /** bent bar or pipe through points; r may vary along it */
 export function bent(points, r, {seg = 12, n = points.length * 12, tension = .35, closed = false} = {}) {
   const g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points, closed, 'catmullrom', tension), n, r, seg, closed);
-  if (closed) return g;
+  const noted = q => { if (trace.seen) q.userData.path = new THREE.CatmullRomCurve3(points, closed, 'catmullrom', tension).getPoints(n);return q; };
+  if (closed) return noted(g);
   const c = new THREE.CatmullRomCurve3(points, false, 'catmullrom', tension), cap = (u, s) => point(new THREE.CircleGeometry(r, seg).rotateX(-Math.PI / 2), c.getPoint(u), c.getTangent(u).multiplyScalar(s));
-  return mergeGeometries([g, cap(0, -1), cap(1, 1)]);
+  return noted(mergeGeometries([g, cap(0, -1), cap(1, 1)]));
 }
 /** coil spring along -y from y0 to y1, wire radius w, ends ground flat and closed */
 export function coil(r, w, y0, y1, turns, {seg = 12, per = 40} = {}) {
@@ -188,19 +189,27 @@ export const bush = (at, axis, r, length, bore = r * .36) => {
 const plain = g => { let q = g;const loose = !q.index;if (loose) q.setIndex(Array.from({length: q.attributes.position.count}, (_, i) => i));if (!q.attributes.uv) q.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(q.attributes.position.count * 2), 2));if (loose) q = mergeVertices(q, 1e-3);return q; };
 
 // ------------------------------------------------------------------ finishes and assembly
+// A finished system steps back while a later one is shown: its colour goes part of the way to the background's.
+export const backdrop = {value: new THREE.Color(0x17110d)}; // as shown on screen, so it is mixed in after the colour conversion
+const NEAR = {value: 0};
+export function stepBack(s, back) {
+  s.uniforms.uBack = back;s.uniforms.uBackdrop = backdrop;
+  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uBack;uniform vec3 uBackdrop;').replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.rgb = mix(gl_FragColor.rgb, uBackdrop, uBack);');
+}
 /** cuts a material off at the build height, with a glowing edge */
-export function rising(m, build) {
+export function rising(m, build, back = NEAR) {
   m.onBeforeCompile = s => {
+    stepBack(s, back);
     s.uniforms.uRise = build;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vAt;').replace('#include <project_vertex>', '#include <project_vertex>\nvAt = (modelMatrix * vec4(transformed, 1.)).xyz;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vAt;uniform float uRise;')
-      .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nfloat edge = uRise - vAt.y + .012 * sin(vAt.x * 90.) * sin(vAt.z * 70.);if (edge < 0.) discard;')
+      .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nfloat edge = uRise - vAt.y;if (edge < 0.) discard;')
       .replace('#include <opaque_fragment>', 'outgoingLight += vec3(1., .16, .1) * 1.6 * smoothstep(.03, 0., edge);\n#include <opaque_fragment>');
   };
   m.customProgramCacheKey = () => 'rise';return m;
 }
 /** Shared finishes. `build.at` is the height in metres up to which the part has materialised. */
-export function finishes(build) {
+export function finishes(build, back) {
   const grain = castBump();grain.repeat.set(2, 2);
   const std = (color, roughness, metalness, more = {}) => new THREE.MeshStandardMaterial({color, roughness, metalness, ...more});
   const F = {
@@ -235,13 +244,15 @@ export function finishes(build) {
     paint: new THREE.MeshPhysicalMaterial({color: '#610f27', roughness: .42, metalness: .55, clearcoat: 1, clearcoatRoughness: .04, side: THREE.DoubleSide}),
     glass: std('#10171a', .04, .1, {transparent: true, opacity: .84}),
   };
-  for (const m of Object.values(F)) rising(m, build);
+  for (const m of Object.values(F)) rising(m, build, back);
   return F;
 }
 /** Collects geometry per finish; `into` joins it to one mesh per finish. */
+/** set to a function while the line drawing is being traced: it is shown every piece as it is added */
+export const trace = {seen: null};
 export class Kit {
   constructor() { this.bins = new Map(); }
-  add(finish, ...geometry) { const list = this.bins.get(finish) ?? this.bins.set(finish, []).get(finish);list.push(...geometry.flat());return this; }
+  add(finish, ...geometry) { const list = this.bins.get(finish) ?? this.bins.set(finish, []).get(finish);list.push(...geometry.flat());if (trace.seen) for (const g of geometry.flat()) trace.seen(finish, g);return this; }
   /** [steel, rubber] pairs from bush() */
   bush(...args) { const [s, r] = bush(...args);return this.add('steel', s).add('rubber', r); }
   /** `origin` is where the parent sits, so shapes can be written in the coordinates of the whole corner */

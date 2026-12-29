@@ -27,7 +27,7 @@ for (const e of ['pageshow', 'storage']) addEventListener(e, () => translate(get
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 // With reduced motion each section shows one still picture instead of a moving camera.
-const STILLS = [0, 1.44, 2.3, 3.4, 4.5, 5.55, 6.6, 7.12, 8.5, 9.5, 10.5, 11.7, 12.5, 13.36, 14.36, 15.4, 16.62, 17.36, 18.5, 20];
+const STILLS = [0, 1.44, 2.3, 3.4, 4.5, 5.55, 6.6, 7.12, 8.5, 9.5, 10.5, 11.7, 12.5, 13.36, 14.36, 15.4, 16.62, 17.36, 18.5, 20, 21];
 const layers = $('.layers'), links = $$('.layers a'), linkAt = links.map(a => sections.findIndex(s => '#' + s.id === a.hash));
 const slide = $('.slide-type'), slideText = $('span', slide), plate = $('.nameplate'), depth = $('.depth'), scrim = $('.scrim'), ember = $('.ember'), cycle = $('.cycle'), cycleName = $('span', cycle), degrees = $('b', cycle), fill = $('i', cycle), firing = $$('.firing li'), gears = $$('.gears li'), ratio = $('.ratio'), menuButton = $('.menu-button');
 const wide = matchMedia('(min-width:1101px) and (min-aspect-ratio:9/10) and (min-height:621px)');
@@ -40,7 +40,7 @@ function placePin(id, px, call) {
   const left = call ? PIN_LEFT.has(id) && px > pinWidth[id] + 45 || px + 45 > vw - (wide.matches ? 190 : 8) : px > vw - (vw > 900 ? 360 : 190);
   p.classList.toggle('left', left);p.firstChild.style.left = call && !left ? `${Math.min(37, Math.max(room, 8 - px)).toFixed(1)}px` : '';
 }
-let boxes = [], vh = 1, vw = 1, slideWidth = 0, stage = null, shown = -1, last = 0, frame = 0, cost = 0, info = {};
+let painted = '', boxes = [], vh = 1, vw = 1, slideWidth = 0, stage = null, shown = -1, last = 0, frame = 0, cost = 0, info = {};
 function measure() {
   vh = innerHeight;vw = html.clientWidth;
   boxes = sections.map(s => ({top: s.offsetTop, height: s.offsetHeight}));
@@ -68,13 +68,15 @@ function draw(t) {
   const s = stage?.pose(t) ?? {dark: 0, flash: 0, crank: 0, firing: 1, explode: 0, focus: [vw / 2, vh / 2]};
   info = s;
   const [x, y] = s.focus, reach = Math.hypot(Math.max(x, vw - x), Math.max(y, vh - y)) + 20;
-  depth.style.clipPath = `circle(${(reach * s.dark).toFixed(1)}px at ${x.toFixed(1)}px ${y.toFixed(1)}px)`;
-  scrim.style.opacity = s.dark.toFixed(3);
+  const opening = t < 15;depth.style.opacity = opening ? 1 : s.dark.toFixed(3); // the dark opens as a circle, and lifts like a morning at the end
+  depth.style.clipPath = !opening ? 'none' : `circle(${(reach * s.dark).toFixed(1)}px at ${x.toFixed(1)}px ${y.toFixed(1)}px)`;
+  scrim.style.opacity = (s.dark * (1 - ease(20.05, 20.25, t))).toFixed(3);
   html.dataset.ground = s.dark > .5 ? 'deep' : 'day';
   ember.style.opacity = s.flash.toFixed(3);ember.style.setProperty('--x', x + 'px');ember.style.setProperty('--y', y + 'px');
   // Car lines run right across the screen: clear them from behind the words.
   canvas.style.setProperty('--m', (1 - .93 * (s.sketch ?? 0)).toFixed(3));
-  html.classList.toggle('seated', t > 19.1);
+  html.classList.toggle('seated', t > 19.1 && t < 20.1);
+  if (s.ground && s.ground[0] !== painted) { painted = s.ground[0];s.ground.forEach((c, i) => film.style.setProperty('--g' + i, c));film.style.setProperty('--oil', s.ground[1]); }
   const out = ease(.3, .8, t);
   plate.style.opacity = (1 - out).toFixed(3);plate.style.transform = `translate3d(0,${(-out * 12).toFixed(2)}vh,0)`;
   const menu = !wide.matches ? 1 : ease(.75, .95, t) * (1 - ease(2.7, 2.85, t) * (1 - ease(3.8, 3.95, t)));
@@ -101,7 +103,7 @@ function draw(t) {
 }
 function tick(now) {
   frame = 0;
-  const {t} = scrollT(), goal = calm.matches ? STILLS[Math.min(19, Math.floor(t + .15))] : t;
+  const {t} = scrollT(), goal = calm.matches ? STILLS[Math.min(STILLS.length - 1, Math.floor(t + .15))] : t;
   const dt = Math.min(.05, (now - last) / 1000 || .016);last = now;
   // Follow the scroll with a little weight. Long jumps (menu links, End key) cut straight there.
   if (shown < 0 || calm.matches || Math.abs(goal - shown) > 1.6) shown = goal;
@@ -132,8 +134,9 @@ requestAnimationFrame(() => setTimeout(() => {
     $('#stage').addEventListener('webglcontextlost', () => { stage = null;html.classList.add('no-3d');wake(); });
     measure();
     stage.prepare(); // the body is the first thing the reader meets
-    for (const t of [4.5, 7.1, 9.2, 10.5, 11.7, 16.5, 18.5, 19.8]) stage.pose(t); // compile every material before the first scroll
-    wake();html.classList.add('ready');
+    for (const t of [4.5, 7.1, 9.2, 10.5, 11.7, 16.5, 18.5, 19.8, 20.6]) stage.pose(t); // compile every material before the first scroll
+    // The body hides the far side of the drawing, so the car waits for it, but never for long.
+    const began = performance.now(), show = () => { if (stage && !stage.bodyReady() && performance.now() - began < 2500) return setTimeout(show, 50);wake();html.classList.add('ready'); };show();
   } catch (error) { console.warn('3D is unavailable; showing the still picture.', error);html.classList.add('no-3d'); }
 }, 30));
 // Used by tests/landing-shots.mjs to wait for a settled picture.
