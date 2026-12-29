@@ -7,7 +7,7 @@ const destination=path.join(project,'dist');
 fs.rmSync(destination,{recursive:true,force:true});
 fs.mkdirSync(path.join(destination,'engine-explorer'),{recursive:true});
 fs.copyFileSync(path.join(project,'../index.html'),path.join(destination,'index.html'));
-for(const name of ['index.html','anatomy.html','assets']){
+for(const name of ['index.html','completo.html','anatomy.html','assets']){
   fs.cpSync(path.join(project,name),path.join(destination,'engine-explorer',name),{recursive:true});
 }
 // Export jobs and cloud file providers can leave partial files or conflict

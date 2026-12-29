@@ -5,8 +5,10 @@ import {buildEngine} from '../src/engine.js';
 import {CYL, firingNow, TDC} from '../src/kin.js';
 import {configureStudioRenderer} from '../src/studio.js';
 import {buildCar, ROAD_Y} from './car-lines.js';
+import {buildSystems, FINAL, RATIOS} from './car-systems.js';
 import {buildCharge} from './charge.js';
 import {lighten} from './lighten.js';
+import {softboxes} from './softboxes.js';
 
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const mix = (a, b, k) => a + (b - a) * k;
@@ -15,35 +17,66 @@ const Z1 = CYL[0].z;
 
 // t, target x y z (mm), azimuth, elevation, distance (m), picture shift x y, width the shot needs
 // (as an aspect ratio; narrower screens step back). Azimuth 0 faces the timing end, -90 the car's nose.
+// Section 0 is the nameplate, 1 the body, 2 to 10 the engine, 11 to 19 the rest of the car.
 const CAMERA = [
   [0, 1400, 330, 0, -47, 9, 8.5, .04, .09, 1.2],
-  [.12, 1400, 330, 0, -47, 9, 8.5, .04, .09, 1.2],
-  [.95, 0, 135, 0, -52, 22, 1.95, .14, .01, .95],
-  [1.55, 0, 135, 0, -40, 18, 1.9, .14, .01, .95],
-  [2, 0, 135, 0, -20, 16, 1.75, 0, 0, .95],
-  [2.72, 0, 140, 0, 262, 20, 1.7, 0, 0, .95],
-  [3.05, 0, 285, -20, 300, 52, 1.6, .12, .01, .95],
-  [3.65, 0, 285, -20, 316, 46, 1.5, .12, .01, .95],
-  [4.05, 0, 172, Z1, 368, 9, 1.1, .13, .01, .74],
-  [5, 0, 178, Z1, 368, 9, 1.04, .13, .01, .74],
-  [5.95, 0, 205, Z1, 370, 8, .84, .13, .01, .74],
-  [6.45, 0, 178, Z1, 368, 7, .98, .13, .01, .74],
-  [7.9, 0, 172, Z1, 365, 10, 1.08, .13, .01, .74],
-  [8.15, 0, 85, 0, 402, 15, 1.5, .12, .02, .95],
-  [8.75, 0, 85, 0, 428, 13, 1.5, .12, .02, .95],
-  [9.1, 0, 130, 0, 404, 20, 3.3, .12, .01, .95],
-  [9.72, 0, 130, 0, 420, 18, 3.2, .12, .01, .95],
-  [10.02, 0, 135, 0, 380, 14, 1.9, 0, .02, .95],
-  [10.6, 1480, 300, 0, 362, 4, 9.6, 0, .2, 1.15],
-  [11, 1480, 300, 0, 360, 3, 9.4, 0, .2, 1.15],
+  [.4, 1400, 330, 0, -47, 9, 8.5, .04, .09, 1.2],
+  [1.05, 1552, 300, 0, 0, 4, 10.8, .06, -.03, 1.3],
+  [1.5, 1552, 300, 0, -10, 6, 10.6, .06, -.03, 1.3],
+  [1.95, 0, 135, 0, -52, 22, 1.95, .14, .01, .95],
+  [2.55, 0, 135, 0, -40, 18, 1.9, .14, .01, .95],
+  [3, 0, 135, 0, -20, 16, 1.75, 0, 0, .95],
+  [3.72, 0, 140, 0, 262, 20, 1.7, 0, 0, .95],
+  [4.05, 0, 285, -20, 300, 52, 1.6, .12, .01, .95],
+  [4.65, 0, 285, -20, 316, 46, 1.5, .12, .01, .95],
+  [5.05, 0, 172, Z1, 368, 9, 1.1, .13, .01, .74],
+  [6, 0, 178, Z1, 368, 9, 1.04, .13, .01, .74],
+  [6.95, 0, 205, Z1, 370, 8, .84, .13, .01, .74],
+  [7.45, 0, 178, Z1, 368, 7, .98, .13, .01, .74],
+  [8.9, 0, 172, Z1, 365, 10, 1.08, .13, .01, .74],
+  [9.15, 0, 85, 0, 402, 15, 1.5, .12, .02, .95],
+  [9.75, 0, 85, 0, 428, 13, 1.5, .12, .02, .95],
+  [10.1, 0, 130, 0, 404, 20, 3.3, .12, .01, .95],
+  [10.72, 0, 130, 0, 420, 18, 3.2, .12, .01, .95],
+  [11.05, 40, 110, -330, 500, 16, 2.7, .15, .01, 1], // clutch and gearbox
+  [11.4, 40, 110, -380, 506, 16, 2.5, .15, .01, 1],
+  [11.95, 60, 90, -430, 516, 14, 2.5, .15, .01, 1],
+  [12.1, 125, 20, 0, 486, 14, 3.9, .14, .01, 1], // drive
+  [12.9, 125, 10, 40, 452, 9, 3.9, .14, .01, 1],
+  [13.1, 125, 90, 560, 330, 14, 2.9, .15, .01, .9], // suspension
+  [13.45, 125, 90, 560, 322, 12, 2.8, .15, .01, .9],
+  [13.9, 1300, 90, 0, 316, 14, 8, .11, .01, 1.15],
+  [14.1, 640, 220, 60, 306, 34, 4.6, .12, .01, 1], // steering
+  [14.9, 640, 220, 60, 292, 42, 4.5, .12, .01, 1],
+  [15.08, 125, 0, 690, 338, 12, 2, .15, .01, .9], // brakes
+  [15.4, 125, 0, 690, 346, 10, 2, .15, .01, .9],
+  [15.92, 1360, 60, 0, 334, 32, 8, .11, .01, 1.15],
+  [16.15, 1450, 60, 0, 398, -20, 7.6, .11, 0, 1.15], // fuel and exhaust, from below
+  [16.92, 1500, 60, 0, 418, -26, 7.4, .11, 0, 1.15],
+  [17.12, -120, 120, 0, 318, 18, 3.2, .13, .01, 1], // cooling
+  [17.85, -120, 120, 0, 302, 22, 3.1, .13, .01, 1],
+  [18.12, 1250, 180, 0, 312, 9, 9, .14, .01, 1.15], // electrical, at night
+  [18.8, 1250, 180, 0, 324, 7, 8.8, .14, .01, 1.15],
+  [19.1, 1300, 400, 100, 400, 16, 5.2, .06, .01, 1.1], // into the driver's seat
+  [19.5, 830, 590, 300, 450, 15, .84, .13, .02, .8],
+  [20, 830, 590, 290, 450, 14, .78, .13, .02, .8],
 ];
-// Crank angle against t. Cylinder 1 runs exactly one stroke per section from 4 to 8.
-const CRANK = [[0, -330], [1, -200], [3, 120], [4, 360], [8, 1080], [9, 2160], [10, 2520], [11, 2880]];
+// Crank angle against t. Cylinder 1 runs exactly one stroke per section from 5 to 9.
+const CRANK = [[0, -330], [1, -290], [2, -200], [4, 120], [5, 360], [9, 1080], [10, 2160], [11, 2520], [20, 2520 + 9 * 1440]];
 const track = (keys, t) => {
   let i = 0;while (i < keys.length - 2 && t > keys[i + 1][0]) i++;
   return [keys[i], keys[i + 1], clamp((t - keys[i][0]) / (keys[i + 1][0] - keys[i][0]))];
 };
-export const crankAt = t => { const [a, b, k] = track(CRANK, t);return mix(a[1], b[1], k); };
+const follow = (keys, t) => { const [a, b, k] = track(keys, t);return mix(a[1], b[1], k); };
+export const crankAt = t => follow(CRANK, t);
+// Gears run 1 to 5 in the gearbox section; the car then stays in third.
+const SHIFTS = [[11, 1], [11.52, 2], [11.63, 3], [11.74, 4], [11.85, 5], [12, 3], [20, 3]];
+export const gearAt = t => { let g = 1;for (const [at, n] of SHIFTS) if (t >= at) g = n;return g; };
+/** road-wheel angle: the crank's turning divided by gear and final drive, summed over the shifts */
+const wheelAt = t => { let sum = 0;for (let i = 0; i < SHIFTS.length - 1 && t > SHIFTS[i][0]; i++) sum += (crankAt(Math.min(t, SHIFTS[i + 1][0])) - crankAt(SHIFTS[i][0])) / RATIOS[SHIFTS[i][1] - 1] / FINAL;return sum; };
+const TURN = [[14.12, 0], [14.36, 1], [14.76, -1], [14.93, 0], [19.55, 0], [19.75, .22], [20, -.12]];
+const CHAPTER = {dims: 1, gearbox: 11, drive: 12, suspension: 13, steering: 14, brakes: 15, fuel: 16, cooling: 17, electric: 18, cabin: 19};
+const during = (n, t) => ease(n - .08, n + .1, t) * (1 - ease(n + .92, n + 1.04, t));
 
 const COVER = ['valveCover', 'oilCap', 'plugLeads'];
 const FRONT = ['timingCoverUpper', 'timingCoverLower', 'engineMount', 'crankPulley', 'accessoryBelts', 'psHose', 'timingBelt', 'camPulley', 'crankTimingPulley', 'timingTensioner', 'waterPump', 'balancerBelt', 'balancerAdjuster', 'dipstick', 'psPump', 'alternator'];
@@ -57,27 +90,18 @@ export function createStoryStage(canvas) {
   renderer.setClearColor(0, 0);
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(30, 1, .04, 60);
 
-  // Studio: long softboxes against a dim room, so machined edges catch a line of light.
-  const room = new THREE.Scene();room.background = new THREE.Color('#4c5156');
-  const box = (w, h, at, power) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({color: new THREE.Color().setScalar(power), side: THREE.DoubleSide}));m.position.set(...at);m.lookAt(0, 0, 0);room.add(m); };
-  box(9, 5, [0, 9, 0], 5);box(1.4, 10, [-9, 3, 5], 8);box(1.2, 10, [9, 2, 4], 7);box(12, 1, [0, 1.5, 10], 3);box(5, 5, [6, 4, -9], 2.5);box(5, 5, [-7, 3, -8], 2.5);
-  const pm = new THREE.PMREMGenerator(renderer);scene.environment = pm.fromScene(room, .015).texture;pm.dispose();
-  const key = new THREE.DirectionalLight('#fff', 2.1);key.position.set(-1.2, 3, 1.9);key.castShadow = true;
-  Object.assign(key.shadow.camera, {left: -.75, right: .75, top: .75, bottom: -.75, near: .5, far: 8});
-  key.shadow.mapSize.set(2048, 2048);key.shadow.bias = -.0002;key.shadow.normalBias = .001;
+  const key = softboxes(renderer, scene);
   const rim = new THREE.DirectionalLight('#ffdcae', 0);rim.position.set(1.6, .9, -2);
-  scene.add(key, key.target, rim);
+  scene.add(rim);
 
   const engine = buildEngine({consolidate: true}), {G, M} = engine;
   lighten(engine);
   scene.add(engine.root);
-  // The explorer's cover texture reads backwards; mirror it here so 16 VALVE is legible.
-  M.coverTop.map.wrapS = THREE.RepeatWrapping;M.coverTop.map.repeat.x = -1;M.coverTop.map.offset.x = 1;
   const ghosts = new Set(engine.GHOST.values()), materials = new Set();
   engine.root.traverse(m => { if (m.isMesh) materials.add(m.userData.mat0 ?? m.material); });
   // Both faces from the start: the section view then needs no shader change mid-scroll.
   for (const m of [...materials, ...ghosts]) { m.side = THREE.DoubleSide;m.shadowSide = THREE.DoubleSide; }
-  const car = buildCar();scene.add(car.root);
+  const car = buildCar(), systems = buildSystems();scene.add(car.root, systems.root);
   const charge = buildCharge();scene.add(charge.root, charge.light);
 
   const shade = document.createElement('canvas');shade.width = shade.height = 128;
@@ -90,7 +114,7 @@ export function createStoryStage(canvas) {
   function resize(w, h) {
     size.w = w;size.h = h;
     renderer.setPixelRatio(Math.min(devicePixelRatio || 1, w < 800 ? 1.6 : 2));
-    renderer.setSize(w, h, false);car.setSize(w, h);
+    renderer.setSize(w, h, false);car.setSize(w, h);systems.setSize(w, h);
   }
 
   const none = new Set(), target = new THREE.Vector3(), point = new THREE.Vector3();
@@ -99,9 +123,10 @@ export function createStoryStage(canvas) {
 
   sets.low = new Set(all.filter(id => !LOWER.has(id)));
   sets.shell = new Set([...sets.low].filter(id => !sets.deep.has(id)));
-  let explodeNow = 0;
+  let explodeNow = 0;const on = {}, seen = {}, reveal = {};
 
   function pose(t) {
+    const e = t - 1; // the engine's own story starts one section later than the page
     const [a, b, k0] = track(CAMERA, t), k = k0 * k0 * (3 - 2 * k0), portrait = size.w / size.h < .9, aspect = size.w / size.h;
     const v = a.map((x, i) => mix(x, b[i], k));
     // Beside the copy the picture has about half the width, so it needs a wider screen.
@@ -111,47 +136,59 @@ export function createStoryStage(canvas) {
     camera.position.set(target.x + dist * Math.sin(az) * Math.cos(el), target.y + dist * Math.sin(el), target.z + dist * Math.cos(az) * Math.cos(el));
     camera.lookAt(target);camera.aspect = aspect;
     // Copy sits beside the engine on wide screens and below it on tall ones.
-    const sx = portrait ? 0 : v[7], sy = portrait ? (v[7] > .07 ? -.17 * Math.min(1, v[7] / .12) : v[8] * .7) : v[8];
-    camera.setViewOffset(size.w, size.h, -sx * size.w, -sy * size.h, size.w, size.h);
+    const sx = portrait ? 0 : v[7], sy = portrait ? (v[7] > .07 ? -.17 * Math.min(1, v[7] / .12) : v[8] * .7) : v[8], low = portrait ? ease(19.05, 19.5, t) : 0;
+    camera.setViewOffset(size.w, size.h, -sx * size.w, -mix(sy, .2, low) * size.h, size.w, size.h);
 
-    const dark = ease(2.8, 3, t) * (1 - ease(9.86, 10.04, t));
+    const night = ease(17.88, 18.06, t), inside = ease(2.8, 3, e) * (1 - ease(9.86, 10.04, e)), dark = Math.max(inside, night);
     scene.environmentIntensity = mix(.95, .72, dark);
     key.intensity = mix(2.1, 1.4, dark);rim.intensity = dark * 2.4;
     renderer.toneMappingExposure = mix(1.05, 1, dark);
 
-    const th = crankAt(t), carOn = Math.max(1 - ease(.45, .86, t), ease(10.12, 10.5, t));
-    car.setOpacity(carOn);ground.material.opacity = carOn;ground.visible = carOn > .01;
+    const th = crankAt(t), sketch = ease(10.98, 11.2, t), seat = ease(19.1, 19.45, t);
+    const first = 1 - ease(1.55, 1.88, t), carOn = Math.max(first, sketch * mix(.52, .62, night));
+    car.set(carOn, night);ground.material.opacity = Math.max(first, sketch * .8 * ease(3.4, 7, dist)) * (1 - night);ground.visible = ground.material.opacity > .01;
+    on.dims = ease(1.02, 1.2, t) * (1 - ease(1.45, 1.6, t));
+    for (const [id, n] of Object.entries(CHAPTER)) if (n > 1) { on[id] = id === 'cabin' ? ease(18.98, 19.3, t) : id === 'gearbox' ? ease(11.36, 11.5, t) * (1 - ease(11.94, 12.06, t)) : during(n, t);seen[id] = t > n + .5 ? 1 : 0;reveal[id] = id === 'gearbox' ? ease(11.36, 11.56, t) : ease(n - .06, n + .26, t); }
+    if (sketch > 0 || first > 0) systems.update({on, seen, reveal, seat, night, crank: th, gear: gearAt(t), wheel: wheelAt(t), steer: follow(TURN, t) * systems.LOCK, run: t * 6,
+      bump: i => 58 * Math.sin((t * 2.6 + (i >> 1) * .22 + (i & 1) * .5) * 2 * Math.PI) * ease(13.02, 13.2, t) * (1 - ease(13.8, 13.96, t)),
+      lamps: ease(18.1, 18.24, t) * mix(1, .12, seat), speed: ease(19.45, 20, t)}, car);
+    engine.root.visible = seat < .999;
+    systems.root.visible = sketch > 0 || first > 0;
+    camera.fov = mix(30, 58, seat);camera.updateProjectionMatrix();
 
     // What is still bolted on.
-    const lift = ease(2.86, 3.22, t), crankOnly = ease(7.98, 8.22, t) * (1 - ease(8.86, 9.06, t));
+    const lift = ease(2.86, 3.22, e), crankOnly = ease(7.98, 8.22, e) * (1 - ease(8.86, 9.06, e));
     let hidden = none, ghost = none;
-    if (t > 2.8 && t < 8.75) hidden = lift < 1 ? none : sets.cover;
-    if (t >= 3.84 && t < 8.75) hidden = sets.deep;
-    if (t >= 7.98 && t < 9.06) {
-      hidden = t < 8.75 ? sets.deep : none;ghost = t < 8.75 ? sets.shell : sets.low;
+    if (e > 2.8 && e < 8.75) hidden = lift < 1 ? none : sets.cover;
+    if (e >= 3.84 && e < 8.75) hidden = sets.deep;
+    if (e >= 7.98 && e < 9.06) {
+      hidden = e < 8.75 ? sets.deep : none;ghost = e < 8.75 ? sets.shell : sets.low;
       if (crankOnly > .985) { hidden = sets.low;ghost = none; }
     }
     for (const m of ghosts) m.opacity = mix(.85, .015, crankOnly);
-    explodeNow = ease(8.8, 9.2, t) * (1 - ease(9.72, 10.04, t));
+    explodeNow = ease(8.8, 9.2, e) * (1 - ease(9.72, 10.04, e));
     engine.setExplode(explodeNow);
     engine.update(th, {hidden, ghost, explode: explodeNow, charge: false});
     if (lift > 0 && lift < 1) for (const id of COVER) G[id].position.addScaledVector(point.fromArray(LEAVE[id]), 620 * lift * lift);
-    for (const g of hoses) g.visible = t < 3.6 || t > 9.9;
+    for (const g of hoses) g.visible = e < 3.6 || e > 9.9;
     // Side and front assemblies slide off just before the section plane arrives.
-    const strip = ease(3.6, 3.84, t);
-    if (strip > 0 && t < 3.84) {
+    const strip = ease(3.6, 3.84, e);
+    if (strip > 0 && e < 3.84) {
       for (const id of FRONT) G[id].position.z += 1100 * strip * strip;
       for (const id of SIDES) { const x = engine.anchors[id].x, z = engine.anchors[id].z;if (z < -245) G[id].position.z -= 1100 * strip * strip;else G[id].position.x += Math.sign(x || 1) * 1100 * strip * strip; }
     }
-    const open = ease(3.8, 4.06, t) * (1 - ease(8, 8.12, t));
+    const open = ease(3.8, 4.06, e) * (1 - ease(8, 8.12, e));
     cut.constant = open > 0 ? mix(.3, (Z1 + .5) / 1000, open) : 9;
-    const flash = charge.update(th, ease(3.92, 4.02, t) * (1 - ease(7.9, 8, t)));
+    // The clutch lets go: flywheel, disc and pressure plate slide apart, then close behind the gearbox.
+    const apart = ease(11.06, 11.2, t) * (1 - ease(11.34, 11.46, t));
+    if (apart > 0) { G.clutchDisc.position.z -= 95 * apart;G.clutchPressurePlate.position.z -= 210 * apart; }
+    const flash = charge.update(th, ease(3.92, 4.02, e) * (1 - ease(7.9, 8, e)));
     renderer.render(scene, camera);
-    return {dark, flash, crank: th, firing: firingNow(th), explode: explodeNow, focus: project(0, 235, 0), calls: renderer.info.render.calls, triangles: renderer.info.render.triangles};
+    return {dark, flash, sketch, crank: th, firing: firingNow(th), explode: explodeNow, focus: night > 0 ? project(-600, 300, 0) : project(0, 235, 0), gear: gearAt(t), steer: follow(TURN, t) * systems.LOCK, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles};
   }
   /** engine millimetres to CSS pixels */
   const project = (x, y, z) => { point.set(x, y, z).multiplyScalar(.001).project(camera);return [(point.x * .5 + .5) * size.w, (-point.y * .5 + .5) * size.h]; };
-  const anchor = id => { const p = engine.anchorOf(id);return project(p.x, p.y, p.z); };
+  const anchor = id => { const c = systems.anchors[id];if (c) return project(c.x, c.y, c.z);const p = engine.anchorOf(id);return project(p.x, p.y, p.z); };
   return {pose, resize, anchor, renderer, size};
 }
 export {TDC};

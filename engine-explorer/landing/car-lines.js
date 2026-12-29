@@ -9,8 +9,12 @@ import {LineMaterial} from 'three/addons/lines/LineMaterial.js';
 
 // Car space: s runs from the front bumper to the rear, h is height above the road, z is
 // the car's left. The transverse engine keeps its own axes: crank on z, exhaust side forward.
-const CRANK_S = 800, CRANK_H = 330;
+export const CRANK_S = 800, CRANK_H = 330;
+export const AXLES = [925, 3645], WHEEL_H = 304, TRACK = 738;
 export const ROAD_Y = -CRANK_H;
+export const INK = new THREE.Color(0x15191c), PALE = new THREE.Color(0xe9dccd), DAY = new THREE.Color(0xd0d7d9), DEEP = new THREE.Color(0x221913);
+/** Lines fade by colour, not transparency: where segments overlap, transparency would show beads. */
+export function fade(m, k, night) { const ink = m.userData.ink ??= new THREE.Color();ink.copy(INK).lerp(PALE, night);m.color.copy(DAY).lerp(DEEP, night).lerp(ink, k);m.opacity = Math.min(1, k * 6); }
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const mix = (a, b, k) => a + (b - a) * k;
 
@@ -81,14 +85,9 @@ export function buildCar() {
   onSkin(fine, [[2445, .66], [2450, .78], [2440, .97]], false, 24);
   onSkin(fine, [[3420, .66], [3370, .76], [3250, .86], [3190, .97]], false, 24);
   for (const s of [2300, 3260]) onSkin(fine, [[s, .69], [s + 120, .69], [s + 120, .712], [s, .712]], true, 30);
-  // wheel arches, tyres, rims
-  for (const axle of [925, 3645]) {
+  // wheel arches
+  for (const axle of AXLES) {
     both(heavy, (a, side) => V(axle + 356 * Math.cos(a), 300 + 356 * Math.sin(a), side * width(axle) * .992), -.16, Math.PI + .16, 60);
-    for (const side of [1, -1]) {
-      const ring = (into, r, z) => stroke(into, run(a => V(axle + r * Math.cos(a), 304 + r * Math.sin(a), side * z), 0, Math.PI * 2, 72));
-      ring(heavy, 304, 824);ring(fine, 304, 640);ring(fine, 208, 832);ring(fine, 190, 818);ring(fine, 44, 826);
-      for (let k = 0; k < 7; k++) for (const e of [-.1, .1]) { const a = k / 7 * Math.PI * 2 + .3; stroke(fine, [V(axle + 46 * Math.cos(a + e * 2), 304 + 46 * Math.sin(a + e * 2), side * 826), V(axle + 188 * Math.cos(a + e), 304 + 188 * Math.sin(a + e), side * 818)]); }
-    }
   }
   // nose: bumper, grille, lamps
   for (const [h, z, into] of [[560, 800, heavy], [700, 742, heavy], [470, 800, fine], [225, 740, heavy]]) stroke(into, run(u => nose(u, h), -z, z, 70));
@@ -104,18 +103,33 @@ export function buildCar() {
   both(heavy, (h, side) => tail(side * 790, h), 235, 610, 16);
 
   const root = new THREE.Group(), materials = [];
-  for (const [segments, linewidth, opacity] of [[heavy, 1.9, .95], [fine, 1.1, .6]]) {
-    const geometry = new LineSegmentsGeometry().setPositions(segments);
-    const material = new LineMaterial({color: 0x15191c, linewidth, transparent: true, opacity, depthWrite: false});
-    material.userData.opacity = opacity;material.userData.width = linewidth;
-    const mesh = new LineSegments2(geometry, material);
-    mesh.frustumCulled = false;mesh.renderOrder = 20;
-    materials.push(material);root.add(mesh);
+  const ink = (list, into) => {
+    for (const [segments, linewidth, opacity] of list) {
+      const material = new LineMaterial({color: INK, linewidth, transparent: true, opacity, depthWrite: false});
+      material.userData.opacity = opacity;material.userData.width = linewidth;materials.push(material);
+      into(new LineSegmentsGeometry().setPositions(segments), material);
+    }
+  };
+  const lines = (geometry, material, parent) => { const m = new LineSegments2(geometry, material);m.frustumCulled = false;m.renderOrder = 20;parent.add(m); };
+  ink([[heavy, 1.9, .95], [fine, 1.1, .6]], (g, m) => lines(g, m, root));
+
+  // The four wheels are separate: they roll, steer and ride over bumps. Outside faces +z.
+  const tyre = [], rim = [], at = (r, a, z) => new THREE.Vector3(r * Math.cos(a), r * Math.sin(a), z);
+  const ring = (into, r, z) => stroke(into, run(a => at(r, a, z), 0, Math.PI * 2, 72));
+  ring(tyre, 304, 88);ring(rim, 304, -98);ring(rim, 208, 94);ring(rim, 190, 80);ring(rim, 44, 88);
+  for (let k = 0; k < 7; k++) for (const e of [-.1, .1]) { const a = k / 7 * Math.PI * 2 + .3; stroke(rim, [at(46, a + e * 2, 88), at(188, a + e, 80)]); }
+  const wheels = [];
+  for (const axle of AXLES) for (const side of [1, -1]) {
+    const hub = new THREE.Group(), spin = new THREE.Group(), face = new THREE.Group();
+    hub.position.copy(V(axle, WHEEL_H, side * TRACK));face.rotation.y = side < 0 ? Math.PI : 0;
+    hub.add(spin);spin.add(face);root.add(hub);wheels.push({hub, spin, face, side, front: axle === AXLES[0], y: hub.position.y});
   }
+  ink([[tyre, 1.9, .95], [rim, 1.1, .6]], (g, m) => { for (const w of wheels) lines(g, m, w.face); });
   root.scale.setScalar(.001);
   return {
-    root,
-    setOpacity(k) { root.visible = k > .004;for (const m of materials) m.opacity = m.userData.opacity * k; },
+    root, wheels,
+    /** k: opacity, night: 0 ink on silver, 1 pale lines on the dark ground */
+    set(k, night) { root.visible = k > .004;for (const m of materials) { fade(m, m.userData.opacity * k, night); } },
     setSize(w, h) { for (const m of materials) { m.resolution.set(w, h);m.linewidth = m.userData.width * Math.min(1, Math.max(.55, w / 1100)); } },
   };
 }

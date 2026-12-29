@@ -1,8 +1,8 @@
 // Positive-drive detail for the timing and balance belts. The OEM timing drawing
 // establishes transverse teeth, not the counts/profile dimensions below. Existing
-// approximate pulley centres and wrap routes are retained. Drawn pitch is 2π mm;
-// each closed belt adjusts it slightly to fit a whole number of teeth. This is
-// qualitative mechanical illustration, not an OEM replacement-belt specification.
+// pulley centres are scaled from the family service manual. Tooth pitch is Honda's
+// 9.525 mm for both belts (balance-belt pitch assumed). Each closed belt fits a whole
+// number of teeth. This is illustration, not a replacement-belt specification.
 import * as THREE from 'three';
 
 const TAU = Math.PI * 2;
@@ -52,18 +52,18 @@ function sprocketGeometry(radius,width,count,bore,depth=2.1) {
 }
 
 export function detailTiming(ctx) {
-  const {G,M,L,PULLEY,beltPath,crankTiming,wpPulley,crankBal,balFPulley,balInputPulley,balInputGear,balRGear,camPulley}=ctx;
+  const {G,M,L,PULLEY,BELTS,timingLoop,balanceLoop,crankTiming,wpPulley,crankBal,balFPulley,balInputPulley,balInputGear,balRGear,camPulley}=ctx;
   const replace=(mesh,geometry)=>{mesh.geometry=geometry;};
   const cr=PULLEY.crankTiming/2,cam=PULLEY.camTiming/2,wp=PULLEY.waterPump/2;
   const cb=PULLEY.crankBalancer/2,bf=PULLEY.balancer/2;
   // Counts preserve the illustrated 2:1 cam and 1:2 balance-drive ratios. None is
   // presented as a measured Honda tooth count. Mesh references remain unchanged.
-  replace(crankTiming,sprocketGeometry(cr,22,Math.round(cr),19.2));
-  replace(wpPulley,sprocketGeometry(wp,20,Math.round(wp),6.5));
-  replace(crankBal,sprocketGeometry(cb,14,Math.round(cb),19.2));
-  replace(balFPulley,sprocketGeometry(bf,14,Math.round(bf),10.2,1.8));
+  replace(crankTiming,sprocketGeometry(cr,24,BELTS.timing.crank,19.2));
+  replace(wpPulley,sprocketGeometry(wp,24,BELTS.timing.waterPump,6.5));
+  replace(crankBal,sprocketGeometry(cb,14,BELTS.balance.crank,19.2));
+  replace(balFPulley,sprocketGeometry(bf,14,BELTS.balance.shaft,8,1.8));
 
-  replace(balInputPulley,sprocketGeometry(bf,14,Math.round(bf),6,1.8));
+  replace(balInputPulley,sprocketGeometry(bf,14,BELTS.balance.shaft,6,1.8));
   replace(balRGear,sprocketGeometry(19,12,24,7,2));
   replace(balInputGear,sprocketGeometry(19,12,24,7,2));
   // Keep the perforated cam wheel and its rotating parent. Lower the old solid
@@ -71,9 +71,9 @@ export function detailTiming(ctx) {
   for(const mesh of camPulley.children) {
     const options=mesh.geometry?.parameters?.options;
     if(mesh.geometry?.type!=='ExtrudeGeometry'||!options)continue;
-    if(options.depth===22)replace(mesh,ringGeometry(cam-2.1,49,22));
+    if(options.depth===22)replace(mesh,ringGeometry(cam-2.1,55,24));
     if(options.depth===20) {
-      replace(mesh,sprocketGeometry(cam,20,Math.round(cam),49));
+      replace(mesh,sprocketGeometry(cam,24,BELTS.timing.cam,55));
       mesh.position.z=0;
     }
   }
@@ -82,7 +82,7 @@ export function detailTiming(ctx) {
   const matrix=new THREE.Matrix4(),position=new THREE.Vector3(),scale=new THREE.Vector3(1,1,1);
   const rotation=new THREE.Quaternion(),axis=new THREE.Vector3(0,0,1),point={};
   function addBelt(id,loop,z,width,crankRadius,depth) {
-    const track=beltTrack(loop),count=Math.max(8,Math.round(track.length/TAU)),pitch=track.length/count;
+    const track=beltTrack(loop),count=Math.max(8,Math.round(track.length/BELTS.pitch)),pitch=track.length/count;
     const geometry=new THREE.BoxGeometry(pitch*.49,depth,width-.8);
     const mesh=new THREE.InstancedMesh(geometry,toothMaterial,count);
     mesh.name=id+'Teeth';mesh.userData.part=id;mesh.userData.crankDriven=true;
@@ -93,8 +93,8 @@ export function detailTiming(ctx) {
     const group=new THREE.Group();group.name=id+'MovingTeeth';G[id].add(group);group.add(mesh);
     moving.push({mesh,track,count,pitch,z,crankRadius,depth});
   }
-  addBelt('timingBelt',beltPath([[0,0,cr],[...L.wp,wp],[0,L.camY,cam],[...L.tens,26]]),L.beltZ,22,cr,1.9);
-  addBelt('balancerBelt',beltPath([[0,0,cb],[...L.balF,bf],[...L.balDrive,bf],[...L.balAdj,18]]),L.balZ,14,cb,1.6);
+  addBelt('timingBelt',timingLoop,L.beltZ,BELTS.timing.widthMm,cr,1.9);
+  addBelt('balancerBelt',balanceLoop,L.balZ,BELTS.balance.widthMm,cb,1.6);
 
   // No independent elapsed-time clock: seeking, reverse stepping and pausing
   // all use exactly the same crank angle as the rods/cam/pulleys.

@@ -82,7 +82,21 @@ export const CAM_LAYOUT = freeze([
 ].map(entry => ({...entry, classification: 'illustrative', sourceIds: ['oem-cam'], note: 'Contact-track layout; exact OEM axial widths and lobe topology unresolved.'})));
 
 export const RATIO = freeze({cam: 0.5, distributor: 0.5, balanceFront: 2, balanceRear: -2});
-export const PULLEY = freeze({crank: 150, alternator: 62, powerSteering: 104, waterPump: 60, crankTiming: 54, camTiming: 108, crankBalancer: 68, balancer: 34});
+// Honda names the original timing belt 113RU24: 113 teeth, 24 mm wide, 9.525 mm pitch.
+// Pulley tooth counts are read from service-manual drawings, not measured. The drawn
+// belt carries 105 teeth at the true pitch because the illustrative camshaft axis sits
+// about 38 mm lower than on the real head; raising it needs full-length valves first.
+const BELT_PITCH = 9.525;
+const pitchDiameter = teeth => teeth * BELT_PITCH / Math.PI;
+export const BELTS = freeze({
+  pitch: BELT_PITCH, thickness: 3.5,
+  timing: {oemTeeth: 113, oemLengthMm: 1076.3, widthMm: 24, drawnTeeth: 105, crank: 20, cam: 40, waterPump: 19},
+  balance: {widthMm: 14, drawnTeeth: 70, crank: 38, shaft: 19},
+});
+export const PULLEY = freeze({crank: 150, alternator: 62, powerSteering: 104,
+  waterPump: pitchDiameter(BELTS.timing.waterPump), crankTiming: pitchDiameter(BELTS.timing.crank), camTiming: pitchDiameter(BELTS.timing.cam),
+  crankBalancer: pitchDiameter(BELTS.balance.crank), balancer: pitchDiameter(BELTS.balance.shaft),
+  timingIdler: 66, balanceIdler: 79.4091});
 export const DRIVE_EVIDENCE = freeze({
   cam: {classification: 'derived', sourceIds: ['oem-cam'], note: 'A four-stroke camshaft completes one turn per two crank revolutions.'},
   accessoryDiameters: illustrative('Pulley diameters are visual estimates; accessory speeds derived from them are approximate.'),

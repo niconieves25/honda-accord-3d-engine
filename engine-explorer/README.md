@@ -74,7 +74,9 @@ Remaining limits are explicit:
 - Exact cam profiles, contact-track topology and axial widths remain unmeasured. The model uses an illustrative fixed-profile contact layout, with equal intake-valve lift and no hydraulic lift switching.
 - Rod length 142 mm, cylinder pitch 96 mm, valve lift/angles, piston pin and journal diameters, casting envelopes and many fastener details are nominal teaching geometry, not verified machining dimensions.
 - The 1-3-4-2 firing sequence and counter-rotating balance shafts at twice crank speed are implemented and tested. A primary A6 service-manual page for these entries remains pending in the evidence registry. Cam and distributor run at half crank speed.
-- The rear balance drive includes a belt-driven input and reversing gear pair. Positions, tooth profiles, counts, phases and belt meshing are illustrative.
+- The balance belt runs in front of the timing belt, and both tensioners share one centre and press on the back of their belts. Pulley centres are scaled from the family service manual, page 5-39.
+- Both belts are drawn at a 9.525 mm tooth pitch. The timing belt has 105 teeth (about 1,000 mm); the real one has 113 (1,076.3 mm). The model's camshaft sits about 38 mm too low, which accounts for nearly all of the difference. The balance-belt pitch and tooth count are assumed.
+- The rear balance drive includes a belt-driven input and reversing gear pair. Its positions, tooth profiles, phases and belt meshing are illustrative.
 - Vacuum routing, emissions equipment calibration and ECU thresholds remain unresolved. IAB travel is an independent educational state, not an RPM-triggered factory simulation.
 - Oil/coolant paths are schematic; pressures, temperatures, loads, deformation, tolerances and complete collision clearance are not simulated.
 - A positive sampled model valve/piston clearance does not establish real-engine clearance or timing safety.
@@ -89,6 +91,7 @@ src/engine.js                complete model and pose update
 src/detail-internals.js      internal component detail
 src/detail-exterior.js       intake, bypass, exhaust, ignition and manual attachments
 src/detail-castings.js       covers, head and block castings
+src/belt-path.js             belt outline round inside pulleys and outside rollers
 src/detail-timing.js         belt and sprocket detail
 src/exterior-layout.js       shared exterior coordinates
 src/studio.js               common PBR lighting and appearance

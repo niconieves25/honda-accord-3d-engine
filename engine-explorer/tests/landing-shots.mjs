@@ -4,7 +4,7 @@ import {createRequire} from 'node:module';
 import path from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 const {chromium} = createRequire(process.env.PLAYWRIGHT_FROM || import.meta.url)('playwright-core');
-const [out = '.', size = '1440x900', times = '0,1.3,2.3,3.5,4.5,5.6,6.1,7.5,8.5,9.5,11', ...flags] = process.argv.slice(2);
+const [out = '.', size = '1440x900', times = '0,1.3,2.3,3.3,4.5,5.5,6.6,7.1,8.5,9.5,10.5,11.25,11.7,12.5,13.35,13.8,14.36,15.35,15.85,16.5,17.5,18.5,19.3,20', ...flags] = process.argv.slice(2);
 const [width, height] = size.split('x').map(Number);
 const page0 = pathToFileURL(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../index.html')).href;
 const browser = await chromium.launch({channel: 'chrome', args: ['--use-angle=metal', '--enable-gpu']});

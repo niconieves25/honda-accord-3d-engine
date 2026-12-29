@@ -359,17 +359,17 @@ export default {
     },
     "balancerBelt": {
       "name": "Balancer belt and pulleys",
-      "where": "A second toothed belt behind the timing belt.",
+      "where": "A second, narrower toothed belt in front of the timing belt, closer to the covers.",
       "does": "Drives the balance shafts from the crankshaft.",
       "connects": "Crankshaft balancer pulley, front balance-shaft pulley (half the size) and the adjuster.",
       "moves": "Runs with the crankshaft; its small pulley turns twice as fast."
     },
     "balancerAdjuster": {
       "name": "Balancer belt adjuster",
-      "where": "A small roller on the balancer belt.",
+      "where": "A smooth roller on the balancer belt, on the same centre as the timing-belt tensioner.",
       "does": "Keeps the balancer belt tight.",
-      "connects": "Presses on the balancer belt; a spring pulls it.",
-      "moves": "Spins as the belt runs."
+      "connects": "Presses on the smooth back of the balancer belt; a spring pulls it.",
+      "moves": "The back of the belt turns it, so it spins opposite to the crankshaft."
     },
     "head": {
       "name": "Cylinder head",
@@ -443,10 +443,10 @@ export default {
     },
     "timingTensioner": {
       "name": "Timing-belt tensioner",
-      "where": "A roller pressing on the timing belt.",
+      "where": "A smooth roller above the crankshaft, pressing the timing belt inward.",
       "does": "Keeps the timing belt tight so it cannot skip teeth.",
-      "connects": "Bolted to the block; a spring pushes it against the belt.",
-      "moves": "Spins as the belt runs."
+      "connects": "Bolted to the block; a spring pushes it against the smooth back of the belt.",
+      "moves": "The back of the belt turns it, so it spins opposite to the crankshaft."
     },
     "intakeDuct": {
       "name": "Air intake duct",

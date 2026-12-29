@@ -5,11 +5,16 @@ import {createStoryStage, ease} from './story-stage.js';
 const $ = (s, el = document) => el.querySelector(s), $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const html = document.documentElement, film = $('.film'), sections = $$('main>section'), panels = sections.map(s => $('.panel', s));
 const pinIds = Object.keys(copy.es.pins);
+// Which section each label of the car belongs to; engine labels appear with the exploded view instead.
+const PIN_AT = {wheelbase: 1, length: 1, gears: 11, diff: 11, joint: 12, halfshaft: 12, upperArm: 13, lowerArm: 13, spring: 13, rack: 14, column: 14, disc: 15, caliper: 15, booster: 15, tank: 16, catalyst: 16, muffler: 16, radiator: 17, fan: 17, heater: 17, battery: 18, fuses: 18};
+// Labels that only make sense for part of their section.
+const PIN_SPAN = {wheelbase: [.1, .45], length: [.1, .45], gears: [.42, .9], diff: [.42, .9], upperArm: [.1, .42], lowerArm: [.1, .42], spring: [.1, .42], disc: [.1, .42], caliper: [.1, .42], booster: [.6, .88]};
 const pins = Object.fromEntries(pinIds.map(id => { const p = document.createElement('span');p.className = 'pin';p.dataset.part = id;p.append(document.createElement('b'));$('.pins').append(p);return [id, p]; }));
 
+let words = copy.es;
 function translate(language) {
   const text = copy[language] || copy.es;
-  html.lang = language;document.title = text.title;
+  words = text;html.lang = language;document.title = text.title;
   for (const n of $$('[data-i18n]')) n.textContent = text[n.dataset.i18n];
   for (const n of $$('[data-i18n-aria]')) n.setAttribute('aria-label', text[n.dataset.i18nAria]);
   for (const b of $$('[data-language]')) b.setAttribute('aria-pressed', String(b.dataset.language === language));
@@ -20,15 +25,19 @@ for (const e of ['pageshow', 'storage']) addEventListener(e, () => translate(get
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 // With reduced motion each section shows one still picture instead of a moving camera.
-const STILLS = [0, 1.3, 2.4, 3.5, 4.55, 5.6, 6.12, 7.5, 8.5, 9.5, 11];
+const STILLS = [0, 1.3, 2.3, 3.4, 4.5, 5.55, 6.6, 7.12, 8.5, 9.5, 10.5, 11.7, 12.5, 13.35, 14.36, 15.35, 16.5, 17.5, 18.5, 20];
 const layers = $('.layers'), links = $$('.layers a'), linkAt = links.map(a => sections.findIndex(s => '#' + s.id === a.hash));
-const slide = $('.slide-type'), slideText = $('span', slide), plate = $('.nameplate'), depth = $('.depth'), scrim = $('.scrim'), ember = $('.ember'), cycle = $('.cycle'), degrees = $('b', cycle), fill = $('i', cycle), firing = $$('.firing li');
+const slide = $('.slide-type'), slideText = $('span', slide), plate = $('.nameplate'), depth = $('.depth'), scrim = $('.scrim'), ember = $('.ember'), cycle = $('.cycle'), cycleName = $('span', cycle), degrees = $('b', cycle), fill = $('i', cycle), firing = $$('.firing li'), gears = $$('.gears li'), ratio = $('.ratio'), menuButton = $('.menu-button');
+const wide = matchMedia('(min-width:1101px) and (min-aspect-ratio:9/10) and (min-height:621px)');
+const TURNS_PER_WHEEL_TURN = [13, 7, 5, 4, 3];
 
+const canvas = $('#stage'), pinWidth = {};
 let boxes = [], vh = 1, vw = 1, slideWidth = 0, stage = null, shown = -1, last = 0, frame = 0, cost = 0, info = {};
 function measure() {
   vh = innerHeight;vw = html.clientWidth;
   boxes = sections.map(s => ({top: s.offsetTop, height: s.offsetHeight}));
   slideWidth = slideText.offsetWidth;
+  for (const id of pinIds) pinWidth[id] = pins[id].firstChild.offsetWidth;
   // The canvas covers the tallest viewport, so a collapsing phone toolbar never rescales it.
   if (stage) { const c = $('#stage');stage.resize(c.clientWidth, c.clientHeight); }
   shown = -1;
@@ -42,7 +51,7 @@ function text() {
   // Copy scrolls normally; it only fades as it enters and leaves, so it never crosses the next heading.
   boxes.forEach((b, i) => {
     const enter = (scrollY - (b.top - vh)) / vh, leave = (scrollY - (b.top + b.height - vh)) / vh;
-    const on = (i === 0 ? 1 : ease(.8, 1, enter)) * (i === boxes.length - 1 ? 1 : 1 - (i === 0 ? ease(-.5, -.12, leave) : ease(.02, .4, leave)));
+    const on = (i === 0 ? 1 : ease(.8, 1, enter)) * (i === boxes.length - 1 ? 1 : 1 - (i === 0 ? ease(-.7, -.3, leave) : ease(.02, .4, leave)));
     panels[i].style.opacity = on.toFixed(3);
     panels[i].style.visibility = on < .01 && !panels[i].contains(document.activeElement) ? 'hidden' : '';
   });
@@ -55,26 +64,36 @@ function draw(t) {
   scrim.style.opacity = s.dark.toFixed(3);
   html.dataset.ground = s.dark > .5 ? 'deep' : 'day';
   ember.style.opacity = s.flash.toFixed(3);ember.style.setProperty('--x', x + 'px');ember.style.setProperty('--y', y + 'px');
+  // Car lines run right across the screen: clear them from behind the words.
+  canvas.style.setProperty('--m', (1 - .93 * (s.sketch ?? 0)).toFixed(3));
+  html.classList.toggle('seated', t > 19.1);
   const out = ease(.3, .8, t);
   plate.style.opacity = (1 - out).toFixed(3);plate.style.transform = `translate3d(0,${(-out * 12).toFixed(2)}vh,0)`;
-  const menu = ease(.75, .95, t) * (1 - ease(10.05, 10.2, t)) * (1 - ease(1.7, 1.85, t) * (1 - ease(2.8, 2.95, t)));layers.style.opacity = menu.toFixed(3);layers.style.visibility = menu < .01 ? 'hidden' : '';
-  const k = (t - 1.8) / 1;
+  const menu = !wide.matches ? 1 : ease(.75, .95, t) * (1 - ease(2.7, 2.85, t) * (1 - ease(3.8, 3.95, t)));
+  layers.style.opacity = menu.toFixed(3);layers.style.visibility = menu < .01 ? 'hidden' : '';
+  const k = (t - 2.8) / 1;
   slide.style.visibility = k > 0 && k < 1 ? 'visible' : 'hidden';
   if (!calm.matches) slideText.style.transform = `translate3d(${(vw - k * (vw + slideWidth)).toFixed(1)}px,0,0)`;
-  const inCycle = ease(3.92, 4.02, t) * (1 - ease(7.82, 7.95, t)), turn = Math.min(720, Math.max(0, s.crank - 360));
-  cycle.style.opacity = inCycle.toFixed(3);degrees.textContent = Math.round(turn) + '°';fill.style.transform = `scaleX(${turn / 720})`;
+  const inCycle = ease(4.92, 5.02, t) * (1 - ease(8.82, 8.95, t)), inTurn = ease(14.04, 14.12, t) * (1 - ease(14.88, 14.96, t)), turn = Math.min(720, Math.max(0, s.crank - 360));
+  cycle.style.opacity = Math.max(inCycle, inTurn).toFixed(3);cycle.classList.toggle('plain', t > 12);
+  cycleName.textContent = t > 12 ? words.steer : words.cycle;degrees.textContent = (t > 12 ? Math.round(Math.abs(s.steer ?? 0)) : Math.round(turn)) + '°';
+  fill.style.transform = t > 12 ? `translateX(50%) scaleX(${(-(s.steer ?? 0) / 1127).toFixed(4)})` : `scaleX(${turn / 720})`;
+  const gear = s.gear ?? 1;gears.forEach((li, j) => li.classList.toggle('on', j + 1 === gear));
+  if (ratio.dataset.key !== gear + html.lang) { ratio.dataset.key = gear + html.lang;ratio.textContent = words.ratio(TURNS_PER_WHEEL_TURN[gear - 1]); }
   firing.forEach(li => li.classList.toggle('on', +li.textContent === s.firing));
   const label = ease(.9, 1, s.explode);
   for (const id of pinIds) {
-    pins[id].style.opacity = label.toFixed(3);
-    if (label > 0) { const [px, py] = stage.anchor(id);pins[id].style.transform = `translate3d(${px.toFixed(1)}px,${py.toFixed(1)}px,0)`;pins[id].classList.toggle('left', px > vw - (vw > 900 ? 360 : 190)); }
+    const n = PIN_AT[id], span = PIN_SPAN[id] ?? [.12, .9], show = n === undefined ? label : stage ? ease(n + span[0], n + span[0] + .06, t) * (1 - ease(n + span[1] - .06, n + span[1], t)) : 0;
+    pins[id].classList.toggle('call', n !== undefined);
+    pins[id].style.opacity = show.toFixed(3);
+    if (show > 0) { const [px, py] = stage.anchor(id);pins[id].style.transform = `translate3d(${px.toFixed(1)}px,${py.toFixed(1)}px,0)`;pins[id].classList.toggle('left', n === undefined ? px > vw - (vw > 900 ? 360 : 190) : px + 45 + pinWidth[id] > vw - (wide.matches ? 190 : 8)); }
   }
-  let current = 0;linkAt.forEach((n, j) => { if (t >= n - .15) current = j; });
+  let current = 0;linkAt.forEach((n, j) => { if (t >= n - .08) current = j; });
   links.forEach((a, j) => { if (j === current) a.setAttribute('aria-current', 'step');else a.removeAttribute('aria-current'); });
 }
 function tick(now) {
   frame = 0;
-  const {t} = scrollT(), goal = calm.matches ? STILLS[Math.min(10, Math.floor(t + .15))] : t;
+  const {t} = scrollT(), goal = calm.matches ? STILLS[Math.min(19, Math.floor(t + .15))] : t;
   const dt = Math.min(.05, (now - last) / 1000 || .016);last = now;
   // Follow the scroll with a little weight. Long jumps (menu links, End key) cut straight there.
   if (shown < 0 || calm.matches || Math.abs(goal - shown) > 1.6) shown = goal;
@@ -84,6 +103,12 @@ function tick(now) {
   if (shown !== goal) frame = requestAnimationFrame(tick);
 }
 function wake() { if (!frame) { last = performance.now();frame = requestAnimationFrame(tick); } }
+
+function openMenu(open, focus) { html.classList.toggle('menu-open', open);menuButton.setAttribute('aria-expanded', String(open));if (focus) (open ? links[0] : menuButton).focus(); }
+menuButton.addEventListener('click', () => openMenu(!html.classList.contains('menu-open'), true));
+layers.addEventListener('click', e => { if (e.target.closest('a')) openMenu(false); });
+addEventListener('keydown', e => { if (e.key === 'Escape' && html.classList.contains('menu-open')) openMenu(false, true); });
+wide.addEventListener('change', () => { openMenu(false);wake(); });
 
 translate(getLanguage());measure();wake();
 addEventListener('scroll', wake, {passive: true});
@@ -98,7 +123,7 @@ requestAnimationFrame(() => setTimeout(() => {
     stage = createStoryStage($('#stage'));
     $('#stage').addEventListener('webglcontextlost', () => { stage = null;html.classList.add('no-3d');wake(); });
     measure();
-    for (const t of [3.5, 6.1, 8.2, 9.5]) stage.pose(t); // compile every material before the first scroll
+    for (const t of [4.5, 7.1, 9.2, 10.5, 11.7, 16.5, 18.5, 19.8]) stage.pose(t); // compile every material before the first scroll
     wake();html.classList.add('ready');
   } catch (error) { console.warn('3D is unavailable; showing the still picture.', error);html.classList.add('no-3d'); }
 }, 30));

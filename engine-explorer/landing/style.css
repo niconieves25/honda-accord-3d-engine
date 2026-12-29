@@ -22,7 +22,8 @@ a{color:inherit}
 .slide-type span{display:inline-block;will-change:transform}
 .depth{inset:0;background:radial-gradient(120% 90% at 62% 42%,#2b2019,var(--oil) 62%,#0f0b08);clip-path:circle(0)}
 .ember{inset:0;opacity:0;background:radial-gradient(circle at var(--x,60%) var(--y,40%),#ff8a2b 0,#c2410c 26%,#571b07 58%,#1f0d06 100%)}
-#stage{inset:0;width:100%;height:100%;opacity:0;transition:opacity .9s}
+#stage{inset:0;width:100%;height:100%;opacity:0;transition:opacity .9s;--m:1;--clear:rgb(0 0 0/var(--m));
+  mask:linear-gradient(90deg,var(--clear) 33%,#000 45%,#000 82%,var(--clear) 89%),linear-gradient(var(--clear) 72px,#000 130px);mask-composite:intersect}
 .ready #stage{opacity:1}
 .still{display:none}
 .scrim{inset:0;display:none}
@@ -32,6 +33,12 @@ a{color:inherit}
 .pin::before{content:'';position:absolute;left:-5px;top:-5px;width:10px;height:10px;border-radius:50%;background:var(--amber);box-shadow:0 0 0 3px var(--oil)}
 .pin.left b{left:auto;right:12px}
 
+/* Callouts on the car: a leader line up to the name, so the point itself stays visible. */
+.pin.call{color:var(--fg)}
+.pin.call::after{content:'';position:absolute;left:0;top:0;width:52px;height:2px;background:var(--fg);transform-origin:left;transform:rotate(-45deg)}
+.pin.call::before{background:var(--red);box-shadow:0 0 0 2.5px #fff;z-index:1}
+.pin.call b{left:37px;top:-53px;color:var(--cream)}
+.pin.call.left::after{transform:rotate(-135deg)}.pin.call.left b{left:auto;right:37px}
 @media(max-width:1360px){.pin[data-part=heatShield]{display:none}}
 
 /* header and layer list */
@@ -48,7 +55,18 @@ a{color:inherit}
 .layers a[aria-current]{color:var(--fg);font-weight:600}
 .layers a[aria-current]::after{width:34px;height:4px}
 
-@media(max-width:1100px){.layers{display:none}}
+.menu-button{display:none;min-height:44px;padding:0 4px;background:none;border:0;color:inherit;font:500 1.0625rem var(--sans);text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:.25em;cursor:pointer}
+/* Without room beside the picture, the list of parts opens as a full page. */
+@media(max-width:1100px),(max-aspect-ratio:9/10),(max-height:620px){
+  .menu-button{display:inline-flex;align-items:center}
+  .layers{display:none}
+  .menu-open .layers{display:block;inset:0;z-index:4;transform:none;overflow:auto;padding:84px var(--edge) 32px;background:var(--ink)}
+  .menu-open .layers a{justify-content:flex-start;min-height:52px;font:600 1.5rem/1.2 var(--condensed);color:#fff}
+  .menu-open .layers a::after{display:none}
+  .menu-open .layers a[aria-current]{color:var(--amber)}
+  .menu-open .bar{color:#fff}
+  .menu-open{overflow:hidden}
+}
 
 /* copy */
 main{position:relative;z-index:2}
@@ -73,33 +91,40 @@ h1{font-size:clamp(1.75rem,3vw,3rem);line-height:1.12;letter-spacing:-.02em}
 .enter:hover{background:#9f0a22}
 .firing{display:flex;gap:clamp(18px,2.4vw,36px);margin-top:28px;font:600 clamp(3rem,5vw,5rem)/1 var(--condensed);color:#8f7f72}
 .firing .on{color:var(--amber)}
-.cycle{position:fixed;z-index:3;left:var(--edge);bottom:clamp(24px,5vh,52px);width:min(31rem,40vw);opacity:0;pointer-events:none;color:var(--cream)}
+.gears{display:flex;gap:clamp(18px,2.2vw,34px);margin-top:28px;font:600 clamp(3rem,5vw,5rem)/1 var(--condensed);color:#6d797f}
+.gears .on{color:var(--red)}
+.panel .ratio{margin-top:12px;font-weight:500;color:var(--fg)}
+.panel-top{justify-content:flex-start;padding-top:max(104px,14vh)}
+.cycle{position:fixed;z-index:3;left:var(--edge);bottom:clamp(24px,5vh,52px);width:min(31rem,40vw);opacity:0;pointer-events:none;color:var(--fg)}
 .cycle p{display:flex;justify-content:space-between;font-size:1.125rem}
 .cycle b{font-weight:600;font-variant-numeric:tabular-nums}
 .cycle-bar{position:relative;margin-top:10px;height:4px;background:linear-gradient(90deg,#0000 calc(25% - 3px),var(--oil) 0 25%,#0000 0 calc(50% - 3px),var(--oil) 0 50%,#0000 0 calc(75% - 3px),var(--oil) 0 75%,#0000 0),#80705f}
+.plain .cycle-bar{background:#7b878c}.plain .cycle-bar i{background:var(--red)}
 .cycle-bar i{position:absolute;inset:0;background:var(--amber);transform:scaleX(0);transform-origin:left}
 footer{position:relative;z-index:2;display:flex;flex-wrap:wrap;gap:8px 48px;justify-content:space-between;padding:32px var(--edge) 40px;background:var(--ink);color:#e6ebed;font-size:1.0625rem;line-height:1.55}
 footer p{max-width:62ch}
 
 /* tall screens: picture above, copy below on a soft ground */
 @media(max-aspect-ratio:9/10){
-  .layers{display:none}
   .panel{justify-content:flex-end;padding-bottom:clamp(28px,6svh,72px)}
   .panel>*,.panel-end>*,#parts .panel p{max-width:36rem}
   h2{font-size:clamp(2.5rem,11.5vw,5rem)}
   .nameplate{font-size:36vw;top:40%}
   .slide-type{font-size:34vh;top:40%}
-  .panel-end{justify-content:flex-start;padding-top:100px}
-  #intake .panel,#compression .panel,#combustion .panel,#exhaust .panel{padding-bottom:calc(clamp(24px,5vh,52px) + 72px)}
+  .panel-end,.panel-top{justify-content:flex-start;padding-top:100px}
+  #steering .panel,#intake .panel,#compression .panel,#combustion .panel,#exhaust .panel{padding-bottom:calc(clamp(24px,5vh,52px) + 72px)}
   .cycle{width:auto;right:var(--edge)}
+  #stage{mask:linear-gradient(var(--clear) 64px,#000 120px,#000 50%,var(--clear) 60%)}
+  .seated #stage{mask:linear-gradient(var(--clear) 42%,#000 54%)}
+  .seated .scrim{display:none}
   .scrim{display:block;top:52%;background:linear-gradient(#0000,color-mix(in srgb,var(--oil) 88%,#0000) 45%);opacity:0}
-  .pin:is([data-part=pistons],[data-part=heatShield],[data-part=block]){display:none}
+  .pin:is([data-part=length],[data-part=diff],[data-part=lowerArm],[data-part=caliper],[data-part=fan],[data-part=fuses],[data-part=halfshaft],[data-part=catalyst],[data-part=pistons],[data-part=heatShield],[data-part=block]){display:none}
 }
-@media(max-width:640px){.mark{font-size:1.0625rem}.bar{padding-block:10px;gap:8px}.bar-link,.language button{font-size:1rem}.pin{font-size:1rem}}
-@media(max-height:620px) and (min-aspect-ratio:9/10){h2{font-size:clamp(2rem,10vh,3.4rem)}.panel p{font-size:1.125rem;margin-top:12px}.panel{padding-top:72px;padding-bottom:28px}.layers{display:none}.cycle{display:none}.nameplate{font-size:min(35vw,56vh);margin-top:-.78em}.panel-hero>*{max-width:29vw}.panel-end{padding-top:64px}.enter{margin-top:16px;min-height:52px}}
+@media(max-width:640px){.mark{font-size:1.0625rem;white-space:nowrap}.mark span{display:none}.bar{padding-block:10px;gap:8px}.bar-link,.language button{font-size:1rem}.pin{font-size:1rem}}
+@media(max-height:620px) and (min-aspect-ratio:9/10){h2{font-size:clamp(2rem,10vh,3.4rem)}.panel p{font-size:1.125rem;margin-top:12px}.panel{padding-top:72px;padding-bottom:28px}.cycle{display:none}.nameplate{font-size:min(35vw,56vh);margin-top:-.78em}.panel-hero>*{max-width:29vw}.panel-end{padding-top:64px}.enter{margin-top:16px;min-height:52px}}
 
 /* still pages: no WebGL, or reduced motion for the sentence */
-.no-3d #stage,.no-3d .cycle,.no-3d .pins,.no-3d .layers{display:none}
+.no-3d #stage,.no-3d .cycle,.no-3d .pins,.no-3d:not(.menu-open) .layers{display:none}
 .no-3d .still{display:block;right:4vw;top:50%;width:min(52vw,900px);height:auto;transform:translateY(-50%);mix-blend-mode:multiply}
 .no-3d .nameplate{display:none}
 @media(prefers-reduced-motion:reduce){
