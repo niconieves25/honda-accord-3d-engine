@@ -1,39 +1,49 @@
 <!doctype html>
-<html lang="es" data-theme="dark">
+<html lang="es">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#08090c">
-  <meta name="description" content="Explora el motor Honda F22A6 del Accord EX 1993. Un proyecto interactivo con piezas en 3D, movimiento y explicaciones en español e inglés.">
-  <title>Honda Accord 1993 · Explorador F22A6</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#d3d9db">
+  <meta name="description" content="Baja desde la carrocería de un Honda Accord 1993 hasta el interior de su motor F22A6, en 3D. En español e inglés.">
+  <title>Honda Accord 1993: dentro del motor F22A6</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%2308090c'/%3E%3Cpath d='M15 20h34v30H15zM23 12h18v8M8 28h7M49 28h7M26 26v18M38 26v18' fill='none' stroke='%23ff4056' stroke-width='4'/%3E%3C/svg%3E">
   <style>/* LANDING_STYLES */</style>
 </head>
 <body>
-  <a class="skip" href="#enter" data-i18n="skip">Ir al explorador</a>
-  <div id="app" class="landing-shell">
-    <header class="landing-header">
-      <a class="landing-brand" href="./" aria-label="Honda Accord 1993"><span class="brand-icon" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><path d="M12 15h24v25H12zM18 8h12v7M6 23h6M36 23h6M20 20v14M28 20v14" stroke="currentColor" stroke-width="2"/><path d="M12 15h24v25H12z" fill="currentColor" opacity=".12"/></svg></span><span>HONDA ACCORD<span class="brand-sub" data-i18n="brandSub">UN MOTOR. CADA DETALLE.</span></span></a>
-      <div class="landing-language" role="group" aria-label="Idioma / Language"><button type="button" data-language="es" aria-pressed="true" lang="es">ES<span class="sr"> · Español</span></button><button type="button" data-language="en" aria-pressed="false" lang="en">EN<span class="sr"> · English</span></button></div>
-    </header>
-    <main class="landing-main">
-      <section class="landing-copy" aria-labelledby="landing-title">
-        <p class="eyebrow"><span class="eyebrow-line" aria-hidden="true"></span><span data-i18n="eyebrow">PROYECTO INTERACTIVO · F22A6</span></p>
-        <h1 id="landing-title">Honda Accord <span class="landing-year">1993<span aria-hidden="true">.</span></span></h1>
-        <p class="landing-intro" data-i18n="intro">Conoce el motor desde adentro.</p>
-        <p class="landing-description" data-i18n="description">Explora cada pieza, descubre cómo se mueve y entiende cómo trabaja con las demás. A tu ritmo, en tres dimensiones.</p>
-        <a id="enter" class="landing-cta" href="engine-explorer/index.html"><span data-i18n="enter">Entrar al explorador</span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M4 12h15m-6-6 6 6-6 6" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
-        <p class="landing-access"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M4 9v6h4l5 4V5L8 9H4zm13-1c3 2 3 6 0 8m3-11c5 4 5 10 0 14" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg><span data-i18n="access">Texto ampliable, controles accesibles y narración.</span></p>
-      </section>
-      <figure class="landing-figure">
-        <div class="figure-topline"><span>F22A6 / SOHC</span><span data-i18n="figureLabel">VISTA DEL MODELO 3D</span></div>
-        <div class="landing-image-wrap"><span class="figure-ring" aria-hidden="true"></span><img src="engine-explorer/assets/landing/f22a6-preview.png" width="455" height="359" fetchpriority="high" alt="Reconstrucción 3D del motor Honda F22A6, vista de tres cuartos" data-i18n-alt="imageAlt"></div>
-        <figcaption><span class="figure-index">01 /</span><span data-i18n="caption">Una mirada al corazón del Accord.</span><span class="figure-cross" aria-hidden="true">+</span></figcaption>
-      </figure>
-    </main>
-    <section class="landing-specs" aria-label="Características del proyecto" data-i18n-aria="specsLabel"><div><span class="spec-value">2.2<span>L</span></span><span class="spec-label" data-i18n="engineLabel">MOTOR F22A6</span></div><div><span class="spec-value">102</span><span class="spec-label" data-i18n="piecesLabel">TIPOS DE PIEZAS</span></div><div><span class="spec-value">12</span><span class="spec-label" data-i18n="systemsLabel">SISTEMAS PARA EXPLORAR</span></div><p data-i18n="closing">Del conjunto completo<br>a la pieza más pequeña.</p></section>
-    <footer class="landing-footer"><span data-i18n="footer">Un proyecto de Nico Nieves.</span><span data-i18n="educational">Reconstrucción educativa · EX sedán · manual de 5 marchas</span></footer>
+  <a class="skip" href="engine-explorer/index.html" data-i18n="skip">Ir directo al explorador</a>
+  <div class="film" aria-hidden="true">
+    <p class="nameplate">Accord</p>
+    <p class="slide-type"><span data-i18n="slide">2156 centímetros cúbicos en cuatro cilindros</span></p>
+    <div class="depth"></div>
+    <div class="ember"></div>
+    <img class="still" src="engine-explorer/assets/landing/f22a6-studio.jpg" width="1200" height="900" alt="">
+    <canvas id="stage"></canvas>
+    <div class="scrim"></div>
+    <div class="pins"></div>
   </div>
+  <header class="bar">
+    <a class="mark" href="./">Honda Accord 1993</a>
+    <a class="bar-link" href="engine-explorer/index.html" data-i18n="explorer">Explorador</a>
+    <div class="language" role="group" aria-label="Idioma / Language"><button type="button" data-language="es" aria-pressed="true" lang="es" aria-label="Español">ES</button><button type="button" data-language="en" aria-pressed="false" lang="en" aria-label="English">EN</button></div>
+  </header>
+  <nav class="layers" data-i18n-aria="layers" aria-label="Capas del motor"><ol>
+    <li><a href="#car" data-i18n="layerCar">Auto</a></li><li><a href="#engine" data-i18n="layerEngine">Motor</a></li><li><a href="#valves" data-i18n="layerValves">Válvulas</a></li><li><a href="#intake" data-i18n="layerCylinder">Cilindro</a></li><li><a href="#crank" data-i18n="layerCrank">Cigüeñal</a></li><li><a href="#parts" data-i18n="layerParts">Piezas</a></li>
+  </ol></nav>
+  <main>
+    <section id="car" style="--h:190"><div class="panel panel-hero"><h1><span class="sr">Honda Accord 1993. </span><span data-i18n="heroTitle">Hay un motor de 2,2 litros debajo de estas líneas.</span></h1><p data-i18n="heroText">Desplázate para entrar en él.</p></div></section>
+    <section id="engine" style="--h:220"><div class="panel"><h2 data-i18n="engineTitle"></h2><p data-i18n="engineText"></p></div></section>
+    <section id="size" style="--h:330"><div class="panel panel-low"><h2 class="sr" data-i18n="slide"></h2><p data-i18n="sizeText"></p></div></section>
+    <section id="valves" style="--h:240"><div class="panel"><h2 data-i18n="valvesTitle"></h2><p data-i18n="valvesText"></p></div></section>
+    <section id="intake" style="--h:200"><div class="panel"><h2 data-i18n="intakeTitle"></h2><p data-i18n="intakeText"></p></div></section>
+    <section id="compression" style="--h:200"><div class="panel"><h2 data-i18n="compressionTitle"></h2><p data-i18n="compressionText"></p></div></section>
+    <section id="combustion" style="--h:200"><div class="panel"><h2 data-i18n="combustionTitle"></h2><p data-i18n="combustionText"></p></div></section>
+    <section id="exhaust" style="--h:200"><div class="panel"><h2 data-i18n="exhaustTitle"></h2><p data-i18n="exhaustText"></p></div></section>
+    <section id="crank" style="--h:260"><div class="panel"><h2 data-i18n="crankTitle"></h2><p data-i18n="crankText"></p><ol class="firing" data-i18n-aria="firing"><li>1</li><li>3</li><li>4</li><li>2</li></ol></div></section>
+    <section id="parts" style="--h:260"><div class="panel"><h2 data-i18n="partsTitle"></h2><p data-i18n="partsText"></p><a class="text-link" href="engine-explorer/anatomy.html" data-i18n="partsLink"></a></div></section>
+    <section id="enter" style="--h:220"><div class="panel panel-end"><h2 data-i18n="endTitle"></h2><p data-i18n="endText"></p><a class="enter" href="engine-explorer/index.html" data-i18n="enter"></a></div></section>
+  </main>
+  <div class="cycle" aria-hidden="true"><p><span data-i18n="cycle">Giro del cigüeñal</span> <b>0°</b></p><div class="cycle-bar"><i></i></div></div>
+  <footer><p data-i18n="note"></p><p data-i18n="credit"></p></footer>
   <script type="module">/* LANDING_SCRIPT */</script>
 </body>
 </html>

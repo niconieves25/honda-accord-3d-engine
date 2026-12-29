@@ -2,7 +2,7 @@
 
 ## Portada y publicación
 
-La portada bilingüe está en `../index.html`. El botón **Entrar al explorador** abre el dashboard existente y conserva las direcciones de las piezas individuales.
+La portada bilingüe está en `../index.html`: al desplazarte bajas desde un dibujo del auto hasta el interior del motor en 3D (ver [docs/landing-story.md](docs/landing-story.md)). El botón **Entrar al explorador** abre el dashboard existente y conserva las direcciones de las piezas individuales.
 
 El build de producción utiliza dependencias del proyecto con versiones fijadas; no requiere una skill global:
 
