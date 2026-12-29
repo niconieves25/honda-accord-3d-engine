@@ -222,7 +222,8 @@ export function createStoryStage(canvas, onChange) {
     if (sketch > 0 || first > 0) systems.update({on, seen, reveal, seat, night: dark, shell: solid, solid: {gearbox: made.gearbox, drive: made.drive, steering: made.steering, suspension: made.corners, brakes: made.hydraulics, fuel: made.fuel, cooling: made.cooling, electric: made.electric, cabin: t > 10 ? made.cabin : 0}, crank: th, gear: gearAt(t), wheel: wheelAt(t), steer: follow(TURN, t) * systems.LOCK, run: t * 6,
       bump,
       lamps: ease(18.1, 18.24, t) * mix(1, .12, seat), speed: ease(19.45, 20, t)}, car);
-    engine.root.visible = seat < .999 && !(solid >= 1 && parted === 0);
+    // The page opens with the car's lines alone: the engine waits until the painted body comes apart.
+    engine.root.visible = t > 1.44 && seat < .999 && !(solid >= 1 && parted === 0);
     { const wide = solid > 0 ? 2.9 : .75, c = key.shadow.camera;if (c.right !== wide) { c.left = c.bottom = -wide;c.right = c.top = wide;c.updateProjectionMatrix();key.target.position.set(solid > 0 ? 1.55 : 0, solid > 0 ? .2 : 0, solid > 0 ? -SIDE / 1000 : 0);key.position.set(-1.2, 3, 1.9).add(key.target.position);key.target.updateMatrixWorld(); } }
     systems.root.visible = (sketch > 0 || first > 0) && !(seat >= .999 && made.cabin >= 1);
     camera.fov = 360 / Math.PI * Math.atan(Math.tan(mix(15, 29, seat) * Math.PI / 180) * far / dist);camera.updateProjectionMatrix();
