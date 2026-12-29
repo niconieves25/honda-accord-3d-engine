@@ -11,12 +11,12 @@
 //
 // Written in engine coordinates: x back, y up, z along the crankshaft; the gearbox is on the -z side.
 import * as THREE from 'three';
-import {CRANK_H, CRANK_S} from './car-lines.js';
+import {CRANK_H, CRANK_S, SIDE} from './car-lines.js';
 import {toCreasedNormals} from 'three/addons/utils/BufferGeometryUtils.js';
 import {bar, bellows, bent, block, bolt, boss, both, carve, cast, drum, fuse, Kit, limb, nut, P, plate, rod, spun, thread, turned} from './solid.js';
 
 const TAU = Math.PI * 2, X = P(1, 0, 0), Y = P(0, 1, 0), Z = P(0, 0, 1), OUT = P(0, 0, -1);
-const V = (s, h, z) => P(s - CRANK_S, h - CRANK_H, z);
+const V = (s, h, z) => P(s - CRANK_S, h - CRANK_H, z - SIDE); // places fixed to the car
 export const MAIN = P(0, 0, 0), COUNTER = P(55, 68, 0), DIFF = P(125, -26, 0), IDLER = P(-44, 54, 0);
 /** main and countershaft teeth, first to fifth; then pinion and ring gear */
 export const TEETH = [[13, 43], [21, 38], [27, 32], [31, 27], [35, 24]], FINAL_TEETH = [16, 65];
@@ -218,15 +218,15 @@ export function buildClutchLines() {
   const r = m(-60, 62, 26);k.add('plastic', turned(r, Y, [[0, 0], [0, 14], [8, 20], [44, 20], [44, 0]], 40));k.add('black', turned(r.clone().add(P(0, 44, 0)), Y, [[0, 20], [0, 24], [14, 24], [16, 20], [16, 0]], 40), bent([r.clone().add(P(0, 2, 0)), r.clone().add(P(8, -22, -6)), m(-20, 34, 4), m(-20, 22, 0)], 6));
   k.add('steel', turned(m(40), X, [[0, 0], [0, 4], [70, 4], [70, 0]], 16));
   const pipe = pts => bent(pts, 3, {seg: 10, n: pts.length * 14, tension: .25});
-  k.add('zinc', pipe([m(-46), m(-62, 0, -10), V(1210, 806, 200), V(1210, 806, -250), V(1190, 790, -330), V(1060, 700, -400)]), turned(m(-54), X, [[0, 0], [0, 7], [12, 7], [12, 0]], 6));
-  k.add('rubber', bent([V(1060, 700, -400), V(980, 640, -420), V(820, 560, -436), V(680, 500, -420), P(-200, 128, -392), P(-206, 122, -386)], 6.5, {seg: 14}));
+  k.add('zinc', pipe([m(-46), m(-62, 0, -10), V(1210, 806, 200), V(1210, 806, -150), V(1190, 790, -220), V(1060, 700, -270)]), turned(m(-54), X, [[0, 0], [0, 7], [12, 7], [12, 0]], 6));
+  k.add('rubber', bent([V(1060, 700, -270), V(980, 640, -290), V(820, 560, -306), V(680, 500, -290), P(-200, 128, -392), P(-206, 122, -386)], 6.5, {seg: 14}));
   // Gear lever on its seat in the tunnel, and the two cables to the gearbox.
   const l = (x, y, z = 0) => V(1985, 360, 0).add(P(x, y, z));
   k.add('enamel', plate([[-120, -62], [120, -62], [120, 62], [-120, 62]], [[-100, -46, 4], [100, -46, 4], [-100, 46, 4], [100, 46, 4]], 3, {at: l(0, 0), u: X, v: Z}), bar && cast(fuse(6, boss(l(0, 14), Y, 30, 30, 4), bar(l(-60, 8, 40), l(60, 8, 40), 10, 16, 3)), l(-72, -6, -36), l(72, 36, 52), 3.4));
   k.add('chrome', bent([l(0, 20), l(0, 110), l(-26, 190), l(-34, 268)], 5.5));k.add('black', cast(fuse(8, drum(l(-34, 262), l(-39, 312), 17, 10), boss(l(-38, 306), Y, 21, 16, 7)), l(-66, 252, -30), l(-10, 324, 30), 2.6));
   k.add('rubber', spun(l(0, 26), Y, [[0, 40], [8, 36], [18, 38], [26, 28], [36, 30], [46, 20], [56, 21], [66, 9]], 40, 5));
   for (const [z, end] of [[24, P(-62, 206, -470)], [-24, P(-78, 206, -494)]]) {
-    k.add('black', bent([l(-60, 12, z), l(-240, 0, z), V(1500, 480, z * 1.4), V(1340, 640, -150 + z), V(1130, 660, -380 + z * .5), end.clone().add(P(90, 10, 6)), end], 6.5, {seg: 12, n: 110}));
+    k.add('black', bent([l(-60, 12, z), l(-240, 0, z), V(1500, 480, z * 1.4), V(1340, 640, -100 + z), V(1130, 660, -250 + z * .5), end.clone().add(P(90, 10, 6)), end], 6.5, {seg: 12, n: 110}));
     k.add('zinc', turned(end, P(-1, 0, 0), [[0, 9], [14, 9], [14, 4], [40, 4], [40, 0]], 18));
   }
   k.into(root, centre);return root;

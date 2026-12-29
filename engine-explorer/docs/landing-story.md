@@ -14,6 +14,7 @@ The eleven parts, in the owner's order: body, engine, clutch and gearbox, front-
 | `landing/solid-corners.js` | Front and rear suspension of one side, with hubs, discs and calipers. The other side is its mirror image. |
 | `landing/solid-brakes.js` | Wheel and tyre, booster, master cylinder, ABS unit, pipes and pedal. |
 | `landing/solid-gearbox.js` | Five-speed gearbox: gears, synchronisers, forks, differential, both housings, clutch release, pipes and cables. |
+| `landing/solid-drive.js` | Half-shafts, joints and intermediate shaft; steering rack, tie rods, column, wheel, pipes and reservoir. |
 | `landing/solid-jobs.js` | Runs in a worker: builds the parts, then removes triangles from flat faces (meshoptimizer). |
 | `landing/solids.js` | Puts the finished parts on the page, turns the drawing into metal and moves them. |
 | `landing/softboxes.js` | Studio light, shared with `app-simple/`. |
@@ -24,7 +25,7 @@ The eleven parts, in the owner's order: body, engine, clutch and gearbox, front-
 ## What is and is not accurate
 
 - The engine is the explorer's reconstruction, with the same limits. No geometry was changed.
-- Clutch controls, gearbox, suspension, brakes and wheels are solid parts modelled from the factory frame chart and the 1993 EX 5-speed parts catalogue. The comment at the top of `solid-corners.js`, `solid-brakes.js` and `solid-gearbox.js` lists the sources and names every dimension that is approximate.
+- Clutch controls, gearbox, driveshafts, steering, suspension, brakes and wheels are solid parts modelled from the factory frame chart and the 1993 EX 5-speed parts catalogue. The comment at the top of `solid-corners.js`, `solid-brakes.js`, `solid-gearbox.js` and `solid-drive.js` lists the sources and names every dimension that is approximate.
 - The other systems in `car-systems.js` are still sketches: positions and shapes are approximate until each one is modelled from its drawings.
 - No Honda drawing, plate or manual page is stored here; only shapes and measurements read from them.
 - To stay smooth, solid parts are drawn only in their own sections, phones get a coarser mesh, and engine parts sealed inside the closed engine are not drawn.

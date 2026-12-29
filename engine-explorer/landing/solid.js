@@ -201,6 +201,7 @@ export function finishes(build) {
     zinc: std('#c8bd9c', .34, .8), // yellow chromate on bolts and brackets
     rubber: std('#34373a', .78, 0),
     plastic: std('#dcd6c4', .5, 0),
+    leather: std('#26282a', .72, 0),
     black: std('#1d1f21', .55, .1),
     lining: std('#4a4540', .95, .05),
     wheel: std('#dfe1e2', .3, .45),

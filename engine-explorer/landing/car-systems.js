@@ -10,7 +10,7 @@ import {LineSegments2} from 'three/addons/lines/LineSegments2.js';
 import {LineSegmentsGeometry} from 'three/addons/lines/LineSegmentsGeometry.js';
 import {LineMaterial} from 'three/addons/lines/LineMaterial.js';
 import {BRAKE_PATHS} from './solid-brakes.js';
-import {AXLES, CRANK_H, CRANK_S, DAY, DEEP, fade, INK, PALE, TRACK, WHEEL_H} from './car-lines.js';
+import {AXLES, CRANK_H, CRANK_S, DAY, DEEP, fade, INK, PALE, SIDE, TRACK, WHEEL_H} from './car-lines.js';
 
 export const RATIOS = [3.307, 1.809, 1.185, .87, .685], FINAL = 4.06;
 export const STEER = {turns: 3.13, ratio: 16.1};
@@ -62,7 +62,7 @@ const dot = (() => { let t;return () => { if (t) return t;const c = document.cre
 
 export function buildSystems() {
   const root = new THREE.Group(), size = {w: 1, h: 1}, systems = {};
-  root.scale.setScalar(.001);
+  root.scale.setScalar(.001);root.position.z = -SIDE / 1000;
   const system = id => {
     const group = new THREE.Group(), heavy = new LineMaterial({linewidth: 2.3, transparent: true, depthWrite: false}), fine = new LineMaterial({linewidth: 1.1, transparent: true, depthWrite: false});
     root.add(group);
@@ -98,7 +98,8 @@ export function buildSystems() {
   dims.draw(k => { for (const [a, b, h] of [[0, 4704, -70], [F, R, 40]]) { k.path([V(a, h, 900), V(b, h, 900)]);for (const x of [a, b]) k.path([V(x, h - 34, 900), V(x, h + 34, 900)]); } });
 
   // ---------------------------------------------------------------- clutch and gearbox
-  const box = system('gearbox'), MAIN = new THREE.Vector3(0, 0, 0), COUNTER = new THREE.Vector3(55, 68, 0), DIFF = new THREE.Vector3(F - CRANK_S, WHEEL_H - CRANK_H, 0);
+  const box = system('gearbox');box.group.position.z = SIDE; // drawn on the engine
+  const MAIN = new THREE.Vector3(0, 0, 0), COUNTER = new THREE.Vector3(55, 68, 0), DIFF = new THREE.Vector3(F - CRANK_S, WHEEL_H - CRANK_H, 0);
   const at = (p, z) => p.clone().setZ(z);
   box.draw(k => { k.turned(at(MAIN, -352), at(MAIN, -650), [[0, 172], [28, 172], [88, 128], [298, 118]], 8).turned(at(DIFF, -352), at(DIFF, -470), [[0, 118], [90, 112], [118, 60]], 6); }, box.group, true);
   const spinMain = box.part(at(MAIN, 0)), spinCounter = box.part(at(COUNTER, 0)), spinDiff = box.part(at(DIFF, 0));
@@ -242,12 +243,14 @@ export function buildSystems() {
   const dials = [448, 292].map(z => { const m = new THREE.Sprite(new THREE.SpriteMaterial({map: glowMap, color: '#ff9b3d', blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false}));m.position.copy(V(G0 + 2, 912, z));m.scale.set(230, 230, 1);m.renderOrder = 19;cabin.group.add(m);return m; });
 
   // Named places the page can label, in engine millimetres.
+  const E = (s, h, z) => V(s, h, z + SIDE); // on the engine, not on the car
   const anchors = {
     wheelbase: V((F + R) / 2, 40, 900), length: V(420, -70, 900),
-    clutch: V(800, 440, -400), gears: V(855, 398 + 47, -490), diff: V(F + 66, 304, -440), shiftFork: V(766, 406, -536), synchro: V(800, 330 - 40, -536),
-    flywheelPin: V(800, 330 + 128, -290), discPin: V(800, 330 + 104, -402), platePin: V(800, 330 - 96, -533), release: V(800, 330 + 34, -650),
-    joint: V(F, WHEEL_H, -640), halfshaft: V(F, WHEEL_H, 420), upperArm: V(F - 50, 656, 530), lowerArm: V(F, 186, 600), spring: V(F - 40, 560, 510), knuckle: V(F + 12, 480, 630), radiusRod: V(F - 200, 218, 540), trailingArm: V(R - 420, 262, 585), rearArms: V(R + 70, 226, 330),
-    rack: V(RACK.s, RACK.h, 0), column: V(1600, 700, 357), disc: V(F + 40, WHEEL_H + 98, 765), caliper: V(F - 145, WHEEL_H + 20, 780), hub: V(F, WHEEL_H - 40, 785), booster: V(1260, 884, 400), master: V(1060, 770, 418), modulator: V(1115, 815, -486),
+    clutch: E(800, 440, -400), gears: E(855, 398 + 47, -490), diff: E(F + 66, 304, -440), shiftFork: E(766, 406, -536), synchro: E(800, 330 - 40, -536),
+    flywheelPin: E(800, 330 + 128, -290), discPin: E(800, 330 + 104, -402), platePin: E(800, 330 - 96, -533), release: E(800, 330 + 34, -650),
+    joint: V(F, WHEEL_H + 40, 640), halfshaft: V(F, WHEEL_H, -545), midshaft: V(F, WHEEL_H, -40),
+    tieRod: V(1076, 280, 480), upperArm: V(F - 50, 656, 530), lowerArm: V(F, 186, 600), spring: V(F - 40, 560, 510), knuckle: V(F + 12, 480, 630), radiusRod: V(F - 200, 218, 540), trailingArm: V(R - 420, 262, 585), rearArms: V(R + 70, 226, 330),
+    rack: V(RACK.s, RACK.h, 0), column: V(1640, 720, 357), disc: V(F + 40, WHEEL_H + 98, 765), caliper: V(F - 145, WHEEL_H + 20, 780), hub: V(F, WHEEL_H - 40, 785), booster: V(1260, 884, 400), master: V(1060, 770, 418), modulator: V(1115, 815, -486),
     tank: V(3200, 330, 0), catalyst: V(1660, 200, -55), muffler: V(4180, 300, -330), radiator: V(330, 330, 300), fan: V(404, 450, -175), heater: V(1460, 680, 0),
     battery: V(595, 600, -560), fuses: V(1490, 620, 700),
   };
@@ -268,7 +271,7 @@ export function buildSystems() {
     const road = s.steer / STEER.ratio, rackShift = -115 * Math.sin(road * D2R);
     car.wheels.forEach((w, i) => {
       const y = s.bump(i);
-      w.hub.position.y = w.y + y;w.hub.rotation.y = w.front ? road * D2R : 0;w.spin.rotation.z = s.wheel * D2R;
+      const arc = w.front ? road * D2R : 0;w.hub.position.set(F - CRANK_S + (w.front ? 0 : R - F) + w.side * 88 * Math.sin(arc), w.y + y, w.side * TRACK - w.side * 88 * (1 - Math.cos(arc)));w.hub.rotation.y = w.front ? road * D2R : 0;w.spin.rotation.z = s.wheel * D2R;
       const c = corners[i], d = discs[i];
       c.lower.rotation.x = -c.side * Math.asin(y / 296);c.upper.rotation.x = -c.side * Math.asin(y / 156) * .98;c.knuckle.position.y = WHEEL_H - CRANK_H + y;c.knuckle.rotation.y = w.front ? road * D2R : 0;
       c.coil.scale.y = 1 - y / (c.length * .56);c.foot.position.y = y;
@@ -286,7 +289,7 @@ export function buildSystems() {
   }
   const mats = () => [...Object.values(systems).flatMap(s => s.materials), ...pairs.flatMap(p => [p.lit, p.dim])], widths = mats().map(m => m.linewidth);
   return {
-    root, update, anchors, LOCK,
+    root, update, anchors, LOCK, RATIO: STEER.ratio,
     setSize(w, h) { size.scale = Math.min(1, Math.max(.6, w / 1100));mats().forEach((m, i) => { m.resolution.set(w, h);m.linewidth = widths[i] * size.scale; }); },
   };
 }

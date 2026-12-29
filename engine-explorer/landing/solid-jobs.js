@@ -2,9 +2,10 @@
 import {MeshoptSimplifier as Simplifier} from 'meshoptimizer/simplifier';
 import {buildAxle} from './solid-corners.js';
 import {buildHydraulics, buildWheel} from './solid-brakes.js';
+import {buildDrive, buildSteering} from './solid-drive.js';
 import {buildBell, buildCase, buildClutchLines, buildGears, buildRelease} from './solid-gearbox.js';
 
-export const JOBS = {gears: buildGears, bell: buildBell, case: buildCase, release: buildRelease, lines: buildClutchLines, front: Q => buildAxle(true, Q), rear: Q => buildAxle(false, Q), wheel: buildWheel, hydraulics: buildHydraulics};
+export const JOBS = {gears: buildGears, bell: buildBell, case: buildCase, release: buildRelease, lines: buildClutchLines, drive: buildDrive, steering: buildSteering, front: Q => buildAxle(true, Q), rear: Q => buildAxle(false, Q), wheel: buildWheel, hydraulics: buildHydraulics};
 
 /** the same surface with fewer triangles: flat faces lose most of theirs, curves and edges keep them */
 export function slim({position, normal, uv, index}, error) {
@@ -18,7 +19,7 @@ export function slim({position, normal, uv, index}, error) {
 /** a group as plain arrays: nodes in order, each with its parent, place and meshes */
 export function pack(root, error) {
   const nodes = [], buffers = [], walk = (g, parent) => {
-    const id = nodes.push({name: g.name, parent, at: g.position.toArray(), meshes: []}) - 1;
+    const id = nodes.push({name: g.name, parent, at: g.position.toArray(), turn: g.quaternion.toArray(), size: g.scale.toArray(), meshes: []}) - 1;
     for (const c of g.children) {
       if (!c.isMesh) { walk(c, id);continue; }
       const a = c.geometry.attributes, m = {finish: c.userData.finish, ...slim({position: a.position.array, normal: a.normal.array, uv: a.uv.array, index: c.geometry.index.array}, error)};

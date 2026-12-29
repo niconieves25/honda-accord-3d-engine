@@ -17,6 +17,7 @@ import {bar, bellows, bent, block, bolt, boss, carve, cast, coil, dish, drum, fu
 
 const X = P(1, 0, 0), Y = P(0, 1, 0), Z = P(0, 0, 1), DOWN = P(0, -1, 0), IN = P(0, 0, -1), TAU = Math.PI * 2;
 const polar = (r, a, z = 0) => P(r * Math.cos(a), r * Math.sin(a), z);
+export const KING_Z = 650; // the front wheels steer about this upright line through the ball joints
 export const WHEEL_Z = 738, FACE = 783; // tyre centre from half the 1476 mm track; wheel mounting face estimated
 
 /** rubber washers, collars and long bolt of a stabiliser link, from top to bottom */
@@ -257,7 +258,7 @@ const low = P(), q = new THREE.Quaternion(), swing = (z0, z1, y) => -Math.asin(y
 /** Moves the parts of one corner: wheel up by `lift` mm, road-wheel angle and roll in radians. */
 export function poseAxle(front, n, lift, steer, roll) {
   const {T, B} = MOUNT[+front], length = T.distanceTo(B);
-  n.knuckle.position.y = lift;n.knuckle.rotation.y = steer;n.spin.rotation.z = roll;
+  n.knuckle.position.set((WHEEL_Z - KING_Z) * Math.sin(steer), lift, KING_Z + (WHEEL_Z - KING_Z) * Math.cos(steer));n.knuckle.rotation.y = steer;n.spin.rotation.z = roll;
   n.upper.rotation.x = swing(front ? 461 : 466, 604, lift);n.stab.rotation.z = -Math.asin(lift * (front ? .62 : .8) / (front ? 172 : 85));
   if (front) { n.lower.rotation.x = swing(345, 664, lift);n.radius.rotation.z = Math.asin(lift * .72 / 330);low.copy(B).setY(B.y + lift * .5); }
   else { n.armA.rotation.x = swing(320, 622, lift);n.armB.rotation.x = swing(205, 622, lift);n.trailing.rotation.z = Math.asin(lift / 541);low.copy(B).setY(B.y + lift); }

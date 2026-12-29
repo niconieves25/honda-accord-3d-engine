@@ -11,6 +11,8 @@ import {LineMaterial} from 'three/addons/lines/LineMaterial.js';
 // the car's left. The transverse engine keeps its own axes: crank on z, exhaust side forward.
 export const CRANK_S = 800, CRANK_H = 330;
 export const AXLES = [925, 3645], WHEEL_H = 304, TRACK = 738;
+/** the engine sits this far to the left of the car's centre, so the gearbox clears the right wheel (estimated) */
+export const SIDE = 130;
 export const ROAD_Y = -CRANK_H;
 export const INK = new THREE.Color(0x15191c), PALE = new THREE.Color(0xe9dccd), DAY = new THREE.Color(0xd0d7d9), DEEP = new THREE.Color(0x221913);
 /** Lines fade by colour, not transparency: where segments overlap, transparency would show beads. */
@@ -127,7 +129,7 @@ export function buildCar() {
     hub.add(spin);spin.add(face);root.add(hub);wheels.push({hub, spin, face, side, front: axle === AXLES[0], y: hub.position.y});
   }
   ink([[tyre, 1.9, .95], [rim, 1.1, .6]], (g, m) => { for (const w of wheels) lines(g, m, w.face); });
-  root.scale.setScalar(.001);
+  root.scale.setScalar(.001);root.position.z = -SIDE / 1000;
   return {
     root, wheels,
     /** k: opacity, night: 0 ink on silver, 1 pale lines on the dark ground */

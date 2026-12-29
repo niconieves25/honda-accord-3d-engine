@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import {buildEngine} from '../src/engine.js';
 import {CYL, firingNow, TDC} from '../src/kin.js';
 import {configureStudioRenderer} from '../src/studio.js';
-import {buildCar, ROAD_Y} from './car-lines.js';
+import {buildCar, ROAD_Y, SIDE} from './car-lines.js';
 import {buildSystems, FINAL, RATIOS} from './car-systems.js';
 import {buildCharge} from './charge.js';
 import {lighten} from './lighten.js';
@@ -44,15 +44,17 @@ const CAMERA = [
   [11.5, 55, 30, -470, 508, 20, 1.45, .15, .01, 1],
   [11.84, 55, 30, -480, 496, 22, 1.4, .15, .01, 1],
   [11.98, 60, 50, -400, 510, 17, 2.1, .15, .01, 1],
-  [12.1, 125, 20, 0, 486, 14, 3.9, .14, .01, 1], // drive
-  [12.9, 125, 10, 40, 452, 9, 3.9, .14, .01, 1],
+  [12.1, 125, -10, 0, 486, 10, 3, .14, .01, 1], // drive
+  [12.9, 125, -10, 20, 462, 3, 2.7, .14, .01, 1],
   [13.1, 125, 90, 560, 330, 14, 2.9, .15, .01, .9], // suspension
   [13.45, 125, 90, 560, 318, 12, 2.6, .15, .01, .9],
   [13.62, 2700, 70, 580, 330, 15, 2.9, .15, .01, .95],
   [13.76, 2700, 70, 580, 324, 14, 2.8, .15, .01, .95],
   [13.95, 1300, 90, 0, 316, 14, 8, .11, .01, 1.15],
   [14.1, 640, 220, 60, 306, 34, 4.6, .12, .01, 1], // steering
-  [14.9, 640, 220, 60, 292, 42, 4.5, .12, .01, 1],
+  [14.4, 640, 220, 60, 318, 38, 4.5, .12, .01, 1],
+  [14.6, 300, 40, 130, 414, 26, 2.3, .14, .01, 1], // round to the rack, behind the engine
+  [14.88, 300, 40, 130, 424, 24, 2.2, .14, .01, 1],
   [15.08, 125, 0, 690, 332, 12, 2.4, .15, .01, .9], // brakes
   [15.44, 125, 0, 690, 322, 10, 1.7, .15, .01, .9],
   [15.6, 360, 350, 0, 305, 34, 3.2, .14, .01, 1],
@@ -67,7 +69,7 @@ const CAMERA = [
   [19.1, 1300, 400, 100, 400, 16, 5.2, .06, .01, 1.1], // into the driver's seat
   [19.5, 830, 590, 300, 450, 15, .84, .13, .02, .8],
   [20, 830, 590, 290, 450, 14, .78, .13, .02, .8],
-];
+].map(k => k[0] < 1.9 || k[0] > 12 ? k.map((x, i) => i === 3 ? x - SIDE : x) : k); // the car's own views aim at its centre, not the engine's
 // Crank angle against t. Cylinder 1 runs exactly one stroke per section from 5 to 9.
 const CRANK = [[0, -330], [1, -290], [2, -200], [4, 120], [5, 360], [9, 1080], [10, 2160], [11, 2520], [20, 2520 + 9 * 1440]];
 const track = (keys, t) => {
@@ -117,7 +119,7 @@ export function createStoryStage(canvas, onChange) {
   const shade = document.createElement('canvas');shade.width = shade.height = 128;
   { const g = shade.getContext('2d'), r = g.createRadialGradient(64, 64, 0, 64, 64, 64);r.addColorStop(0, 'rgba(16,22,26,.62)');r.addColorStop(.55, 'rgba(16,22,26,.36)');r.addColorStop(1, 'rgba(16,22,26,0)');g.fillStyle = r;g.fillRect(0, 0, 128, 128); }
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 2.7), new THREE.MeshBasicMaterial({map: new THREE.CanvasTexture(shade), transparent: true, depthWrite: false, toneMapped: false}));
-  ground.rotation.x = -Math.PI / 2;ground.position.set(1.55, ROAD_Y / 1000, 0);scene.add(ground);
+  ground.rotation.x = -Math.PI / 2;ground.position.set(1.55, ROAD_Y / 1000, -SIDE / 1000);scene.add(ground);
 
   const cut = new THREE.Plane(new THREE.Vector3(0, 0, -1), 9);renderer.clippingPlanes = [cut];
   const size = {w: 1, h: 1};
@@ -162,12 +164,12 @@ export function createStoryStage(canvas, onChange) {
     // The drawing of each corner turns into metal from the road up, and back into a drawing afterwards.
     if (t > 7) solids.ask();
     const bump = i => 58 * Math.sin((t * 2.6 + (i >> 1) * .22 + (i & 1) * .5) * 2 * Math.PI) * ease(13.02, 13.2, t) * (1 - ease(13.8, 13.96, t));
-    const inSusp = ease(13.04, 13.26, t) * (1 - ease(13.95, 14.06, t)), inBrake = ease(14.93, 15.03, t) * (1 - ease(15.96, 16.06, t));
+    const inSusp = ease(13.04, 13.26, t) * (1 - ease(15.96, 16.06, t)), steer = follow(TURN, t) * systems.LOCK * Math.PI / 180, inBrake = ease(14.93, 15.03, t) * (1 - ease(15.96, 16.06, t));
     const slot = {}; // how far each gear is engaged; third comes back at the end, so keep the larger
     SHIFTS.slice(0, -1).forEach(([from, g], i) => { const next = SHIFTS[i + 1][0];slot[g] = Math.max(slot[g] ?? 0, ease(from, from + .03, t) * (next < 20 ? 1 - ease(next - .03, next, t) : 1)); });
     const apart = ease(11.06, 11.18, t) * (1 - ease(11.33, 11.42, t)), closed = ease(11.9, 12, t);
-    const made = solids.update({box: {made: ease(11.38, 11.52, t) * (seat < .999 ? 1 : 0), closed: seat < .999 ? closed : 0, apart, slot, glow: ease(11.46, 11.52, t) * (1 - ease(11.86, 11.92, t)), input: th, wheel: wheelAt(t)}, corners: Math.max(inSusp, inBrake), hydraulics: inBrake, wheels: ease(14.95, 15.06, t) * (1 - ease(15.2, 15.36, t)), off: ease(15.1, 15.3, t), bump, steer: 0, roll: wheelAt(t) * Math.PI / 180});
-    if (sketch > 0 || first > 0) systems.update({on, seen, reveal, seat, night, solid: {gearbox: made.gearbox, suspension: made.corners, brakes: made.hydraulics}, crank: th, gear: gearAt(t), wheel: wheelAt(t), steer: follow(TURN, t) * systems.LOCK, run: t * 6,
+    const made = solids.update({box: {made: ease(11.38, 11.52, t) * (seat < .999 ? 1 : 0), closed: seat < .999 ? closed : 0, controls: t > 14 && seat < .999, apart, slot, glow: ease(11.46, 11.52, t) * (1 - ease(11.86, 11.92, t)), input: th, wheel: wheelAt(t)}, drive: ease(12.04, 12.24, t) * (seat < .999 ? 1 : 0), steering: ease(14, 14.2, t) * (seat < .999 ? 1 : 0), corners: inSusp, hydraulics: inBrake, wheels: ease(14.95, 15.06, t) * (1 - ease(15.2, 15.36, t)), off: ease(15.1, 15.3, t), bump, steer, road: steer / systems.RATIO, roll: wheelAt(t) * Math.PI / 180});
+    if (sketch > 0 || first > 0) systems.update({on, seen, reveal, seat, night, solid: {gearbox: made.gearbox, drive: made.drive, steering: made.steering, suspension: made.corners, brakes: made.hydraulics}, crank: th, gear: gearAt(t), wheel: wheelAt(t), steer: follow(TURN, t) * systems.LOCK, run: t * 6,
       bump,
       lamps: ease(18.1, 18.24, t) * mix(1, .12, seat), speed: ease(19.45, 20, t)}, car);
     engine.root.visible = seat < .999;
@@ -206,7 +208,7 @@ export function createStoryStage(canvas, onChange) {
   }
   /** engine millimetres to CSS pixels */
   const project = (x, y, z) => { point.set(x, y, z).multiplyScalar(.001).project(camera);return [(point.x * .5 + .5) * size.w, (-point.y * .5 + .5) * size.h]; };
-  const anchor = id => { const c = systems.anchors[id];if (c) return project(c.x, c.y, c.z);const p = engine.anchorOf(id);return project(p.x, p.y, p.z); };
+  const anchor = id => { const c = systems.anchors[id];if (c) return project(c.x, c.y, c.z - SIDE);const p = engine.anchorOf(id);return project(p.x, p.y, p.z); };
   return {solidsReady: () => solids.settled(), pose, resize, anchor, renderer, size};
 }
 export {TDC};
