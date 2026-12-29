@@ -7,7 +7,9 @@ import {finishes, rising} from './solid.js';
 import {KING_Z, poseDrive, poseSteering} from './solid-drive.js';
 import {FINAL_TEETH, TEETH} from './solid-gearbox.js';
 
-const PARTS = ['gears', 'bell', 'case', 'release', 'lines', 'drive', 'steering', 'front', 'rear', 'wheel', 'hydraulics'];
+const PARTS = ['gears', 'bell', 'case', 'release', 'lines', 'drive', 'steering', 'front', 'rear', 'wheel', 'hydraulics', 'exhaust', 'fuel', 'cooling', 'climate'];
+// Systems that simply rise from the road: which parts belong to each, and the heights they rise between.
+const PLAIN = {fuel: {parts: ['exhaust', 'fuel'], low: -.24, high: .56}, cooling: {parts: ['cooling', 'climate'], low: -.12, high: .56}};
 const LOW = -.36, HIGH = .5; // metres: from the road to above the damper tops
 
 export function buildSolids(onReady) {
@@ -16,6 +18,7 @@ export function buildSolids(onReady) {
   const driveRise = {value: 9}, steerRise = {value: 9}, D = finishes(driveRise), S = finishes(steerRise), chassis = new THREE.Group();chassis.position.z = -SIDE;root.add(chassis);
   root.scale.setScalar(.001);root.visible = false;
   const corners = [], wheels = [], ready = {}, small = Math.min(innerWidth, innerHeight) < 700, Q = small ? 5 : 3.2;
+  const plain = Object.fromEntries(Object.entries(PLAIN).map(([id, p]) => { const at = {value: 9};return [id, {...p, at, set: finishes(at), groups: [], named: {}}]; }));
   let hydraulics = null, drive = null, steering = null;
   const unpack = (nodes, set) => {
     const made = [], named = {};
@@ -42,6 +45,7 @@ export function buildSolids(onReady) {
       const a = unpack(nodes, id === 'case' ? C : id === 'lines' ? S : B);box[id] = a;a.group.visible = false;root.add(a.group);
       if (id === 'gears') for (let i = 1; i <= 5; i++) { const lit = {steel: rising(B.steel.clone(), boxRise), gear: rising(B.gear.clone(), boxRise)};pairs.push(Object.values(lit));for (const n of ['m' + i, 'c' + i]) for (const m of a.named[n].children) if (lit[m.name]) m.material = lit[m.name]; }
     }
+    for (const p of Object.values(plain)) if (p.parts.includes(id)) { const a = unpack(nodes, p.set);p.groups.push(a.group);Object.assign(p.named, a.named);chassis.add(a.group); }
     ready[id] = true;onReady?.(root);
   }
   let asked = false, failed = false;
@@ -77,14 +81,16 @@ export function buildSolids(onReady) {
   function update(s) {
     const c = ready.front && ready.rear ? s.corners : 0, h = ready.hydraulics ? s.hydraulics : 0;
     const d = drive ? s.drive : 0, st = steering ? s.steering : 0;
-    const g = gearbox(s.box);root.visible = Math.max(c, s.wheels, g, s.box.apart, d, st) > .001;if (!root.visible) return {corners: c, hydraulics: h, gearbox: g, drive: d, steering: st};
+    const rest = {};for (const [id, p] of Object.entries(plain)) { const k = rest[id] = p.parts.every(x => ready[x]) ? s.plain[id] ?? 0 : 0;p.at.value = k >= 1 ? 9 : lerp(p.low, p.high, k);for (const q of p.groups) q.visible = k > .001; }
+    for (const f of ['fanR', 'fanC']) if (plain.cooling.named[f]) plain.cooling.named[f].rotation.x = s.fans;
+    const g = gearbox(s.box);root.visible = Math.max(...Object.values(rest), c, s.wheels, g, s.box.apart, d, st) > .001;if (!root.visible) return {corners: c, hydraulics: h, gearbox: g, drive: d, steering: st, ...rest};
     rise.value = c >= 1 ? 9 : lerp(LOW, HIGH, c);rollOff.value = s.wheels >= 1 ? 9 : lerp(LOW, .02, s.wheels);
     if (drive && (drive.group.visible = d > .001)) { driveRise.value = d >= 1 ? 9 : lerp(-.12, .1, d);poseDrive(drive.named, s.bump, s.road, s.roll); }
     if (steering && (steering.group.visible = st > .001)) { steerRise.value = st >= 1 ? 9 : lerp(-.12, .82, st);poseSteering(steering.named, s.steer, s.road, s.bump); }
     if (hydraulics) hydraulics.visible = h > .001;
     corners.forEach((n, i) => { const g = n.body.parent.parent;g.visible = c > .001;if (g.visible) poseAxle(i < 2, n, s.bump(i), (i < 2 ? s.road : 0) * (i & 1 ? -1 : 1), s.roll); });
     wheels.forEach((w, i) => { w.visible = s.wheels > .001;const a = i < 2 ? s.road * (i & 1 ? -1 : 1) : 0;w.position.z = KING_Z + 88 * Math.cos(a) + s.off * 230;w.position.x = 88 * Math.sin(a);w.rotation.y = a;w.rotation.order = 'YXZ';w.position.y = s.bump(i);w.rotation.z = s.roll; });
-    return {corners: c, hydraulics: h, gearbox: g, drive: d, steering: st};
+    return {corners: c, hydraulics: h, gearbox: g, drive: d, steering: st, ...rest};
   }
   return {root, ask, settled: () => !asked || failed || PARTS.every(id => ready[id]), update, ready};
 }

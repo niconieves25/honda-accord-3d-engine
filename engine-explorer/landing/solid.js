@@ -145,6 +145,21 @@ export function dish(at, steps, from = 0, to = TAU, thick = 1.6, seg = 56) {
   for (const i of [0, seg]) for (let j = 0; j < n / 2 - 1; j++) { const o = i * n, q = [o + j, o + j + 1, o + n - 2 - j, o + n - 1 - j];!i ? idx.push(q[0], q[2], q[1], q[0], q[3], q[2]) : idx.push(q[0], q[1], q[2], q[0], q[2], q[3]); }
   const g = new THREE.BufferGeometry();g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));g.setIndex(idx);const f = g.toNonIndexed();f.computeVertexNormals();return toCreasedNormals(f, .6);
 }
+/** thin pressed sheet: f(u, v) with u, v in 0..1 gives its outer face, `thick` goes inwards */
+export function sheet(f, nu, nv, thick = 1.5) {
+  const pos = [], idx = [], e = 1e-3, at = (u, v) => f(Math.min(1, Math.max(0, u)), Math.min(1, Math.max(0, v))), W = nv + 1, N = (nu + 1) * W;
+  const back = [];for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) { const u = i / nu, v = j / nv, p = at(u, v), n = at(u + e, v).sub(at(u - e, v)).cross(at(u, v + e).sub(at(u, v - e))).normalize();pos.push(p.x, p.y, p.z);back.push(p.x - n.x * thick, p.y - n.y * thick, p.z - n.z * thick); }
+  pos.push(...back);const quad = (a, b, c, d) => idx.push(a, b, c, a, c, d);
+  for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const a = i * W + j;quad(a, a + W, a + W + 1, a + 1);quad(N + a, N + a + 1, N + a + W + 1, N + a + W); }
+  for (let i = 0; i < nu; i++) { const a = i * W, b = a + nv;quad(a, N + a, N + a + W, a + W);quad(b, b + W, N + b + W, N + b); }
+  for (let j = 0; j < nv; j++) { const b = nu * W + j;quad(j, j + 1, N + j + 1, N + j);quad(b, N + b, N + b + 1, b + 1); }
+  const g = new THREE.BufferGeometry();g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));g.setIndex(idx);const q = g.toNonIndexed();q.computeVertexNormals();return toCreasedNormals(q, .7);
+}
+/** flat strap bent through [x, y] points, `wide` along z */
+export function strap(points, z, wide, thick = 2) {
+  const n = points.length, off = points.map(([x, y], i) => { const [ax, ay] = points[Math.max(0, i - 1)], [bx, by] = points[Math.min(n - 1, i + 1)], l = Math.hypot(bx - ax, by - ay);return [x - (by - ay) / l * thick, y + (bx - ax) / l * thick]; });
+  return plate([...points, ...off.reverse()], [], wide, {at: P(0, 0, z), bevel: 0});
+}
 export const block = (at, w, h, d, r = 2) => new RoundedBoxGeometry(w, h, d, 2, r).translate(at.x, at.y, at.z);
 const hex = (af, h) => { const r = af / Math.sqrt(3);return new THREE.CylinderGeometry(r, r, h, 6, 1).translate(0, h / 2, 0); };
 /** M-size hex flange bolt. `at` is the seat, `dir` points out of the head */
@@ -199,9 +214,13 @@ export function finishes(build) {
     chrome: std('#e6e8ea', .1, 1),
     disc: std('#d0d3d5', .34, .72),
     zinc: std('#c8bd9c', .34, .8), // yellow chromate on bolts and brackets
+    tube: std('#b3afa8', .4, .78), // aluminised exhaust pipe
+    shield: std('#cfd1d1', .42, .72, {bumpMap: grain, bumpScale: .5}), // pressed heat shields
+    tank: std('#8b8f93', .44, .55, {bumpMap: grain, bumpScale: .3}), // painted sheet steel
     rubber: std('#34373a', .78, 0),
     plastic: std('#dcd6c4', .5, 0),
     leather: std('#26282a', .72, 0),
+    resin: std('#6c7073', .56, .04), // moulded boxes and ducts
     black: std('#1d1f21', .55, .1),
     lining: std('#4a4540', .95, .05),
     wheel: std('#dfe1e2', .3, .45),

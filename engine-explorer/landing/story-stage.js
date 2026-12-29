@@ -60,10 +60,16 @@ const CAMERA = [
   [15.6, 360, 350, 0, 305, 34, 3.2, .14, .01, 1],
   [15.76, 360, 350, 0, 298, 34, 3.1, .14, .01, 1],
   [15.95, 1360, 60, 0, 334, 32, 8, .11, .01, 1.15],
-  [16.15, 1450, 60, 0, 398, -20, 7.6, .11, 0, 1.15], // fuel and exhaust, from below
-  [16.92, 1500, 60, 0, 418, -26, 7.4, .11, 0, 1.15],
+  [16.14, 1450, 60, 0, 398, -20, 7.6, .11, 0, 1.15], // fuel and exhaust, from below
+  [16.4, 1450, 60, 0, 404, -22, 7.4, .11, 0, 1.15],
+  [16.56, 640, -110, 60, 412, -24, 3.1, .14, .01, 1], // front pipe and converter
+  [16.68, 860, -100, 50, 416, -24, 3.1, .14, .01, 1],
+  [16.82, 2660, 10, 0, 500, 32, 4.4, .13, .01, 1], // tank and silencer, from behind
+  [16.95, 2660, 10, 0, 506, 32, 4.3, .13, .01, 1],
   [17.12, -120, 120, 0, 318, 18, 3.2, .13, .01, 1], // cooling
-  [17.85, -120, 120, 0, 302, 22, 3.1, .13, .01, 1],
+  [17.48, -120, 120, 0, 308, 20, 3.1, .13, .01, 1],
+  [17.64, -330, 170, -20, 392, 44, 2.3, .14, .01, 1], // over the engine, onto the fans
+  [17.86, -330, 170, -20, 400, 42, 2.2, .14, .01, 1],
   [18.12, 1250, 180, 0, 312, 9, 9, .14, .01, 1.15], // electrical, at night
   [18.8, 1250, 180, 0, 324, 7, 8.8, .14, .01, 1.15],
   [19.1, 1300, 400, 100, 400, 16, 5.2, .06, .01, 1.1], // into the driver's seat
@@ -168,8 +174,8 @@ export function createStoryStage(canvas, onChange) {
     const slot = {}; // how far each gear is engaged; third comes back at the end, so keep the larger
     SHIFTS.slice(0, -1).forEach(([from, g], i) => { const next = SHIFTS[i + 1][0];slot[g] = Math.max(slot[g] ?? 0, ease(from, from + .03, t) * (next < 20 ? 1 - ease(next - .03, next, t) : 1)); });
     const apart = ease(11.06, 11.18, t) * (1 - ease(11.33, 11.42, t)), closed = ease(11.9, 12, t);
-    const made = solids.update({box: {made: ease(11.38, 11.52, t) * (seat < .999 ? 1 : 0), closed: seat < .999 ? closed : 0, controls: t > 14 && seat < .999, apart, slot, glow: ease(11.46, 11.52, t) * (1 - ease(11.86, 11.92, t)), input: th, wheel: wheelAt(t)}, drive: ease(12.04, 12.24, t) * (seat < .999 ? 1 : 0), steering: ease(14, 14.2, t) * (seat < .999 ? 1 : 0), corners: inSusp, hydraulics: inBrake, wheels: ease(14.95, 15.06, t) * (1 - ease(15.2, 15.36, t)), off: ease(15.1, 15.3, t), bump, steer, road: steer / systems.RATIO, roll: wheelAt(t) * Math.PI / 180});
-    if (sketch > 0 || first > 0) systems.update({on, seen, reveal, seat, night, solid: {gearbox: made.gearbox, drive: made.drive, steering: made.steering, suspension: made.corners, brakes: made.hydraulics}, crank: th, gear: gearAt(t), wheel: wheelAt(t), steer: follow(TURN, t) * systems.LOCK, run: t * 6,
+    const stays = seat < .999 ? 1 : 0, made = solids.update({plain: {fuel: ease(16, 16.24, t) * stays, cooling: ease(17, 17.24, t) * stays}, fans: t * 6 * 26, box: {made: ease(11.38, 11.52, t) * (seat < .999 ? 1 : 0), closed: seat < .999 ? closed : 0, controls: t > 14 && seat < .999, apart, slot, glow: ease(11.46, 11.52, t) * (1 - ease(11.86, 11.92, t)), input: th, wheel: wheelAt(t)}, drive: ease(12.04, 12.24, t) * (seat < .999 ? 1 : 0), steering: ease(14, 14.2, t) * (seat < .999 ? 1 : 0), corners: inSusp, hydraulics: inBrake, wheels: ease(14.95, 15.06, t) * (1 - ease(15.2, 15.36, t)), off: ease(15.1, 15.3, t), bump, steer, road: steer / systems.RATIO, roll: wheelAt(t) * Math.PI / 180});
+    if (sketch > 0 || first > 0) systems.update({on, seen, reveal, seat, night, solid: {gearbox: made.gearbox, drive: made.drive, steering: made.steering, suspension: made.corners, brakes: made.hydraulics, fuel: made.fuel, cooling: made.cooling}, crank: th, gear: gearAt(t), wheel: wheelAt(t), steer: follow(TURN, t) * systems.LOCK, run: t * 6,
       bump,
       lamps: ease(18.1, 18.24, t) * mix(1, .12, seat), speed: ease(19.45, 20, t)}, car);
     engine.root.visible = seat < .999;

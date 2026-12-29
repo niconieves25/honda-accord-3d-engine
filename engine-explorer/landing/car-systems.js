@@ -10,6 +10,8 @@ import {LineSegments2} from 'three/addons/lines/LineSegments2.js';
 import {LineSegmentsGeometry} from 'three/addons/lines/LineSegmentsGeometry.js';
 import {LineMaterial} from 'three/addons/lines/LineMaterial.js';
 import {BRAKE_PATHS} from './solid-brakes.js';
+import {COLD, FANS, HEAT_BACK, HEAT_IN, HEAT_OUT, HOT} from './solid-cooling.js';
+import {GAS, PETROL} from './solid-fuel.js';
 import {AXLES, CRANK_H, CRANK_S, DAY, DEEP, fade, INK, PALE, SIDE, TRACK, WHEEL_H} from './car-lines.js';
 
 export const RATIOS = [3.307, 1.809, 1.185, .87, .685], FINAL = 4.06;
@@ -171,27 +173,26 @@ export function buildSystems() {
   for (const [id, n] of [['feed', 14], ['FL', 14], ['FR', 7], ['RL', 34], ['RR', 32]]) { brake.draw(k => k.curve(BRAKE_PATHS[id], 80));brake.flow(BRAKE_PATHS[id], n, ['#ff5a4a', '#ff5a4a'], 9); }
 
   // ---------------------------------------------------------------- fuel and exhaust
-  const fuel = system('fuel'), pipe = [V(610, 500, 0), V(590, 330, -10), V(660, 196, -40), V(1000, 186, -70), V(1500, 200, -60), V(2300, 205, -40), V(3000, 210, -80), V(3420, 250, -240), V(3900, 300, -330)];
-  fuel.draw(k => { k.tube(pipe, 27, 16);k.turned(V(1480, 200, -60), V(1840, 203, -50), [[0, 28], [40, 72], [320, 72], [360, 28]], 8);k.turned(V(3900, 300, -330), V(4460, 300, -330), [[0, 30], [20, 104], [500, 104], [520, 28], [560, 28]], 8);k.rod(V(4460, 300, -330), V(4640, 290, -330), 26); });
-  fuel.draw(k => { k.slab([V(3010, 250, 0), V(3030, 400, 0), V(3200, 440, 0), V(3390, 420, 0), V(3410, 260, 0), V(3200, 225, 0)], -430, 430, 2);k.curve([V(3330, 420, -400), V(3480, 560, -640), V(3620, 800, -770)], 30); });
-  const feed = [V(3080, 330, 380), V(2700, 232, 360), V(1500, 232, 360), V(1330, 420, 330), V(1200, 640, 200), V(1050, 640, 60)];
-  fuel.draw(k => k.curve(feed, 70), fuel.group);
-  fuel.flow(feed, 26, ['#ffb000', '#ffb000'], 11);fuel.flow(pipe.concat([V(4640, 290, -330)]), 44, ['#ff6a1f', '#d98a5a', '#8b8f93', '#8b8f93'], 13);
+  const fuel = system('fuel');
+  fuel.draw(k => { k.tube(GAS, 25, 16);k.turned(V(2310, 212, 2), V(2600, 212, 2), [[0, 28], [20, 58], [270, 58], [290, 28]], 8);k.turned(V(3926, 306, -330), V(4410, 306, -330), [[0, 30], [14, 92], [470, 92], [484, 28]], 8); });
+  fuel.draw(k => k.slab([V(2985, 236, 0), V(2985, 330, 0), V(3010, 396, 0), V(3180, 402, 0), V(3390, 438, 0), V(3400, 250, 0)], -350, 440, 2));
+  fuel.draw(k => { k.curve(PETROL, 120);k.curve([V(3400, 330, 446), V(3506, 362, 470), V(3590, 560, 452), V(3640, 690, 480), V(3830, 802, 742)], 40); });
+  fuel.flow(PETROL, 30, ['#ffb000', '#ffb000'], 9);fuel.flow(GAS, 46, ['#ff5a1f', '#ff8a3a', '#d98a5a', '#8b8f93', '#8b8f93'], 11);
 
   // ---------------------------------------------------------------- cooling
   const cool = system('cooling'), fans = [];
-  cool.draw(k => { k.box(V(330, 260, -350), V(372, 640, 350));for (const h of [292, 608]) k.path([V(330, h, -350), V(330, h, 350)]); });
-  cool.draw(k => { for (let z = -330; z <= 330; z += 20) k.path([V(330, 292, z), V(330, 608, z)]); }, cool.group, true);
-  for (const z of [175, -175]) {
-    const g = cool.part(V(404, 450, z)), X = new THREE.Vector3(1, 0, 0);fans.push(g);
-    cool.draw(k => k.ring(V(404, 450, z), X, 158, 60));
-    cool.draw(k => { k.ring(new THREE.Vector3(), X, 34);for (let i = 0; i < 5; i++) { const a = i / 5 * TAU, P = (r, b, x) => new THREE.Vector3(x, r * Math.cos(a + b), r * Math.sin(a + b));k.curve([P(34, -.3, -8), P(100, -.32, -14), P(148, -.2, -16), P(150, .22, 12), P(96, .2, 12), P(34, .3, 8)], 26); } }, g);
+  cool.draw(k => { k.box(V(318, 284, -344), V(358, 640, 344));for (const h of [317, 602]) k.path([V(318, h, -344), V(318, h, 344)]); });
+  cool.draw(k => { for (let z = -330; z <= 330; z += 20) k.path([V(318, 317, z), V(318, 602, z)]); }, cool.group, true);
+  for (const at of Object.values(FANS)) {
+    const g = cool.part(at), X = new THREE.Vector3(1, 0, 0);fans.push(g);
+    cool.draw(k => k.ring(at, X, 147, 60));
+    cool.draw(k => { k.ring(new THREE.Vector3(), X, 43);for (let i = 0; i < 5; i++) { const a = i / 5 * TAU, P = (r, b, x) => new THREE.Vector3(x, r * Math.cos(a + b), r * Math.sin(a + b));k.curve([P(43, -.3, -8), P(100, -.32, -14), P(134, -.2, -16), P(136, .22, 12), P(96, .2, 12), P(43, .3, 8)], 26); } }, g);
   }
-  const hot = [V(630, 655, -205), V(520, 700, -215), V(430, 640, -190), V(352, 610, -170)], cold = [V(352, 300, 230), V(450, 262, 180), V(610, 262, -120), V(840, 330, -270), V(925, 452, -246)], core = [V(352, 610, -170), V(345, 450, -160), V(348, 330, 120), V(352, 300, 230)];
-  cool.draw(k => { k.tube(hot, 19, 7);k.tube(cold, 19, 10); });
-  const heatOut = [V(960, 600, -210), V(1180, 690, -120), V(1420, 700, -40)], heatBack = [V(1420, 640, 10), V(1180, 620, -60), V(930, 480, -230)];
-  cool.draw(k => { k.tube(heatOut, 9, 0);k.tube(heatBack, 9, 0);k.box(V(1420, 590, -90), V(1500, 760, 90)); });
-  cool.flow(hot, 9, ['#ff3b2f', '#ff3b2f'], 14);cool.flow(core, 12, ['#ff3b2f', '#7d58c9', '#1f8fe0'], 14);cool.flow(cold, 18, ['#1f8fe0', '#1f8fe0'], 14);
+  const core = [V(338, 622, 8), V(338, 610, -60), V(338, 455, -140), V(338, 310, -230), V(362, 300, -250)];
+  cool.draw(k => { k.tube(HOT, 20, 5);k.tube(COLD, 20, 12); });
+  cool.draw(k => { k.tube(HEAT_OUT, 11, 0);k.tube(HEAT_IN, 11, 0);k.tube(HEAT_BACK, 11, 0);k.box(V(1450, 505, -104), V(1690, 800, 156)); });
+  cool.flow(HOT, 9, ['#ff3b2f', '#ff3b2f'], 11);cool.flow(core, 12, ['#ff3b2f', '#7d58c9', '#1f8fe0'], 11);cool.flow(COLD, 26, ['#1f8fe0', '#1f8fe0'], 11);
+  cool.flow([...HEAT_OUT, ...HEAT_IN], 14, ['#ff3b2f', '#ff3b2f'], 8);cool.flow(HEAT_BACK, 12, ['#ff8a5a', '#ffb08a'], 8);
 
   // ---------------------------------------------------------------- electrical
   const elec = system('electric'), glows = [];
@@ -251,7 +252,7 @@ export function buildSystems() {
     joint: V(F, WHEEL_H + 40, 640), halfshaft: V(F, WHEEL_H, -545), midshaft: V(F, WHEEL_H, -40),
     tieRod: V(1076, 280, 480), upperArm: V(F - 50, 656, 530), lowerArm: V(F, 186, 600), spring: V(F - 40, 560, 510), knuckle: V(F + 12, 480, 630), radiusRod: V(F - 200, 218, 540), trailingArm: V(R - 420, 262, 585), rearArms: V(R + 70, 226, 330),
     rack: V(RACK.s, RACK.h, 0), column: V(1640, 720, 357), disc: V(F + 40, WHEEL_H + 98, 765), caliper: V(F - 145, WHEEL_H + 20, 780), hub: V(F, WHEEL_H - 40, 785), booster: V(1260, 884, 400), master: V(1060, 770, 418), modulator: V(1115, 815, -486),
-    tank: V(3200, 330, 0), catalyst: V(1660, 200, -55), muffler: V(4180, 300, -330), radiator: V(330, 330, 300), fan: V(404, 450, -175), heater: V(1460, 680, 0),
+    tank: V(3190, 400, 0), catalyst: V(1458, 200, 57), muffler: V(4180, 306, -330), radiator: V(338, 640, 250), fan: V(398, 455, -172), heater: V(1600, 790, 26),
     battery: V(595, 600, -560), fuses: V(1490, 620, 700),
   };
 
