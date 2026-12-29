@@ -1,13 +1,13 @@
 // Printed face of the gauges: drawn once on a canvas, lit from behind at night.
-// The scales are a likely print for a US EX (0 to 8 x1000 rpm, 0 to 140 mph), not copied from a drawing.
+// Scales as on a US 1993 EX: 0 to 8 x1000 r/min, 0 to 130 mph with km/h inside, fuel and temperature in one dial.
 import * as THREE from 'three';
 import {CRANK_H, CRANK_S} from './car-lines.js';
 import {FINAL, RATIOS} from './car-systems.js';
 import {CLUSTER, NEEDLES, throat} from './solid-cabin.js';
 import {rising} from './solid.js';
 
-const D2R = Math.PI / 180, SWEEP = 130, REDLINE = 6.3;
-export const MAX = {rpm: 8000, mph: 140};
+const D2R = Math.PI / 180, SWEEP = 135, REDLINE = 6.3;
+export const MAX = {rpm: 8000, mph: 130};
 /** needle angle in radians: 0 points up, positive to the left */
 export const dialAngle = (id, value) => (SWEEP - 2 * SWEEP * Math.min(1, Math.max(0, value / MAX[id]))) * D2R;
 /** road speed in third gear, from the gearing and a 304 mm wheel radius */
@@ -21,12 +21,16 @@ export function buildDials(rise) {
   const text = (s, x, y, n, color = '#f6efe2', w = 600) => { font(n, w);g.fillStyle = color;g.fillText(s, x, y); };
   const ring = (x, y, r) => { g.strokeStyle = '#34373a';g.lineWidth = 1.4;g.beginPath();g.arc(x, y, r, 0, 7);g.stroke(); };
   { const [x, y] = at(NEEDLES.rpm), r = 54;ring(x, y, r + 3);g.strokeStyle = '#e2202c';g.lineWidth = 3;g.beginPath();g.arc(x, y, r - 2, -Math.PI / 2 - dialAngle('rpm', REDLINE * 1000), -Math.PI / 2 - dialAngle('rpm', 8000));g.stroke();
-    for (let i = 0; i <= 32; i++) { const a = dialAngle('rpm', i * 250), big = i % 4 === 0;tick(x, y, a, big ? r - 8 : r - 4.5, r, big ? 1.6 : .7, i * .25 > REDLINE ? '#ff4a50' : undefined);if (big) text(i / 4, x - (r - 16) * Math.sin(a), y - (r - 16) * Math.cos(a), 11, i / 4 > REDLINE ? '#ff5c60' : undefined); }text('x1000 r/min', x, y + 23, 5.4, '#cfc7b8', 500); }
-  { const [x, y] = at(NEEDLES.mph), r = 62;ring(x, y, r + 3);for (let i = 0; i <= 28; i++) { const a = dialAngle('mph', i * 5), big = i % 4 === 0;tick(x, y, a, big ? r - 8 : i % 2 ? r - 4 : r - 6, r, big ? 1.6 : .7);if (big) text(i * 5, x - (r - 17) * Math.sin(a), y - (r - 16) * Math.cos(a), 10.5); }
-    text('MPH', x, y - 20, 6.4, '#cfc7b8', 500);g.fillStyle = '#e9e2d3';g.fillRect(x - 21, y + 27, 42, 10);text('0 1 9 9 3 0', x, y + 32.4, 7.4, '#141516'); }
-  { const [xf, y] = at(NEEDLES.fuel), [xt] = at(NEEDLES.temp), mid = (xf + xt) / 2;ring(mid, y - 6, 55);
-    for (const [x, a, b, i0, i1] of [[xf, 'E', 'F', 1, 1], [xt, 'C', 'H', 1, 1]]) { for (let i = 0; i <= 4; i++) tick(x, y, (50 - 25 * i) * D2R, i % 2 ? 23 : 21, 27, i % 2 ? .8 : 1.5, a === 'C' && i === 4 || a === 'E' && i === 0 ? '#ff4a50' : undefined);text(a, x - 18, y - 6, 8.5);text(b, x + 18, y - 6, 8.5); }
-    text('FUEL', xf, y + 13, 5.4, '#cfc7b8', 500);text('TEMP', xt, y + 13, 5.4, '#cfc7b8', 500); }
+    for (let i = 0; i <= 32; i++) { const a = dialAngle('rpm', i * 250), big = i % 4 === 0;tick(x, y, a, big ? r - 8 : r - 4.5, r, big ? 1.6 : .7, i * .25 > REDLINE ? '#ff4a50' : undefined);if (big) text(i / 4, x - (r - 16) * Math.sin(a), y - (r - 16) * Math.cos(a), 11, i / 4 > REDLINE ? '#ff5c60' : undefined); }text('x1000r/min', x, y + 30, 5.4, '#cfc7b8', 500);text('MAINTENANCE', x, y + 42, 3.6, '#8f8a80', 500);text('REQUIRED', x, y + 46.5, 3.6, '#8f8a80', 500); }
+  { const [x, y] = at(NEEDLES.mph), r = 62;ring(x, y, r + 3);
+    for (let i = 0; i <= 65; i++) { const a = dialAngle('mph', i * 2), big = i % 5 === 0;tick(x, y, a, big ? r - 7 : r - 4, r, big ? 1.6 : .6);if (big) text(i * 2, x - (r - 15) * Math.sin(a), y - (r - 14) * Math.cos(a), 9); }
+    for (let i = 0; i <= 10; i++) { const a = dialAngle('mph', i * 20 / 1.609);text(i * 20, x - (r - 31) * Math.sin(a), y - (r - 31) * Math.cos(a), 4.6, '#b9b2a4', 500); }
+    text('km/h', x, y + 31, 4.6, '#b9b2a4', 500);text('mph', x, y + 40, 7);text('UNLEADED FUEL ONLY', x, y + 51, 4, '#b9b2a4', 500);
+    for (const [q, n, s] of [[-64, 40, '0 1 9 9 3 0'], [63, 26, '1 2 8']]) { g.fillStyle = '#e9e2d3';g.fillRect(x + q - n / 2, y + 55, n, 9);text(s, x + q, y + 59.8, 7, '#141516'); } }
+  { const [xf, y] = at(NEEDLES.fuel), [xt] = at(NEEDLES.temp), mid = (xf + xt) / 2;ring(mid, y, 56);
+    // two needles that point at each other, each on its own short arc
+    for (const [x, q, low, high] of [[xf, -1, 'E', 'F'], [xt, 1, 'C', 'H']]) { for (let i = 0; i <= 4; i++) tick(x, y, q * (125 - 17.5 * i) * D2R, i % 2 ? 33 : 31, 37, i % 2 ? .8 : 1.6, low === 'C' && i === 4 || low === 'E' && i === 0 ? '#ff4a50' : undefined);text(high, x - q * 21, y - 27, 8);text(low, x - q * 21, y + 27, 8); }
+    g.fillStyle = '#8f8a80';g.beginPath();g.moveTo(mid - 14, y + 31);g.lineTo(mid + 14, y + 31);g.lineTo(mid + 21, y + 48);g.quadraticCurveTo(mid, y + 57, mid - 21, y + 48);g.fill();g.strokeStyle = '#1a1b1c';g.lineWidth = 1;g.strokeRect(mid - 5, y + 34, 10, 16);g.strokeRect(mid - 3.4, y + 38, 6.8, 7); }
   g.fillStyle = '#1c3a2a';for (const s of [1, -1]) { const x = CLUSTER.wide / 2 + s * 62, y = 27;g.beginPath();g.moveTo(x + s * 7, y);g.lineTo(x, y - 5);g.lineTo(x, y - 2);g.lineTo(x - s * 6, y - 2);g.lineTo(x - s * 6, y + 2);g.lineTo(x, y + 2);g.lineTo(x, y + 5);g.fill(); }
   const map = new THREE.CanvasTexture(c);map.colorSpace = THREE.SRGBColorSpace;map.anisotropy = 8;
   // Trimmed to the opening of the hood, so no corner shows outside it.

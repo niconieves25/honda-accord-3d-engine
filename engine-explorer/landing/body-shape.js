@@ -106,3 +106,5 @@ const along = (name, z) => { const p = PLAN[name], q = Math.abs(z);let n = 0;whi
 export const noseAt = (z, h) => { const n = h > 575 ? 'lamps' : 'bumperF';return wrap(n, along(n, z), h); };
 export const tailAt = (z, h) => { const n = h > 616 ? 'tail' : 'bumperR';return wrap(n, along(n, z), h); };
 export {along};
+/** top edge of the headlamps: it drops towards the grille */
+export const lampTop = z => 660 - 30 * (1 - clamp((Math.abs(z) - 342) / 170)) ** 2;

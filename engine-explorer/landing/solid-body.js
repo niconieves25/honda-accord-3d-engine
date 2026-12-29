@@ -6,9 +6,10 @@
 // door mirrors, side protectors, emblems).
 // APPROXIMATE, because no drawing gives them: how full each panel is between the drawn lines, the width of
 // the gaps, the paint colour, the lettering, and the depth of recesses.
+// Front, lamps, mouldings, badges and aerial were checked by eye against photographs of 1993 EX sedans.
 import * as THREE from 'three';
 import {CRANK_H, CRANK_S} from './car-lines.js';
-import {along, ARCH, AXLE_H, bonnetFront, bonnetRear, crease, curve, edgeH, edgeZ, flank, FRONT_AXLE, glassTop, HOUSE, lid, rail, REAR_AXLE, roof, screen, wrap} from './body-shape.js';
+import {along, ARCH, AXLE_H, bonnetFront, bonnetRear, crease, curve, edgeH, edgeZ, flank, FRONT_AXLE, glassTop, HOUSE, lampTop, lid, rail, REAR_AXLE, roof, screen, wrap} from './body-shape.js';
 import {bar, bent, block, bolt, carve, cast, fuse, Kit, limb, P, rod, turned} from './solid.js';
 
 const V = (s, h, z) => P(s - CRANK_S, h - CRANK_H, z), O = P(0, 0, 0), UP = P(0, 1, 0);
@@ -104,7 +105,7 @@ export function buildBody(Q) {
     const L = which === 'front' ? 880 : 710, f = (x, y) => V(...screen(which, x / 640, y / L)), rect = (x, y) => box(x, y, -632, 632, 8, L - 6, 14), out = P(which === 'front' ? -.5 : .5, .8, 0), nx = 64 / rough, ny = 28;
     k.add('glass', panel(f, rect, [-642, 642, nx | 0], [-2, L + 2, ny], out, 4));
     const ring = (x, y) => max(rect(x, y) + 1, -(rect(x, y) + (which === 'front' ? 26 : 30)));k.add('dark', panel((x, y) => f(x, y).add(P(out.x * 1.2, 1, 0)), ring, [-642, 642, 128], [-2, L + 2, 80], out, 2));
-    const edge = Array.from({length: 96}, (_, i) => { const a = i / 96 * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), q = (Math.abs(c) ** 14 + Math.abs(s) ** 14) ** (-1 / 14);return f(c * q * 636, L / 2 + s * q * (L / 2 - 4)); });k.add('black', bent(edge, 6, {seg: 8, n: 220, closed: true}));
+    const edge = Array.from({length: 96}, (_, i) => { const a = i / 96 * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), q = (Math.abs(c) ** 14 + Math.abs(s) ** 14) ** (-1 / 14);return f(c * q * 636, L / 2 + s * q * (L / 2 - 4)); });k.add('steel', bent(edge, 5, {seg: 8, n: 220, closed: true}));
     if (which === 'rear') for (let i = 0; i < 11; i++) k.add('zinc', bent(Array.from({length: 13}, (_, j) => f(-590 + j * 98.3, 90 + i * 50).add(P(0, .8, 0))), .9, {seg: 4, n: 24}));
     else k.add('dark', panel((x, y) => f(x, y).add(P(-1, 1.6, 0)), (x, y) => box(x, y, -90, 90, L - 90, L - 20, 14), [-100, 100, 20], [L - 100, L, 10], out, 2));
   });
@@ -128,39 +129,43 @@ export function buildBody(Q) {
     const well = V(4578, 769, 0);k.add('paint', cast(carve(3, bar(well.clone().add(P(0, 0, -192)), well.clone().add(P(0, 0, 192)), 44, 152, 6), bar(well.clone().add(P(12, 0, -183)), well.clone().add(P(12, 0, 183)), 60, 134, 10)), well.clone().add(P(-26, -80, -196)), well.clone().add(P(26, 80, 196)), 4));
     k.add('wheel', block(V(4590, 766, 0), 3, 116, 300, 4)).add('chrome', ...[-105, 105].flatMap(z => [bolt(V(4592, 806, z), P(1, 0, 0), 6)]));
     for (const z of [-60, 60]) k.add('bulb', block(V(4588, 832, z), 14, 7, 34, 2));
-    const on = (z0, h0) => (x, y) => rearFace(z0 - x, h0 + y).add(P(3, 0, 0));k.add('chrome', ...badge(on(0, 892), 62, 2.2), ...word('ACCORD', on(600, 876), 22, 1.7), ...word('EX', on(-548, 876), 22, 1.7));
-    k.add('black', turned(rearFace(-150, 872).add(P(-4, 0, 0)), P(1, 0, 0), [[0, 13], [7, 13], [8, 11], [8, 0]], 32)).add('chrome', turned(rearFace(-150, 872), P(1, 0, 0), [[0, 9], [6, 9], [6, 2], [4, 0]], 28));
+    const on = (z0, h0) => (x, y) => rearFace(z0 - x, h0 + y).add(P(3, 0, 0));k.add('chrome', ...badge(on(0, 892), 62, 2.2));
+    // the lock sits in the corner of the right-hand lamp
+    k.add('black', turned(rearFace(-334, 820).add(P(-2, 0, 0)), P(1, 0, 0), [[0, 14], [9, 14], [10, 12], [10, 0]], 32)).add('chrome', turned(rearFace(-334, 820).add(P(3, 0, 0)), P(1, 0, 0), [[0, 9], [6, 9], [6, 2], [4, 0]], 28));
   });
-  group('tailpanel', k => k.add('paint', onEnd('tail', (z, h) => max(617 - h, h - 682), [-1, 1], [610, 690], {n: 130, dh: 6}),
+  const plinth = (z0, h0) => (x, y) => rearFace(z0 - x, h0 + y).add(P(3, 0, 0));
+  group('tailpanel', k => k.add('chrome', ...word('ACCORD', plinth(-366, 641), 21, 1.9), ...word('EX', plinth(-576, 641), 21, 1.9)).add('paint', onEnd('tail', (z, h) => max(617 - h, h - 682), [-1, 1], [610, 690], {n: 130, dh: 6}),
     ...[1, -1].map(q => onEnd('tail', (z, h, s, i) => max(850 - h, h - 942, 4445 - s, 646 - q * z / .86 * 1), q > 0 ? [.55, 1.002] : [-1.002, -.55], [846, 944], {n: 70, dh: 6}))));
 
   // ---- bumpers: skin, rubbing strip, openings
   group('bumperF', k => {
-    const mouth = (z, h) => box(z, h, -474, 474, 322, 432, 22), lamp = (z, h) => box(Math.abs(z), h, 488, 688, 340, 428, 16), arch = wheelGap(FRONT_AXLE, ARCH + 5), n = rough > 1 ? 150 : 240;
+    const mouth = (z, h) => box(z, h, -640, 640, 338, 414, 18), lamp = (z, h) => box(Math.abs(z), h, 471, 737, 429, 479, 14), arch = wheelGap(FRONT_AXLE, ARCH + 5), n = rough > 1 ? 150 : 240;
     k.add('paint', onEnd('bumperF', (z, h, s) => max(284 - h, h - 571, -mouth(z, h), -lamp(z, h), arch(s, h)), [-1, 1], [276, 576], {n, dh: rough > 1 ? 10 : 6, thick: 14}));
-    k.add('black', onEnd('bumperF', (z, h, s) => max(516 - h, h - 540, s - 590), [-1, 1], [508, 548], {n: 150, dh: 4, lift: 3, thick: 5}));
+    k.add('black', onEnd('bumperF', (z, h, s) => max(498 - h, h - 540, s - 590), [-1, 1], [490, 548], {n: 150, dh: 4, lift: 3, thick: 5}));
     k.add('black', onEnd('bumperF', (z, h, s) => max(222 - h, h - 286, s - 520), [-.86, .86], [216, 292], {n: 90, dh: 8, lift: -16, thick: 4}));
     const shelf = z => V(...wrap('bumperF', along('bumperF', z), 570));k.add('paint', bridge(shelf, z => V(...wrap('lamps', along('lamps', z), 577)).add(P(14, 0, 0)), [-800, 800, 120]));
     // slats behind the opening, plate holder above it
-    const lip = (z, h, d) => V(...wrap('bumperF', along('bumperF', z), h)).add(P(d, 0, 0));for (const h of [350, 378, 406]) k.add('black', bent([-480, -240, 0, 240, 480].map(z => lip(z, h, 34)), 6, {seg: 8, n: 30}));for (let z = -450; z <= 450; z += 75) k.add('black', bent([lip(z, 318, 42), lip(z, 436, 42)], 4, {seg: 6, n: 2}));
-    k.add('dark', onEnd('bumperF', (z, h) => mouth(z, h) - 40, [-.7, .7], [270, 480], {n: 60, dh: 12, lift: -70, thick: 2}));
-    k.add('black', cast(carve(3, bar(V(-2, 468, -156), V(-2, 468, 156), 18, 66, 5), bar(V(-12, 468, -146), V(-12, 468, 146), 14, 54, 4)), V(-16, 430, -162), V(14, 506, 162), 4));for (const z of [-90, 90]) k.add('zinc', bolt(V(-6, 468, z), P(-1, 0, 0), 6));
+    const lip = (z, h, d) => V(...wrap('bumperF', along('bumperF', z), h)).add(P(d, 0, 0));for (const h of [358, 376, 394]) k.add('black', bent([-650, -480, -240, 0, 240, 480, 650].map(z => lip(z, h, 34)), 6, {seg: 8, n: 30}));for (let z = -600; z <= 600; z += 75) k.add('black', bent([lip(z, 334, 42), lip(z, 418, 42)], 4, {seg: 6, n: 2}));
+    k.add('dark', onEnd('bumperF', (z, h) => mouth(z, h) - 40, [-.85, .85], [290, 460], {n: 60, dh: 12, lift: -70, thick: 2}));
+    k.add('black', cast(carve(3, bar(V(-2, 430, -156), V(-2, 430, 156), 18, 66, 5), bar(V(-12, 430, -146), V(-12, 430, 146), 14, 54, 4)), V(-16, 392, -162), V(14, 468, 162), 4));for (const z of [-90, 90]) k.add('zinc', bolt(V(-6, 430, z), P(-1, 0, 0), 6));
   });
   group('bumperR', k => {
     k.add('paint', bridge(z => V(...wrap('bumperR', along('bumperR', z), 612)), z => V(...wrap('tail', along('tail', z), 619)).add(P(-12, 0, 0)), [-798, 798, 120]));k.add('dark', block(V(4560, 300, -380), 60, 130, 240, 6));
     const arch = wheelGap(REAR_AXLE, ARCH + 5), n = rough > 1 ? 150 : 240, pipe = (z, h) => box(z, h, -470, -290, 240, 326, 30);
     k.add('paint', onEnd('bumperR', (z, h, s) => max(284 - h, h - 613, arch(s, h), -pipe(z, h)), [-1, 1], [276, 620], {n, dh: rough > 1 ? 10 : 6, thick: 14}));
-    k.add('black', onEnd('bumperR', (z, h, s) => max(544 - h, h - 568, 3940 - s), [-1, 1], [536, 576], {n: 150, dh: 4, lift: 3, thick: 5}));
+    k.add('black', onEnd('bumperR', (z, h, s) => max(528 - h, h - 572, 3940 - s), [-1, 1], [520, 580], {n: 150, dh: 4, lift: 3, thick: 5}));
     k.add('black', onEnd('bumperR', (z, h, s) => max(236 - h, h - 288, 4120 - s, -pipe(z, h)), [-.8, .8], [230, 294], {n: 90, dh: 8, lift: -22, thick: 4}));
   });
   // ---- grille between the lamps, and the narrow piece of nose over the lamps
   group('grille', k => {
     const at = (z, h, d = 0) => V(...wrap('lamps', along('lamps', z), h)).add(P(d, 0, 0)), frame = (z, h) => box(z, h, -326, 326, 579, 645, 9);
-    k.add('black', onEnd('lamps', (z, h) => max(frame(z, h), -min(box(z, h, -312, -46, 589, 634, 6), box(z, h, 46, 312, 589, 634, 6))), [-.45, .45], [574, 650], {n: 150, dh: 4, thick: 26}));
+    k.add('black', onEnd('lamps', (z, h) => max(frame(z, h), -box(z, h, -314, 314, 589, 636, 8)), [-.45, .45], [574, 650], {n: 150, dh: 4, thick: 40}));
     k.add('dark', onEnd('lamps', frame, [-.45, .45], [574, 650], {n: 40, dh: 10, lift: -30, thick: 2}));
-    for (const s of [1, -1]) for (const h of [600, 611.5, 623]) k.add(h === 611.5 ? 'chrome' : 'black', bent([48, 180, 310].map(z => at(s * z, h, 6)), h === 611.5 ? 4 : 3, {seg: 8, n: 16}));
-    k.add('chrome', bent([-322, -160, 0, 160, 322].map(z => at(z, 643, -1)), 3.4, {seg: 10, n: 40}), ...badge((x, y) => at(-x, 611 + y, -4), 64, 2.6));
-    const brow = z => lid(bonnetFront(z) + 2, z) - 3;k.add('paint', onEnd('lamps', (z, h) => max((Math.abs(z) < 332 ? 648 : 664) - h, h - brow(z), Math.abs(z) - 700), [-1, 1], [640, 730], {n: 150, dh: 4, thick: 12}));
+    // one slim bright bar carries the H, with dark slats well behind it
+    for (const h of [598, 612, 626]) k.add('black', bent([-312, -160, 0, 160, 312].map(z => at(z, h, 30)), 3, {seg: 8, n: 30}));
+    for (const s of [1, -1]) k.add('chrome', bent([34, 120, 214].map(z => at(s * z, 617, 2)), 4.2, {seg: 10, n: 16}));
+    k.add('chrome', ...badge((x, y) => at(-x, 611 + y, -4), 64, 2.6));
+    const brow = z => lid(bonnetFront(z) + 2, z) - 3;k.add('paint', onEnd('lamps', (z, h) => max((Math.abs(z) < 332 ? 648 : lampTop(z) + 4) - h, h - brow(z), Math.abs(z) - 700), [-1, 1], [624, 730], {n: 150, dh: 4, thick: 12}));
   });
 
   for (const side of [1, -1]) {
@@ -170,6 +175,7 @@ export function buildBody(Q) {
       const arch = wheelGap(FRONT_AXLE, ARCH);
       k.add('paint', onFlank(side, (s, h) => max(h - edgeH(s) + GAP, s - doorF(h) + GAP, arch(s, h), s < FRONT_AXLE ? 576 - h : 281 - h, h < 668 ? 424 - s : 296 - s), [286, 1480], [270, 860], fine));
       k.add('paint', bent(run(a => on(FRONT_AXLE - 381 * Math.cos(a), AXLE_H + 381 * Math.sin(a), -1), .79, Math.PI + .06, 40), 5.5, {seg: 8, n: 90}));
+      { const pad = (s, h) => max(box(s, h, 1262, 1500, 496, 580, 10), s - doorF(h) + 6);k.add('paint', onFlank(side, pad, [1250, 1510], [470, 600], {ds: 8, dh: 6, lift: 8, thick: 10})).add('black', onFlank(side, (s, h) => max(box(s, h, 1262, 1500, 503, 562, 6), pad(s, h) + 5), [1250, 1510], [495, 570], {ds: 8, dh: 3, lift: 9.5, thick: 4})); }
       k.add('black', bent(run(a => on(FRONT_AXLE - 372 * Math.cos(a), AXLE_H + 372 * Math.sin(a), -12), -.02, Math.PI + .06, 40), 7, {seg: 8, n: 80}));
     });
     // ---- body side: roof rail, pillars and rear quarter in one piece, as the factory pressed it
@@ -179,6 +185,10 @@ export function buildBody(Q) {
       if (side > 0) k.add('paint', onFlank(side, (s, h) => filler(s, h) + 2.6, [3820, 3986], [700, 900], {ds: 5, dh: 5})).add('dark', onFlank(side, (s, h) => filler(s, h) - 4, [3816, 3990], [690, 910], {ds: 12, dh: 12, lift: -8, thick: 1}));
       k.add('paint', bent(run(a => on(REAR_AXLE - 381 * Math.cos(a), AXLE_H + 381 * Math.sin(a), -1), -.02, 2.16, 40), 5.5, {seg: 8, n: 90}));
       k.add('black', bent(run(a => on(REAR_AXLE - 372 * Math.cos(a), AXLE_H + 372 * Math.sin(a), -12), -.02, Math.PI + .06, 40), 7, {seg: 8, n: 80}));
+      // bright moulding over the side windows, from the front pillar to the rear one
+      k.add('steel', onFlank(side, (s, h) => max(WINDOW(s, h) - 17, 9 - WINDOW(s, h), edgeH(s) + 6 - h), [1476, 3620], [850, 1370], {ds: 5 * rough, dh: 5, lift: 2.5, thick: 6}));
+      // aerial on the left wing
+      if (side > 0) { const foot = on(4025, edgeH(4025) + 2, -16);k.add('black', turned(foot.clone().add(P(0, -6, 0)), UP, [[0, 14], [8, 14], [13, 9], [16, 5], [16, 0]], 28)).add('steel', turned(foot, UP, [[8, 3.4], [270, 3.4], [271, 2.6], [520, 2.6], [521, 1.8], [760, 1.8], [761, 3.4], [768, 3.4], [770, 0]], 12)); }
       // sill
       k.add('paint', panel((s, h) => V(s, h, side * (flank(s, max(h, 277)) - 5 - 26 * clamp((277 - h) / 81) ** 2)), (s, h) => box(s, h, 1306, 3262, 197, 274, 10), [1296, 3272, 100], [190, 280, 15], P(0, 0, side), 12));
       // black cover on the centre pillar, division bar of the rear glass
@@ -199,7 +209,7 @@ export function buildBody(Q) {
       // belt moulding and side protector
       k.add('black', bent(run(s => on(s, edgeH(s) + 1, 2), a(870) + 6 + (front ? 60 : 0), b(880) - 5, 24), 6, {seg: 8, n: 48}));
       const pad = (s, h) => max(box(s, h, m0, m1, 496, 580, 10), a(h) + 4 - s, s - b(h) + (front ? 4 : 10));
-      k.add('paint', onFlank(side, pad, [m0 - 20, m1 + 20], [470, 600], {ds: 12, dh: 6, lift: 8, thick: 10})).add('black', onFlank(side, (s, h) => max(box(s, h, m0, m1, 532, 544, 4), pad(s, h) + 6), [m0 - 20, m1 + 20], [500, 570], {ds: 12, dh: 3, lift: 9.5, thick: 4}));
+      k.add('paint', onFlank(side, pad, [m0 - 20, m1 + 20], [470, 600], {ds: 12, dh: 6, lift: 8, thick: 10})).add('black', onFlank(side, (s, h) => max(box(s, h, m0, m1, 503, 562, 6), pad(s, h) + 5), [m0 - 20, m1 + 20], [495, 570], {ds: 12, dh: 3, lift: 9.5, thick: 4}));
       if (!front) return;
       // mirror: painted shell on a black foot, glass facing back
       const z = side * 1, c = (s, h, d) => V(s, h, z * d), shell = fuse(24, limb([[c(1706, 936, 806), 34], [c(1700, 938, 850), 56], [c(1704, 938, 900), 55], [c(1716, 934, 936), 40]]), rod(c(1730, 938, 850), c(1734, 936, 915), 50, 44)), lo = c(1620, 860, 760), hi = c(1800, 1010, 990);

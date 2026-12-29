@@ -36,7 +36,7 @@ The eleven parts, in the owner's order: body, engine, clutch and gearbox, front-
 - No Honda drawing, plate or manual page is stored here; only shapes and measurements read from them.
 - To stay smooth, solid parts are drawn only in their own sections, phones get a coarser mesh, and engine parts sealed inside the closed engine are not drawn.
 - Sourced figures: 4704 mm length, 2720 mm wheelbase, 1476/1481 mm track, 4.06 final drive, 16.1:1 steering and 3.13 turns. Sources disagree on gears 3 to 5, so only rounded engine turns per wheel turn are shown.
-- The body follows Honda's four-view drawing of the 1993 sedan, scaled axle to axle; a point can be off by about 10 mm. How full each panel is between the drawn lines, panel gaps, paint colour and lettering are approximate.
+- The body follows Honda's four-view drawing of the 1993 sedan, scaled axle to axle; a point can be off by about 10 mm. How full each panel is between the drawn lines, panel gaps, paint colour and lettering are approximate. Lamps, mouldings, badges, paint colour, gauges, heater controls and the grey interior were checked by eye against photographs of 1993 EX 5-speed sedans; no photograph is in the repository.
 - Particles and flame illustrate the four strokes. They are not a flow simulation.
 
 ## Access

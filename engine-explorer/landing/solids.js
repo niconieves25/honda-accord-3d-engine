@@ -96,7 +96,7 @@ export function buildSolids(onReady) {
     else if (rest.lamps) for (const g of Object.values(plain.lamps.named)) g.position.setScalar(0);
     if (rest.body && plain.body.named.core) plain.body.named.core.visible = !(rest.cabin && s.open > 0); // stand-in for the cabin until the real one shows
     if (dials && rest.cabin) { // gauges and their lighting
-      const n = plain.cabin.named, L = plain.cabin.set;n.rpm.rotation.x = dialAngle('rpm', s.gauges.rpm);n.mph.rotation.x = dialAngle('mph', s.gauges.mph);n.fuel.rotation.x = -.45;n.temp.rotation.x = .1;
+      const n = plain.cabin.named, L = plain.cabin.set;n.rpm.rotation.x = dialAngle('rpm', s.gauges.rpm);n.mph.rotation.x = dialAngle('mph', s.gauges.mph);n.fuel.rotation.x = -1.2;n.temp.rotation.x = 1.7;
       dials.material.emissiveIntensity = .12 + .75 * s.lamps;L.glow.emissiveIntensity = 1.1 * s.lamps;L.screen.emissiveIntensity = .4 + .8 * s.lamps;L.needle.emissiveIntensity = .3 + .9 * s.lamps;
     }
     const g = gearbox(s.box);root.visible = Math.max(...Object.values(rest), c, s.wheels, g, s.box.apart, d, st) > .001;if (!root.visible) return {corners: c, hydraulics: h, gearbox: g, drive: d, steering: st, ...rest};
