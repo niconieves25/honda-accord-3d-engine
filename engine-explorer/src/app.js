@@ -98,7 +98,7 @@ export function runApp() {
     </div>
   </nav>
     <div class="immersive-view-description"><h3 id="view-menu-current"></h3><p class="viewdesc" id="viewdesc"></p></div>
-    <div class="immersive-view-footer"><p class="subtitle">${esc(T.subtitle)}</p><a class="anatomy-entry" href="anatomy.html">${icon('exploded','mechanical')}<span>${esc(T.individualParts)}</span>${icon('arrow-up-right')}</a></div>
+    <div class="immersive-view-footer"><p class="subtitle">${esc(T.subtitle)}</p></div>
   </section>
   <main class="main">
     <div class="viewer">

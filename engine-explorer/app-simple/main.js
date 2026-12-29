@@ -14,8 +14,8 @@ import {lighten} from '../landing/lighten.js';
 import {softboxes} from '../landing/softboxes.js';
 
 const COPY = {
-  es: {title: 'Motor F22A6 en 3D', skip: 'Ir a la lista de piezas', back: 'Accord 1993', size: 'Cambiar el tamaño del texto', canvas: 'Motor en 3D. Usa las flechas para girarlo y los signos más y menos para acercarlo.', name: 'Motor F22A6', does: 'Arrástralo para girarlo. Toca una pieza para saber qué hace.', listen: 'Escuchar', whole: 'Ver todo el motor', find: 'O elige una pieza', none: 'Todas', views: 'Cómo ver el motor', full: 'Completo', cut: 'Cortado', crank: 'Por dentro', apart: 'Desarmado', on: 'Encender', off: 'Apagar', flat: 'Este navegador no puede mostrar el modelo en 3D. Elige una pieza para saber qué hace.', pieces: 'Piezas una por una', complete: 'Explorador completo'},
-  en: {title: 'F22A6 engine in 3D', skip: 'Go to the list of parts', back: 'Accord 1993', size: 'Change text size', canvas: '3D engine. Use the arrow keys to turn it and plus and minus to zoom.', name: 'F22A6 engine', does: 'Drag to turn it. Tap a part to learn what it does.', listen: 'Listen', whole: 'See the whole engine', find: 'Or choose a part', none: 'All', views: 'How to look at the engine', full: 'Whole', cut: 'Cut open', crank: 'Inside', apart: 'Taken apart', on: 'Start', off: 'Stop', flat: 'This browser cannot show the 3D model. Choose a part to learn what it does.', pieces: 'Parts one by one', complete: 'Full explorer'},
+  es: {title: 'Motor F22A6 en 3D', skip: 'Ir a la lista de piezas', back: 'Accord 1993', size: 'Cambiar el tamaño del texto', canvas: 'Motor en 3D. Usa las flechas para girarlo y los signos más y menos para acercarlo.', name: 'Motor F22A6', does: 'Arrástralo para girarlo. Toca una pieza para saber qué hace.', listen: 'Escuchar', whole: 'Ver todo el motor', find: 'O elige una pieza', none: 'Todas', views: 'Cómo ver el motor', full: 'Completo', cut: 'Cortado', crank: 'Por dentro', apart: 'Desarmado', on: 'Encender', off: 'Apagar', flat: 'Este navegador no puede mostrar el modelo en 3D. Elige una pieza para saber qué hace.', complete: 'Explorador completo'},
+  en: {title: 'F22A6 engine in 3D', skip: 'Go to the list of parts', back: 'Accord 1993', size: 'Change text size', canvas: '3D engine. Use the arrow keys to turn it and plus and minus to zoom.', name: 'F22A6 engine', does: 'Drag to turn it. Tap a part to learn what it does.', listen: 'Listen', whole: 'See the whole engine', find: 'Or choose a part', none: 'All', views: 'How to look at the engine', full: 'Whole', cut: 'Cut open', crank: 'Inside', apart: 'Taken apart', on: 'Start', off: 'Stop', flat: 'This browser cannot show the 3D model. Choose a part to learn what it does.', complete: 'Full explorer'},
 };
 const params = new URLSearchParams(location.search);
 if (params.get('view') === 'assembly') location.replace('completo.html' + location.search); // old links to the assembly film
@@ -144,6 +144,7 @@ let size = 0;try { size = Number(localStorage.getItem('f22.simpleSize')) || 0; }
 const resizeText = () => { html.dataset.size = size; };resizeText();
 $('#size').addEventListener('click', () => { size = (size + 1) % 3;resizeText();try { localStorage.setItem('f22.simpleSize', size); } catch {} });
 
+if (params.get('view') in {full: 1, cut: 1, crank: 1, apart: 1}) state.view = params.get('view');
 if (PART[params.get('part')]) state.part = params.get('part');
 translate();
 requestAnimationFrame(() => setTimeout(() => {
