@@ -34,6 +34,14 @@ a{color:inherit}
 .arrive.ready #stage{animation:draw-car 1.3s cubic-bezier(.5,0,.2,1)}
 @keyframes draw-car{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
 main{transition:opacity .7s}.intro :is(.bar,main,.layers){opacity:0!important}
+/* the giant outline, and a soft light where the model stands */
+.plan{left:var(--px,62%);top:var(--py,50%);width:var(--pw,120vmax);max-width:none;visibility:hidden;will-change:transform,opacity;transform:translate3d(-50%,-50%,0)}
+.plan[data-plan=car]{--pw:max(118vw,150vh);--px:50%;--py:44%}
+.plan[data-plan=engine]{--pw:max(92vw,120vh);--px:58%}
+.plan[data-plan=strokes]{--pw:max(78vw,100vh);--px:58%}
+.plan[data-plan=brakes]{--pw:max(190vw,230vh);--px:38%;--py:-4%;transform-origin:64% 72.5%}
+.glow{inset:0;background:radial-gradient(closest-side,color-mix(in srgb,var(--g0,#2b2019) 72%,#fff) 0,#0000 100%) no-repeat var(--gx,68%) 46%/92vmin 92vmin}
+.glow.deep{opacity:0}.glow.day{background-image:radial-gradient(closest-side,#ffffffb8,#fff0);background-size:130vmin 100vmin}
 .still{display:none}
 .scrim{inset:0;display:none}
 .pins{inset:0}
@@ -132,6 +140,8 @@ footer p{max-width:62ch}
   #stage{mask:linear-gradient(var(--clear) 64px,#000 120px,#000 calc(var(--pb,55%) - 16px),var(--clear) calc(var(--pb,55%) + 34px))}
   .seated #stage{mask:linear-gradient(var(--clear) 42%,#000 54%)}
   .seated .scrim{display:none}
+  .plan{--px:50%;--py:32%}.plan[data-plan=car]{--pw:150vw;--py:46%}.plan[data-plan=engine]{--pw:190vw;--px:46%}.plan[data-plan=strokes]{--pw:150vw}.plan[data-plan=brakes]{--pw:420vw;--px:4%;--py:0%}
+  .glow{--gx:50%;background-size:150vw 110vw;background-position:50% 18%}
   .scrim{display:block;top:calc(var(--pb,55%) - 24px);background:linear-gradient(#0000,color-mix(in srgb,var(--oil) 88%,#0000) 45%);opacity:0}
   .pin:is([data-part=length],[data-part=diff],[data-part=lowerArm],[data-part=caliper],[data-part=fan],[data-part=fuses],[data-part=halfshaft],[data-part=catalyst],[data-part=pistons],[data-part=heatShield],[data-part=block]){display:none}
 }

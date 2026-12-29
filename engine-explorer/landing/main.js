@@ -59,6 +59,21 @@ function placeInMargins(list, t) {
     el.style.setProperty('--len', Math.hypot(ex, ey).toFixed(1) + 'px');el.style.setProperty('--ang', Math.atan2(ey, ex).toFixed(3) + 'rad');
   }
 }
+// Behind everything, the outline of the part itself, far larger than the screen. It drifts more slowly than the
+// model, which gives the ground its depth. [from, to] in sections, and how far it turns, in degrees.
+const PLANS = {car: [-.3, 1.86, 0], engine: [1.86, 4.96, 0], strokes: [4.96, 10.96, 0], brakes: [14.96, 15.98, 26]};
+const plans = Object.entries(PLANS).map(([id, [from, to, turn]]) => ({el: $(`[data-plan=${id}]`), id, from, to, turn}));
+const glow = $('.glow.deep');
+function drawPlans(t, dark) {
+  for (const p of plans) {
+    const show = ease(p.from - .1, p.from + .14, t) * (1 - ease(p.to - .12, p.to + .06, t)), k = (t - p.from) / (p.to - p.from) - .5;
+    if (!p.el.src && t > p.from - 1.6 && t < p.to + 1) p.el.src = `engine-explorer/assets/landing/plans/${p.id}.webp`;
+    p.el.style.visibility = show > .004 ? 'visible' : 'hidden';if (show <= .004) continue;
+    p.el.style.opacity = (show * (dark > .5 ? .5 : .11)).toFixed(3);
+    p.el.style.transform = `translate3d(-50%,calc(-50% - ${(k * 16).toFixed(2)}vh),0) rotate(${(k * p.turn).toFixed(2)}deg)`;
+  }
+  glow.style.opacity = dark.toFixed(3);
+}
 let painted = '', boxes = [], vh = 1, vw = 1, slideWidth = 0, stage = null, shown = -1, last = 0, frame = 0, cost = 0, info = {}, frames = null, slow = 0;
 function measure() {
   vh = innerHeight;vw = html.clientWidth;
@@ -102,6 +117,7 @@ function draw(t) {
   const [x, y] = s.focus, reach = Math.hypot(Math.max(x, vw - x), Math.max(y, vh - y)) + 20;
   const opening = t < 15;depth.style.opacity = opening ? 1 : s.dark.toFixed(3); // the dark opens as a circle, and lifts like a morning at the end
   depth.style.clipPath = !opening ? 'none' : `circle(${(reach * s.dark).toFixed(1)}px at ${x.toFixed(1)}px ${y.toFixed(1)}px)`;
+  drawPlans(t, s.dark);
   scrim.style.opacity = (s.dark * (1 - ease(20.05, 20.25, t))).toFixed(3);
   html.dataset.ground = s.dark > .5 ? 'deep' : 'day';
   ember.style.opacity = s.flash.toFixed(3);ember.style.setProperty('--x', x + 'px');ember.style.setProperty('--y', y + 'px');
