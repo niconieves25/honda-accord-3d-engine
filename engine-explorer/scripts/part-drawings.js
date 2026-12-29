@@ -9,14 +9,24 @@ const Q = 2.4;
 const mm = (...ids) => { const g = new THREE.Group();for (const id of ids) g.add(JOBS[id](Q));return g; };
 const only = keep => { const e = buildEngine({});e.setExplode(0);e.update(40, {hidden: new Set(Object.keys(e.G).filter(id => !keep(id))), ghost: null, explode: 0, charge: false});for (const g of e.root.children) if (!g.userData.part) g.visible = false;return e.root; };
 const MOVING = new Set(['crankshaft', 'crankFlange', 'pistons', 'rings', 'wristPins', 'rods', 'flywheel', 'intakeValves', 'exhaustValves', 'camshaft', 'intakeRockers', 'exhaustRockers', 'rockerShafts', 'timingBelt', 'camPulley', 'crankTimingPulley']);
-const corner = () => { const g = mm('front');return g; };
 /** what is drawn, and where the reader stands: azimuth 0 faces the timing end, -90 the car's nose */
+const wholeCar = () => { const g = mm('body', 'lamps');for (let i = 0; i < 4; i++) { const w = JOBS.wheel(Q), p = new THREE.Group(), side = i & 1 ? -1 : 1;p.position.set(AXLES[i >> 1] - CRANK_S, WHEEL_H - CRANK_H, side * (KING_Z + 88));p.scale.z = side;p.add(w);g.add(p); } return g; };
 const DRAWINGS = {
-  car: {make: () => { const g = mm('body', 'lamps');for (let i = 0; i < 4; i++) { const w = JOBS.wheel(Q), p = new THREE.Group(), side = i & 1 ? -1 : 1;p.position.set(AXLES[i >> 1] - CRANK_S, WHEEL_H - CRANK_H, side * (KING_Z + 88));p.scale.z = side;p.add(w);g.add(p); } return g; }, az: -90, el: 0},
+  car: {make: wholeCar, az: -90, el: 0},
   engine: {make: () => only(() => true), az: 0, el: 0},
   strokes: {make: () => only(id => MOVING.has(id)), az: 0, el: 0},
-  brakes: {make: corner, az: 0, el: 0},
+  box: {make: () => mm('gears'), az: 180, el: 0},
+  drive: {make: () => mm('drive'), az: -90, el: 0, from: .58, to: 1},
+  suspension: {make: () => mm('front'), az: -90, el: 0},
+  steering: {make: () => mm('steering'), az: 90, el: 22},
+  brakes: {make: () => mm('front'), az: 0, el: 0},
+  fuel: {make: () => mm('exhaust', 'fuel'), az: 0, el: 89.9},
+  cooling: {make: () => mm('cooling', 'climate'), az: -90, el: 0},
+  electric: {make: () => mm('electric', 'lamps'), az: 0, el: 89.9},
+  cabin: {make: () => mm('dash'), az: 90, el: 0},
+  whole: {make: wholeCar, az: 0, el: 0},
 };
+window.partNames = Object.keys(DRAWINGS);
 const INK = `varying vec2 at;uniform sampler2D seen;uniform vec2 px;uniform float deep;
   void main(){vec4 c=texture2D(seen,at);float e=0.;
     for(int i=0;i<8;i++){float a=float(i)*.7853982;vec4 q=texture2D(seen,at+vec2(cos(a),sin(a))*px);
@@ -29,7 +39,8 @@ window.drawPart = async (name, size) => {
   const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, R * 4);cam.position.set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).multiplyScalar(R * 2).add(c);cam.lookAt(c);cam.updateMatrixWorld();
   // tight frame around what is seen
   let w = 0, h = 0;const v = new THREE.Vector3();for (let i = 0; i < 8; i++) { v.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).applyMatrix4(cam.matrixWorldInverse);w = Math.max(w, Math.abs(v.x));h = Math.max(h, Math.abs(v.y)); }
-  w *= 1.02;h *= 1.02;Object.assign(cam, {left: -w, right: w, top: h, bottom: -h});cam.updateProjectionMatrix();
+  w *= 1.02;h *= 1.02;const mid = ((d.from ?? 0) + (d.to ?? 1) - 1) * w;w *= (d.to ?? 1) - (d.from ?? 0); // a long part can be shown in close-up
+  Object.assign(cam, {left: mid - w, right: mid + w, top: h, bottom: -h});cam.updateProjectionMatrix();
   const W = Math.round(w > h ? size : size * w / h), H = Math.round(w > h ? size * h / w : size), k = 2;
   const canvas = document.createElement('canvas');canvas.width = W;canvas.height = H;
   const gl = new THREE.WebGLRenderer({alpha: true, antialias: false, preserveDrawingBuffer: true, premultipliedAlpha: false});gl.setSize(W * k, H * k, false);gl.setClearColor(0, 0);

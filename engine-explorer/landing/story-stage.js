@@ -118,7 +118,9 @@ const CHAPTER = {dims: 1, gearbox: 11, drive: 12, suspension: 13, steering: 14, 
 // Every part has its own ground, as dark as the engine's oil brown: gear steel, grease, damper oil, road at dusk,
 // hot disc, petrol, coolant, night, seat cloth. The car starts and ends on silver.
 const GROUNDS = [[2, '#2b2019'], [11, '#2f3c48'], [12, '#363c22'], [13, '#17443d'], [14, '#1d3560'], [15, '#50171b'], [16, '#50380f'], [17, '#0f475a'], [18, '#271f52'], [19, '#38343d']].map(([n, c]) => [n, new THREE.Color(c)]);
-const wash = new THREE.Color(), shadeOf = k => { const c = wash.clone();c.r *= k;c.g *= k;c.b *= k;return '#' + c.getHexString(); };
+// Matte: one even tone per section, a little greyed, like flat paint. The page adds a fine grain (see `grain` in main.js).
+const wash = new THREE.Color(), MATTE = .2, matte = k => { const c = tone.copyLinearToSRGB(wash), grey = c.r * .3 + c.g * .59 + c.b * .11;return ['r', 'g', 'b'].map(x => (c[x] + (grey - c[x]) * MATTE) * k); };
+const shadeOf = k => '#' + matte(k).map(x => Math.round(x * 255).toString(16).padStart(2, '0')).join('');
 function groundAt(t) {
   let i = 0;while (i < GROUNDS.length - 1 && t > GROUNDS[i + 1][0] - .1) i++;
   if (i) wash.copyLinearToSRGB(GROUNDS[i - 1][1]).lerp(tone.copyLinearToSRGB(GROUNDS[i][1]), ease(GROUNDS[i][0] - .1, GROUNDS[i][0] + .1, t)).convertSRGBToLinear();else wash.copy(GROUNDS[0][1]);
@@ -208,7 +210,7 @@ export function createStoryStage(canvas, onChange) {
     camera.setViewOffset(size.w, size.h, -sx * size.w, -mix(free ? mix(sy, (free[0] + free[1]) / 2 / size.h - .5, held) : sy, .2, low) * size.h, size.w, size.h);
 
     const dusk = 1 - ease(20.5, 20.7, t), night = ease(17.88, 18.06, t) * dusk, dark = ease(2.8, 3, e) * dusk;
-    groundAt(t);DEEP.copy(wash).multiplyScalar(.5);backdrop.value.copyLinearToSRGB(DEEP);
+    groundAt(t);backdrop.value.setRGB(...matte(1));
     scene.environmentIntensity = mix(mix(.95, .72, dark), 1.5, seat);
     key.intensity = mix(2.1, 1.4, dark);rim.intensity = dark * 2.4;
     renderer.toneMappingExposure = mix(1.05, 1, dark);
@@ -278,7 +280,7 @@ export function createStoryStage(canvas, onChange) {
     const flash = charge.update(th, ease(3.92, 4.02, e) * (1 - ease(7.9, 8, e)));
     if (seat > 0) { charge.light.position.set(1.25, .86, -SIDE / 1000);charge.light.color.set('#ffe0b4');charge.light.intensity = 1.6 * seat; } // the map light in the roof
     renderer.render(scene, camera);
-    return {dark, flash, sketch: sketch * (1 - done), ground: [1, .36, .2].map(shadeOf), crank: th, firing: firingNow(th), explode: explodeNow, focus: t > 12 ? project(1500, 100, -SIDE) : night > 0 ? project(-600, 300, 0) : project(0, 235, 0), gear: gearAt(t), steer: follow(TURN, t) * systems.LOCK, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles};
+    return {dark, flash, sketch: sketch * (1 - done), ground: [1, .6].map(shadeOf), crank: th, firing: firingNow(th), explode: explodeNow, focus: t > 12 ? project(1500, 100, -SIDE) : night > 0 ? project(-600, 300, 0) : project(0, 235, 0), gear: gearAt(t), steer: follow(TURN, t) * systems.LOCK, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles};
   }
   /** engine millimetres to CSS pixels */
   const project = (x, y, z) => { point.set(x, y, z).multiplyScalar(.001).project(camera);return [(point.x * .5 + .5) * size.w, (-point.y * .5 + .5) * size.h]; };

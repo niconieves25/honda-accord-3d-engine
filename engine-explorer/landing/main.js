@@ -61,19 +61,23 @@ function placeInMargins(list, t) {
 }
 // Behind everything, the outline of the part itself, far larger than the screen. It drifts more slowly than the
 // model, which gives the ground its depth. [from, to] in sections, and how far it turns, in degrees.
-const PLANS = {car: [-.3, 1.86, 0], engine: [1.86, 4.96, 0], strokes: [4.96, 10.96, 0], brakes: [14.96, 15.98, 26]};
+const PLANS = {car: [-.3, 1.86, 0], engine: [1.86, 4.96, 0], strokes: [4.96, 10.96, 0], box: [10.96, 11.98, 14], drive: [11.96, 12.98, 0], suspension: [12.96, 13.98, 0], steering: [13.96, 14.98, 10],
+  brakes: [14.96, 15.98, 26], fuel: [15.96, 16.98, 0], cooling: [16.96, 17.98, 0], electric: [17.96, 18.98, 0], cabin: [18.96, 19.9, 0], whole: [19.9, 22, 0]};
 const plans = Object.entries(PLANS).map(([id, [from, to, turn]]) => ({el: $(`[data-plan=${id}]`), id, from, to, turn}));
-const glow = $('.glow.deep');
 function drawPlans(t, dark) {
   for (const p of plans) {
     const show = ease(p.from - .1, p.from + .14, t) * (1 - ease(p.to - .12, p.to + .06, t)), k = (t - p.from) / (p.to - p.from) - .5;
     if (!p.el.src && t > p.from - 1.6 && t < p.to + 1) p.el.src = `engine-explorer/assets/landing/plans/${p.id}.webp`;
-    p.el.style.visibility = show > .004 ? 'visible' : 'hidden';if (show <= .004) continue;
-    p.el.style.opacity = (show * (dark > .5 ? .5 : .11)).toFixed(3);
+    p.el.style.display = show > .004 ? 'block' : 'none';if (show <= .004) continue;
+    p.el.style.opacity = (show * (.11 + .39 * dark)).toFixed(3);
     p.el.style.transform = `translate3d(-50%,calc(-50% - ${(k * 16).toFixed(2)}vh),0) rotate(${(k * p.turn).toFixed(2)}deg)`;
   }
-  glow.style.opacity = dark.toFixed(3);
 }
+// A very fine grain, made once, so the flat colours look like paper or matte paint.
+{ const c = document.createElement('canvas'), g = c.getContext('2d');c.width = c.height = 256;const d = g.createImageData(256, 256);
+  for (let i = 0; i < d.data.length; i += 4) { d.data[i] = d.data[i + 1] = d.data[i + 2] = Math.random() < .5 ? 0 : 255;d.data[i + 3] = Math.random() * 20; }
+  g.putImageData(d, 0, 0);$('.grain').style.backgroundImage = `url(${c.toDataURL()})`; }
+const theme = $('meta[name=theme-color]');let tint = '';
 let painted = '', boxes = [], vh = 1, vw = 1, slideWidth = 0, stage = null, shown = -1, last = 0, frame = 0, cost = 0, info = {}, frames = null, slow = 0;
 function measure() {
   vh = innerHeight;vw = html.clientWidth;
@@ -118,6 +122,7 @@ function draw(t) {
   const opening = t < 15;depth.style.opacity = opening ? 1 : s.dark.toFixed(3); // the dark opens as a circle, and lifts like a morning at the end
   depth.style.clipPath = !opening ? 'none' : `circle(${(reach * s.dark).toFixed(1)}px at ${x.toFixed(1)}px ${y.toFixed(1)}px)`;
   drawPlans(t, s.dark);
+  { const c = s.dark > .5 && s.ground ? s.ground[0] : '#cdd3d5';if (c !== tint) { theme.content = tint = c;html.style.backgroundColor = c; } } // Safari paints its bars with this
   scrim.style.opacity = (s.dark * (1 - ease(20.05, 20.25, t))).toFixed(3);
   html.dataset.ground = s.dark > .5 ? 'deep' : 'day';
   ember.style.opacity = s.flash.toFixed(3);ember.style.setProperty('--x', x + 'px');ember.style.setProperty('--y', y + 'px');

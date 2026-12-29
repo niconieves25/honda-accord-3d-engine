@@ -54,4 +54,5 @@ Each part has its own ground colour (`GROUNDS` in `story-stage.js`). A system st
 ## Checking it
 
 `tests/landing-shots.mjs` captures chosen points of the story at a given size and reports page errors and sideways overflow. `tests/engine-shots.mjs` does the same for the simple engine page. They need `playwright-core` and Chrome; see the comment at its top.
+- Grounds are flat and matte: `matte` in `story-stage.js` greys each colour a little, and `.grain` adds a fine grain. No gradients or glows.
 - The giant outlines behind the sections are `assets/landing/plans/*.webp`, drawn from our own model by `scripts/trace-parts.mjs` (run it again after changing a part). `PLANS` in `main.js` says which sections show each one. They load only when the reader gets near.

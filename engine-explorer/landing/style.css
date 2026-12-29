@@ -1,7 +1,7 @@
 /* The ground tells you where you are: paint silver outside, oil brown inside the engine, and a deep colour
    of its own for every other part (GROUNDS in story-stage.js), always dark enough for cream text.
    Red belongs to the nameplate and the way in. Orange appears only when the cylinder fires. */
-:root{--silver:#d3d9db;--ink:#12181b;--ink-soft:#364046;--oil:#17110d;--cream:#fbf3e9;--cream-soft:#dccfc2;--red:#c1102d;--amber:#ffb24d;
+:root{--silver:#cdd3d5;--ink:#12181b;--ink-soft:#364046;--oil:#17110d;--cream:#fbf3e9;--cream-soft:#dccfc2;--red:#c1102d;--amber:#ffb24d;
   --sans:'IBM Plex Sans',system-ui,sans-serif;--condensed:'IBM Plex Sans Condensed','IBM Plex Sans',sans-serif;
   --edge:clamp(22px,5vw,88px);--fg:var(--ink);--soft:var(--ink-soft)}
 :root[data-ground=deep]{--fg:var(--cream);--soft:var(--cream-soft)}
@@ -16,13 +16,13 @@ a{color:inherit}
 .skip:focus{transform:none}
 
 /* film: fixed layers behind the text */
-.film{position:fixed;inset:0;height:100lvh;overflow:hidden;pointer-events:none;background:linear-gradient(#dfe4e5,#cbd2d5 62%,#bcc5c9)}
+.film{position:fixed;inset:0;height:100lvh;overflow:hidden;pointer-events:none;background:var(--silver)}
 .film>*{position:absolute}
 .nameplate{left:0;right:0;top:50%;margin-top:-.66em;text-align:center;font:700 min(35vw,68vh)/1 var(--condensed);letter-spacing:-.055em;color:var(--red);will-change:transform,opacity}
 .slide-type{left:0;top:50%;margin-top:-.62em;font:600 min(27vw,46vh)/1.1 var(--condensed);letter-spacing:-.045em;color:var(--ink);white-space:nowrap;visibility:hidden}
 .slide-type span{display:inline-block;will-change:transform}
-.depth{inset:0;background:radial-gradient(120% 90% at 62% 42%,var(--g0,#2b2019),var(--g1,var(--oil)) 62%,var(--g2,#0f0b08));clip-path:circle(0)}
-.ember{inset:0;opacity:0;background:radial-gradient(circle at var(--x,60%) var(--y,40%),#ff8a2b 0,#c2410c 26%,#571b07 58%,#1f0d06 100%)}
+.depth{inset:0;background:var(--g0,#2b2019);clip-path:circle(0)}
+.ember{inset:0;opacity:0;background:#8f3c16}
 #stage{inset:0;width:100%;height:100%;opacity:0;transition:opacity .9s;--m:1;--clear:rgb(0 0 0/var(--m));
   mask:linear-gradient(90deg,var(--clear) 33%,#000 45%,#000 82%,var(--clear) 89%),linear-gradient(var(--clear) 72px,#000 130px);mask-composite:intersect}
 .ready:not(.intro) #stage{opacity:1}
@@ -34,14 +34,23 @@ a{color:inherit}
 .arrive.ready #stage{animation:draw-car 1.3s cubic-bezier(.5,0,.2,1)}
 @keyframes draw-car{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
 main{transition:opacity .7s}.intro :is(.bar,main,.layers){opacity:0!important}
-/* the giant outline, and a soft light where the model stands */
-.plan{left:var(--px,62%);top:var(--py,50%);width:var(--pw,120vmax);max-width:none;visibility:hidden;will-change:transform,opacity;transform:translate3d(-50%,-50%,0)}
+/* the giant outline */
+.plan{left:var(--px,62%);top:var(--py,50%);width:var(--pw,120vmax);max-width:none;display:none;will-change:transform,opacity;transform:translate3d(-50%,-50%,0)}
 .plan[data-plan=car]{--pw:max(118vw,150vh);--px:50%;--py:44%}
 .plan[data-plan=engine]{--pw:max(92vw,120vh);--px:58%}
 .plan[data-plan=strokes]{--pw:max(78vw,100vh);--px:58%}
+.plan[data-plan=box]{--pw:max(105vw,130vh);--px:56%}
+.plan[data-plan=drive]{--pw:max(240vw,300vh);--px:40%;--py:52%}
+.plan[data-plan=suspension]{--pw:max(150vw,190vh);--px:44%;--py:78%}
+.plan[data-plan=steering]{--pw:max(150vw,200vh);--px:72%;--py:64%}
+.plan[data-plan=fuel]{--pw:max(210vw,260vh);--px:22%;--py:46%}
+.plan[data-plan=cooling]{--pw:max(135vw,190vh);--px:50%}
+.plan[data-plan=electric]{--pw:max(230vw,300vh);--px:116%;--py:56%}
+.plan[data-plan=cabin]{--pw:max(170vw,220vh);--px:52%;--py:62%}
+.plan[data-plan=whole]{--pw:max(170vw,250vh);--px:28%;--py:46%}
 .plan[data-plan=brakes]{--pw:max(190vw,230vh);--px:38%;--py:-4%;transform-origin:64% 72.5%}
-.glow{inset:0;background:radial-gradient(closest-side,color-mix(in srgb,var(--g0,#2b2019) 72%,#fff) 0,#0000 100%) no-repeat var(--gx,68%) 46%/92vmin 92vmin}
-.glow.deep{opacity:0}.glow.day{background-image:radial-gradient(closest-side,#ffffffb8,#fff0);background-size:130vmin 100vmin}
+/* fine grain over the flat colour, under the model */
+.grain{inset:0;background-size:128px}
 .still{display:none}
 .scrim{inset:0;display:none}
 .pins{inset:0}
@@ -140,9 +149,8 @@ footer p{max-width:62ch}
   #stage{mask:linear-gradient(var(--clear) 64px,#000 120px,#000 calc(var(--pb,55%) - 16px),var(--clear) calc(var(--pb,55%) + 34px))}
   .seated #stage{mask:linear-gradient(var(--clear) 42%,#000 54%)}
   .seated .scrim{display:none}
-  .plan{--px:50%;--py:32%}.plan[data-plan=car]{--pw:150vw;--py:46%}.plan[data-plan=engine]{--pw:190vw;--px:46%}.plan[data-plan=strokes]{--pw:150vw}.plan[data-plan=brakes]{--pw:420vw;--px:4%;--py:0%}
-  .glow{--gx:50%;background-size:150vw 110vw;background-position:50% 18%}
-  .scrim{display:block;top:calc(var(--pb,55%) - 24px);background:linear-gradient(#0000,color-mix(in srgb,var(--oil) 88%,#0000) 45%);opacity:0}
+  .plan{--px:50%;--py:32%}.plan[data-plan=car]{--pw:150vw;--py:46%}.plan[data-plan=engine]{--pw:190vw;--px:46%}.plan[data-plan=strokes]{--pw:150vw}.plan[data-plan=box]{--pw:200vw;--px:60%}.plan[data-plan=drive]{--pw:560vw;--px:-40%;--py:34%}.plan[data-plan=suspension]{--pw:330vw;--px:42%;--py:66%}.plan[data-plan=steering]{--pw:300vw;--px:84%;--py:46%}.plan[data-plan=fuel]{--pw:560vw;--px:-90%}.plan[data-plan=cooling]{--pw:260vw;--px:40%}.plan[data-plan=electric]{--pw:520vw;--px:270%;--py:40%}.plan[data-plan=cabin]{--pw:360vw;--px:80%;--py:44%}.plan[data-plan=whole]{--pw:420vw;--px:-40%;--py:40%}.plan[data-plan=brakes]{--pw:420vw;--px:4%;--py:0%}
+  .scrim{display:block;top:calc(var(--pb,55%) - 24px);background:linear-gradient(#0000,color-mix(in srgb,var(--g0,#2b2019) 90%,#0000) 45%);opacity:0}
   .pin:is([data-part=length],[data-part=diff],[data-part=lowerArm],[data-part=caliper],[data-part=fan],[data-part=fuses],[data-part=halfshaft],[data-part=catalyst],[data-part=pistons],[data-part=heatShield],[data-part=block]){display:none}
 }
 @media(max-width:640px){.pin[data-part=rearArms]{display:none}.mark{font-size:1.0625rem;white-space:nowrap}.mark span{display:none}.bar{padding-top:max(8px,env(safe-area-inset-top));padding-bottom:8px;gap:12px}.bar-link{white-space:nowrap}.language button{min-width:36px}.bar-link,.language button{font-size:1rem}.pin{font-size:1rem}}
