@@ -2,7 +2,8 @@ import {createDisclosures} from '../ui/disclosures.js';
 import {mountGlyphBackground} from '../ui/glyph-background.js';
 import {readAppearance,writeTheme} from '../ui/appearance.js';
 import {icon, SYSTEM_ICONS, setControlText, setControlIcon} from '../ui/icons.js';
-import {CATALOG_REFERENCE_ROOT, LEGACY_COMPONENT_ALIASES} from './catalog.js';
+import {LEGACY_COMPONENT_ALIASES} from './catalog.js';
+import {oemSourceUrl} from '../oem-source.js';
 import {getCatalog, getCatalogSystems, getRemovedComponents} from './catalog-i18n.js';
 import {getLanguage, setLanguage, chooseLanguage, LANGUAGE_OPTIONS} from '../i18n/locale.js';
 import SCENES from './scenes.json';
@@ -139,7 +140,7 @@ export function runAnatomy() {
       disclosure(key('steps'),t('Paso a paso','Step by step'),`<ol class="explanation-steps">${e.steps.map((s,i)=>`<li><span>${i+1}</span><p>${esc(s)}</p></li>`).join('')}</ol>`,'list-bullets');
     else $('#info-content').innerHTML=
       disclosure(key('description'),t('Referencia de la pieza','Part reference'),`<p>${esc(e.note||t('Forma reconstruida para explicar su función. No es un plano de fabricación.','The shape is reconstructed to explain its function. It is not a manufacturing drawing.'))}</p>`,'info')+
-      disclosure(key('diagrams'),t('Diagramas y números OEM','Diagrams and OEM numbers'),e.oem.length?`<ul class="oem-list">${e.oem.map(o=>`<li><a href="../Honda Reference Library/${CATALOG_REFERENCE_ROOT}/${esc(o.market||'KA')}/${esc(o.diagram)}.png" target="_blank" rel="noopener">${t('Abrir diagrama · llamada','Open diagram · callout')} ${esc(o.callout)}</a><p>${esc(o.pn)}</p></li>`).join('')}</ul>`:`<p>${t('Esta pieza se muestra como detalle del conjunto. No se ha confirmado una referencia OEM independiente.','This part is shown as a detail of the assembly. An independent OEM reference has not been confirmed.')}</p>`,'book-open')+
+      disclosure(key('diagrams'),t('Diagramas y números OEM','Diagrams and OEM numbers'),e.oem.length?`<ul class="oem-list">${e.oem.map(o=>`<li><a href="${esc(oemSourceUrl(o.diagram,o.market||'KA'))}" target="_blank" rel="noopener">${t('Abrir diagrama · llamada','Open diagram · callout')} ${esc(o.callout)}</a><p>${esc(o.pn)}</p></li>`).join('')}</ul>`:`<p>${t('Esta pieza se muestra como detalle del conjunto. No se ha confirmado una referencia OEM independiente.','This part is shown as a detail of the assembly. An independent OEM reference has not been confirmed.')}</p>`,'book-open')+
       disclosure(key('applicability'),t('Aplicación y precisión','Applicability and accuracy'),`<p>${esc(t(`Motor ${ENGINE.code} confirmado. Las listas KA/KL documentan variantes; no confirman el mercado de este vehículo. Un número de conjunto no identifica por separado cada detalle.`,`${ENGINE.code} engine confirmed. KA/KL catalogues document variants; they do not confirm this vehicle’s market. An assembly number does not identify each detail separately.`))}</p>`,'crosshair');
   }
   function draw(){

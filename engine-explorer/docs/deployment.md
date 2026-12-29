@@ -4,7 +4,7 @@
 - Vercel project: `honda-accord-1993`
 - Intended domain: `proyectohonda.jniconieves.me`
 - Vercel root directory: `engine-explorer`
-- Include source files outside the root directory: enabled, for the sibling OEM reference library.
+- Include source files outside the root directory: enabled, for the landing page in the repository root.
 - Install: `npm ci`
 - Build: `npm run build`
 - Output: `dist`
@@ -17,7 +17,6 @@ Public layout:
 /                                      bilingual landing / portada bilingüe
 /engine-explorer/index.html             simple engine page / motor
 /engine-explorer/completo.html          full explorer / explorador completo
-/Honda Reference Library/F22A6_1993_5MT/01_OEM_Diagrams/   OEM diagrams
 ```
 
 `anatomy.html` and `anatomy-media/` are internal source material for the page and its animations. They stay in the repository and are not published.

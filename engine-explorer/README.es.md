@@ -66,7 +66,7 @@ Los MP4 **no incluyen audio grabado**. El botón Escuchar usa la síntesis de vo
 
 ## Referencias y límites
 
-El paquete activo contiene **52 diagramas OEM**: 26 conjuntos para cada catálogo KA y KL del EX sedán 1993 5MT, páginas guardadas y datos estructurados, **60 fotografías de repuestos**, una fotografía exterior de alcance limitado, el manual del propietario y folleto Honda de 1993, un extracto de servicio, fuentes y sus huellas, comparación KA/KL y auditoría de reutilización o reconstrucción.
+El paquete activo contiene los datos de **52 diagramas OEM** (las imágenes se guardan en privado y los enlaces abren las páginas públicas del catálogo): 26 conjuntos para cada catálogo KA y KL del EX sedán 1993 5MT, páginas guardadas y datos estructurados, el índice de **60 fotografías de repuestos** y de una fotografía exterior de alcance limitado (las imágenes se guardan en privado), el manual del propietario y folleto Honda de 1993, un extracto de servicio, fuentes y sus huellas, comparación KA/KL y auditoría de reutilización o reconstrucción.
 
 El punto de entrada es `../Honda Reference Library/F22A6_1993_5MT/04_Reports/reference_report.html`. Cada dato distingue documentación, reconstrucción visual y aproximación. Un despiece establece relaciones de montaje; no es un plano de fabricación a escala. Las referencias KA/KL no identifican por sí solas el mercado del automóvil del propietario.
 

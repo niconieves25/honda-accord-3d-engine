@@ -10,7 +10,8 @@ import EN from './i18n/en.js';
 import ES from './i18n/es.js';
 import {getLanguage, setLanguage} from './i18n/locale.js';
 import {firingNow, phase, SPEC, strokeOf, mod} from './kin.js';
-import {PART, PARTS, SYSTEMS, REFERENCE_ROOT, REMOVED_ENGINE_PARTS} from './parts.js';
+import {PART, PARTS, SYSTEMS, REMOVED_ENGINE_PARTS} from './parts.js';
+import {oemSourceUrl} from './oem-source.js';
 import {createStage} from './stage.js';
 import {FLOW_STYLE} from './flows.js';
 import {VIEW_ORDER, VIEWS, DIRECTIONS} from './views.js';
@@ -21,7 +22,6 @@ import {createEngineAnnotations} from './ui/engine-annotations.js';
 let STR = getLanguage() === 'es' ? ES : EN;
 let T = STR.ui;
 const D2R = Math.PI / 180;
-const DIAGRAMS = REFERENCE_ROOT + 'KA/';
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'})[c]);
 const store = {
   get(k, d) {
@@ -490,7 +490,7 @@ export function runApp() {
         ${disclosure(id+':connects',T.connects,`<p>${esc(t.connects)}</p>`,'link')}
         ${disclosure(id+':moves',T.moves,`<p>${esc(t.moves)}</p>`,'gauge')}
       </div>
-      ${p.oem.length ? `<details class="reference-details"><summary>${esc(T.referenceDetails)}</summary><p class="oem"><b>${esc(T.oem)}:</b> ${p.oem.map((o) => `<a href="${esc(DIAGRAMS + o.diagram + '.png')}" target="_blank" rel="noopener">${esc(STR.diagrams[o.diagram] || o.diagram.replace(/_/g, ' '))}, ${esc(T.callout)} ${esc(o.callout)}</a> <span class="pn">${esc(o.pn)}</span>`).join('<br>')}</p></details>` : ''}
+      ${p.oem.length ? `<details class="reference-details"><summary>${esc(T.referenceDetails)}</summary><p class="oem"><b>${esc(T.oem)}:</b> ${p.oem.map((o) => `<a href="${esc(oemSourceUrl(o.diagram))}" target="_blank" rel="noopener">${esc(STR.diagrams[o.diagram] || o.diagram.replace(/_/g, ' '))}, ${esc(T.callout)} ${esc(o.callout)}</a> <span class="pn">${esc(o.pn)}</span>`).join('<br>')}</p></details>` : ''}
       <div class="detbtns">
         <button type="button" id="btn-speak">${icon('speaker-high')}<span>${esc(T.speak)}</span></button>
         <button type="button" id="btn-clear">${esc(T.clear)} <kbd>Esc</kbd></button>
