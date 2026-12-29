@@ -32,6 +32,8 @@ a{color:inherit}
 .pin::before{content:'';position:absolute;left:-5px;top:-5px;width:10px;height:10px;border-radius:50%;background:var(--amber);box-shadow:0 0 0 3px var(--oil)}
 .pin.left b{left:auto;right:12px}
 
+@media(max-width:1360px){.pin[data-part=heatShield]{display:none}}
+
 /* header and layer list */
 .bar{position:fixed;z-index:5;top:0;left:0;right:0;display:flex;align-items:center;gap:clamp(12px,2.4vw,32px);padding:18px var(--edge);transition:color .35s}
 .mark{margin-right:auto;font:600 1.25rem/1.2 var(--condensed);text-decoration:none;letter-spacing:-.01em}
