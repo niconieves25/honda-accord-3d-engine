@@ -7,7 +7,7 @@
 // All dimensional values, events and evidence classifications have one source.
 // IAB is a manifold input and is deliberately absent from these valve/piston functions.
 import {ASSUMED, SPEC, RATIO, PULLEY, VALVE_EVENTS} from './engine-spec.js';
-export {ENGINE, SPEC, ASSUMED, SPEC_EVIDENCE, ASSUMED_EVIDENCE, RATIO, PULLEY, VALVE_EVENTS, VALVETRAIN, CAM_LAYOUT, IAB} from './engine-spec.js';
+export {ENGINE, SPEC, ASSUMED, SPEC_EVIDENCE, ASSUMED_EVIDENCE, RATIO, PULLEY, BELTS, VALVE_EVENTS, VALVETRAIN, CAM_LAYOUT, IAB} from './engine-spec.js';
 
 export const R = SPEC.stroke / 2; // 47.5 mm crank radius
 export const DECK = R + ASSUMED.rod + ASSUMED.pistonCompressionHeight + 0.5; // crown 0.5 mm below the deck at TDC
