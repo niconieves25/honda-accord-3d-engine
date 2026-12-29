@@ -1,8 +1,8 @@
 // A 1993 Accord sedan drawn as ink lines around the reconstructed engine.
-// Overall length, width, height and wheelbase follow the published CB7 sedan envelope
-// (4704 x 1704 x 1389 mm, 2720 mm wheelbase). Every contour between those figures is an
-// illustration, drawn by eye. It is a silhouette for orientation, not a body reconstruction.
+// The contours come from body-shape.js, which follows Honda's dimensioned four-view drawing.
 import * as THREE from 'three';
+import {bonnetFront, bonnetRear, crease, edgeH, flank, lid, noseAt, roof, screen, sideZ, skin, tailAt, top} from './body-shape.js';
+export {skin};
 import {LineSegments2} from 'three/addons/lines/LineSegments2.js';
 import {LineSegmentsGeometry} from 'three/addons/lines/LineSegmentsGeometry.js';
 import {LineMaterial} from 'three/addons/lines/LineMaterial.js';
@@ -20,41 +20,9 @@ export function fade(m, k, night) { const ink = m.userData.ink ??= new THREE.Col
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const mix = (a, b, k) => a + (b - a) * k;
 
-/** monotone cubic through [x, y] points: no overshoot between the drawn stations */
-function curve(points) {
-  const n = points.length, d = [], m = [];
-  for (let i = 0; i < n - 1; i++) d.push((points[i + 1][1] - points[i][1]) / (points[i + 1][0] - points[i][0]));
-  for (let i = 0; i < n; i++) m.push(i === 0 ? d[0] : i === n - 1 ? d[n - 2] : d[i - 1] * d[i] <= 0 ? 0 : 2 * d[i - 1] * d[i] / (d[i - 1] + d[i]));
-  return x => {
-    if (x <= points[0][0]) return points[0][1];
-    if (x >= points[n - 1][0]) return points[n - 1][1];
-    let i = 0;
-    while (x > points[i + 1][0]) i++;
-    const w = points[i + 1][0] - points[i][0], t = (x - points[i][0]) / w, t2 = t * t, t3 = t2 * t;
-    return points[i][1] * (2 * t3 - 3 * t2 + 1) + m[i] * w * (t3 - 2 * t2 + t) + points[i + 1][1] * (3 * t2 - 2 * t3) + m[i + 1] * w * (t3 - t2);
-  };
-}
-const top = curve([[70, 690], [240, 762], [650, 868], [1240, 958], [1330, 992], [1700, 1215], [2020, 1348], [2480, 1389], [2960, 1362], [3260, 1285], [3700, 1078], [3830, 1046], [4300, 1030], [4600, 1008], [4660, 975]]);
-const shoulder = curve([[70, 660], [240, 722], [650, 800], [1250, 872], [2400, 912], [3600, 948], [4300, 946], [4660, 925]]);
-const width = curve([[0, 560], [70, 640], [200, 755], [450, 822], [1000, 846], [2400, 852], [3700, 846], [4300, 812], [4600, 735], [4704, 610]]);
-
-/** the body skin: k = 0 centreline, .42 roof rail, .66 shoulder, 1 sill */
-export function skin(s, k) {
-  const ht = top(s), hs = shoulder(s), w = width(s), cabin = clamp((ht - hs - 90) / 330);
-  const rail = mix(w * .84, 585, cabin), drop = mix(16, 42, cabin);
-  const P = [[0, ht], [rail * .62, ht - drop * .22], [rail, ht - drop], [w * .985, hs], [w, hs - 175], [w * .985, 430], [w * .93, 225]];
-  const K = [0, .24, .42, .66, .78, .9, 1];
-  let i = 0;
-  while (i < K.length - 2 && k > K[i + 1]) i++;
-  const t = (k - K[i]) / (K[i + 1] - K[i]);
-  return [mix(P[i][0], P[i + 1][0], t), mix(P[i][1], P[i + 1][1], t)];
-}
-const planFront = z => 235 * Math.pow(Math.abs(z) / 800, 3);
-const noseAt = curve([[215, 70], [300, 28], [430, 4], [545, 0], [575, 34], [640, 46], [700, 74]]);
-const tailAt = curve([[230, 90], [330, 30], [450, 4], [590, 0], [625, 40], [900, 62], [980, 88]]);
-
 /** points on the nose and the tail, at height h and z from the centre */
-export const nose = (z, h) => new THREE.Vector3(noseAt(h) + planFront(z) - CRANK_S, h - CRANK_H, z), tail = (z, h) => new THREE.Vector3(4704 - tailAt(h) - planFront(z) * .62 - CRANK_S, h - CRANK_H, z);
+const place = ([s, h, z]) => new THREE.Vector3(s - CRANK_S, h - CRANK_H, z);
+export const nose = (z, h) => place(noseAt(z, h)), tail = (z, h) => place(tailAt(z, h));
 /** height of the bodywork seen from above at station s, z from the centre */
 export function over(s, z) { let a = 0, b = .66;for (let i = 0; i < 24; i++) { const m = (a + b) / 2;if (skin(s, m)[0] < Math.abs(z)) a = m;else b = m; } return skin(s, a)[1]; }
 
@@ -63,50 +31,39 @@ export function buildCar() {
   const V = (s, h, z) => new THREE.Vector3(s - CRANK_S, h - CRANK_H, z);
   const stroke = (into, points) => { for (let i = 0; i < points.length - 1; i++) into.push(...points[i].toArray(), ...points[i + 1].toArray()); };
   const run = (f, a, b, n = 60) => Array.from({length: n + 1}, (_, i) => f(mix(a, b, i / n)));
-  /** smooth line through [s, k] stations on the skin, mirrored to both sides */
-  const onSkin = (into, stations, closed = false, n = 90) => {
-    const c = new THREE.CatmullRomCurve3(stations.map(([s, k]) => new THREE.Vector3(s / 1000, k, 0)), closed, 'catmullrom', .35);
-    const pts = c.getPoints(n);
-    for (const side of [1, -1]) stroke(into, pts.map(p => { const [z, h] = skin(p.x * 1000, p.y); return V(p.x * 1000, h, z * side); }));
-  };
-  const both = (into, f, a, b, n) => { for (const side of [1, -1]) stroke(into, run(u => f(u, side), a, b, n)); };
+  const both = (into, f, a, b, n) => { for (const side of [1, -1]) stroke(into, run(x => f(x, side), a, b, n)); };
+  const sides = (into, points) => { for (const side of [1, -1]) stroke(into, points.map(([s, h, z]) => V(s, h, z * side))); };
+  /** smooth line through [s, h] stations on the flank, mirrored to both sides */
+  const onSide = (into, stations, closed = false, n = 90) => { const c = new THREE.CatmullRomCurve3(stations.map(([s, h]) => new THREE.Vector3(s, h, 0)), closed, 'catmullrom', .35);sides(into, c.getPoints(n).map(p => [p.x, p.y, flank(p.x, p.y)])); };
+  const along = (into, h, a, b, n = 90) => sides(into, run(s => [s, h(s), flank(s, h(s))], a, b, n));
 
-  // silhouette and long lines
-  stroke(heavy, run(s => V(s, top(s), 0), 74, 4650, 160));
-  onSkin(heavy, [[1255, .43], [1500, .42], [2000, .42], [2600, .42], [3150, .42], [3500, .42], [3790, .43]]);
-  onSkin(heavy, [[250, .66], [900, .66], [2000, .66], [3200, .66], [4560, .66]]);
-  onSkin(fine, [[300, .8], [560, .8]]);onSkin(fine, [[1330, .8], [2300, .8], [3270, .8]]);onSkin(fine, [[4040, .8], [4520, .8]]);
-  onSkin(heavy, [[1330, 1], [2300, 1], [3270, 1]]);
-  // hood shut line, cowl, screens, deck lid
-  onSkin(fine, [[210, .4], [600, .4], [1235, .42]]);
-  for (const [s, into] of [[1250, heavy], [2015, heavy], [3235, fine], [3790, heavy], [2090, fine]]) {
-    stroke(into, run(u => { const [z, h] = skin(s, Math.abs(u)); return V(s + (s < 2000 ? 1 : s > 3000 ? -1 : 0) * 40 * (u / .42) ** 2, h, Math.sign(u) * z); }, -.42, .42, 40));
-  }
-  stroke(fine, run(u => { const [z, h] = skin(4570, Math.abs(u)); return V(4570 - 30 * (u / .5) ** 2, h, Math.sign(u) * z); }, -.5, .5, 40));
-  // side glass, pillars and doors
-  onSkin(heavy, [[1500, .645], [1560, .6], [2075, .455], [2500, .45], [3010, .455], [3390, .56], [3480, .645], [3000, .645], [2300, .645], [1700, .645]], true, 200);
-  onSkin(heavy, [[2405, .455], [2425, .645]], false, 10);onSkin(fine, [[2465, .455], [2485, .645]], false, 10);
-  onSkin(fine, [[3150, .5], [3160, .645]], false, 10);
-  onSkin(fine, [[1395, .66], [1370, .78], [1385, .97]], false, 24);
-  onSkin(fine, [[2445, .66], [2450, .78], [2440, .97]], false, 24);
-  onSkin(fine, [[3420, .66], [3370, .76], [3250, .86], [3190, .97]], false, 24);
-  for (const s of [2300, 3260]) onSkin(fine, [[s, .69], [s + 120, .69], [s + 120, .712], [s, .712]], true, 30);
+  // silhouette, belt, pressed line and sill
+  stroke(heavy, run(s => V(s, top(s), 0), 108, 4612, 170));
+  along(heavy, s => edgeH(s) - .1, 262, 4540, 140);along(fine, crease, 400, 4440, 120);along(heavy, () => 277, 1303, 3267, 40);along(fine, () => 196, 1310, 3262, 40);
+  for (const h of [500, 578]) along(fine, () => h, 1300, 3300, 50);
+  // bonnet, screens, roof, boot lid
+  stroke(fine, run(z => V(bonnetFront(z), lid(bonnetFront(z), z), z), -712, 712, 50));stroke(fine, run(z => V(bonnetRear(z), lid(bonnetRear(z), z), z), -722, 722, 50));
+  sides(fine, run(s => { const z = mix(390, 596, (s - 178) / 1062);return [s, lid(s, z), z]; }, 200, 1180, 40));
+  for (const w of ['front', 'rear']) { for (const v of [0, 1]) stroke(heavy, run(u => V(...screen(w, u, v)), -1, 1, 50));sides(heavy, run(v => screen(w, 1, v), 0, 1, 30)); }
+  sides(heavy, run(v => roof(1, v), 0, 1, 40));
+  stroke(fine, run(z => V(tailAt(z, 940)[0], 940, z * .86), -760, 760, 50));
+  // side windows, pillars and doors
+  onSide(heavy, [[1548, 868], [1800, 1038], [2195, 1296], [2671, 1328], [3244, 1322], [3530, 1066], [3556, 990], [3516, 920], [2550, 892]], true, 220);
+  for (const [a, b] of [[[2502, 888], [2606, 1326]], [[2631, 890], [2696, 1328]], [[3192, 906], [3192, 1322]]]) onSide(fine, [a, b], false, 16);
+  onSide(fine, [[1470, 856], [1440, 757], [1432, 590], [1458, 277]], false, 40);onSide(fine, [[2568, 882], [2556, 820], [2534, 600], [2530, 277]], false, 40);onSide(fine, [[3497, 910], [3497, 700], [3400, 620], [3300, 508], [3249, 350], [3246, 277]], false, 40);
+  for (const s of [2282, 3236]) onSide(fine, [[s, 726], [s + 165, 726], [s + 165, 790], [s, 790]], true, 40);
   // wheel arches
-  for (const axle of AXLES) {
-    both(heavy, (a, side) => V(axle + 356 * Math.cos(a), 300 + 356 * Math.sin(a), side * width(axle) * .992), -.16, Math.PI + .16, 60);
-  }
+  for (const axle of AXLES) both(heavy, (a, side) => { const s = axle + 378 * Math.cos(a), h = 304 + 378 * Math.sin(a);return V(s, h, side * sideZ(s, h)); }, -.08, Math.PI + .08, 60);
   // nose: bumper, grille, lamps
-  for (const [h, z, into] of [[560, 800, heavy], [700, 742, heavy], [470, 800, fine], [225, 740, heavy]]) stroke(into, run(u => nose(u, h), -z, z, 70));
+  for (const [h, z, into] of [[571, 835, heavy], [520, 832, fine], [283, 829, heavy]]) stroke(into, run(u => nose(u, h), -z, z, 90));
   const plate = (into, f, z0, z1, h0, h1) => { stroke(into, run(z => f(z, h0), z0, z1, 20));stroke(into, run(z => f(z, h1), z0, z1, 20));for (const z of [z0, z1]) stroke(into, run(h => f(z, h), h0, h1, 6)); };
-  plate(heavy, nose, -345, 345, 588, 676);for (const h of [617, 647]) stroke(fine, run(z => nose(z, h), -345, 345, 20));
-  for (const s of [1, -1]) { plate(heavy, nose, s * 385, s * 735, 584, 684);plate(fine, nose, s * 520, s * 520, 584, 684);plate(fine, nose, s * 470, s * 700, 325, 400); }
-  plate(fine, nose, -390, 390, 300, 400);
-  both(heavy, (h, side) => nose(side * 800, h), 225, 560, 16);
+  plate(heavy, nose, -322, 322, 580, 644);for (const h of [602, 622]) stroke(fine, run(z => nose(z, h), -300, 300, 20));
+  for (const s of [1, -1]) { plate(heavy, nose, s * 334, s * 790, 578, 662);plate(fine, nose, s * 690, s * 690, 578, 662);plate(fine, nose, s * 490, s * 700, 322, 432); }
+  plate(fine, nose, -480, 480, 322, 432);
   // tail
-  for (const [h, z, into] of [[610, 790, heavy], [975, 640, heavy], [500, 790, fine], [235, 740, heavy]]) stroke(into, run(u => tail(u, h), -z, z, 70));
-  for (const s of [1, -1]) { plate(heavy, tail, s * 370, s * 770, 745, 905);plate(fine, tail, s * 560, s * 560, 745, 905); }
-  plate(fine, tail, -260, 260, 700, 860);
-  both(heavy, (h, side) => tail(side * 790, h), 235, 610, 16);
+  for (const [h, z, into] of [[614, 843, heavy], [520, 841, fine], [283, 838, heavy], [940, 790, heavy]]) stroke(into, run(u => tail(u, h), -z, z, 90));
+  for (const s of [1, -1]) { plate(heavy, tail, s * 306, s * 786, 684, 846);plate(fine, tail, s * 560, s * 560, 684, 846); }
+  plate(fine, tail, -260, 260, 700, 840);
 
   const root = new THREE.Group(), materials = [];
   const ink = (list, into) => {

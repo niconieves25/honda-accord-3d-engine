@@ -75,20 +75,27 @@ export function buildElectric(Q) {
   // Two horns behind the bumper.
   for (const s of [1, -1]) { const h = V(196, 430, s * 250);k.add('black', spun(h, FRONT, [[0, 0], [0, 26], [8, 40], [20, 46], [26, 46], [30, 40], [34, 24], [36, 0]], 48, 4)).add('steel', turned(h.clone().add(P(-20, 0, 0)), FRONT, [[0, 46], [0, 50], [5, 50], [5, 46]], 48)).add('zinc', nut(h.clone().add(P(-35, 0, 0)), FRONT, 7), plate([[-14, -8], [14, -8], [14, 74], [-14, 74]], [[0, 60, 5]], 3, {at: h.clone().add(P(4, 0, 0)), u: Z, v: Y}));plug(k, h.clone().add(P(14, -20, 0)), X, 16); }
 
+  // Washer bottle ahead of the left wheel, with its pump and filler neck.
+  k.add('plastic', cast(fuse(20, bar(V(480, 300, 690), V(480, 420, 690), 120, 100, 24, Z), bar(V(500, 420, 680), V(520, 480, 672), 70, 64, 20, Z)), V(400, 280, 630), V(600, 516, 760), step)).add('resin', turned(V(520, 470, 672), P(.12, 1, -.06), [[0, 22], [150, 22], [152, 26], [170, 26], [170, 22]], 32), turned(V(538, 640, 662), P(.12, 1, -.06), [[0, 28], [8, 28], [10, 24], [10, 0]], 32)).add('black', turned(V(452, 330, 632), Y, [[0, 0], [0, 15], [50, 15], [54, 10], [54, 0]], 28));
+  k.into(root, O);return root;
+}
+
+/** what sits on the outside of the body: lamps and wipers. Named halves, so they can leave with the bumpers. */
+export function buildLamps(Q) {
+  const root = new THREE.Group(), front = new THREE.Group(), rear = new THREE.Group(), blades = new THREE.Group();front.name = 'lampsF';rear.name = 'lampsR';blades.name = 'wipers';root.add(front, rear, blades);
+  let k = new Kit();const back = new Kit(), step = Math.min(Q, 3.4);
   // Wipers: frame, motor, links, arms and blades resting on the glass.
-  const w = z => V(1262, 884, z), piv = [430, -190];
-  k.add('alloy', cast(fuse(9, limb([[w(470), 9], [w(300), 11], [w(100), 11], [w(-230), 9]]), ...piv.map(z => boss(w(z), Y, 17, 46, 3)), bar(w(400), w(230), 74, 8, 3)), V(1210, 850, -260), V(1310, 916, 500), step));
+  const w = z => V(1262, 846, z), piv = [430, -190];
+  k.add('alloy', cast(fuse(9, limb([[w(470), 9], [w(300), 11], [w(100), 11], [w(-230), 9]]), ...piv.map(z => boss(w(z), Y, 17, 46, 3)), bar(w(400), w(230), 74, 8, 3)), V(1210, 812, -260), V(1310, 878, 500), step));
   k.add('steel', turned(w(320).add(P(12, -14, 0)), P(.5, 0, -.86), [[0, 0], [0, 30], [96, 30], [100, 26], [100, 0]], 40)).add('alloy', turned(w(330).add(P(0, -6, 0)), DOWN, [[0, 0], [0, 42], [28, 42], [32, 36], [32, 0]], 44)).add('zinc', bent([w(330).add(P(0, -44, 0)), w(420).add(P(30, -46, 0))], 5), bent([w(330).add(P(-24, -44, 0)), w(-180).add(P(30, -46, 0))], 5));
   const glass = (s, z) => V(s, over(s, z), z), pane = (s, z) => { const a = glass(s - 8, z), b = glass(s + 8, z);return P(-(b.y - a.y), b.x - a.x, 0).normalize(); };
   for (const [z0, len] of [[430, 540], [-190, 480]]) {
-    const stem = w(z0), base = glass(1300, z0).addScaledVector(pane(1300, z0), 20);k.add('enamel', turned(stem.clone().add(P(0, 16, 0)), Y, [[0, 0], [0, 7], [44, 7], [44, 0]], 20)).add('zinc', nut(stem.clone().add(P(0, 56, 0)), Y, 8));
+    const stem = w(z0), base = glass(1300, z0).addScaledVector(pane(1300, z0), 20);k.add('enamel', turned(stem.clone().add(P(0, 16, 0)), Y, [[0, 0], [0, 7], [80, 7], [80, 0]], 20)).add('zinc', nut(stem.clone().add(P(0, 92, 0)), Y, 8));
     const line = u => { const z = z0 - len * u * .96, s = 1306 + 26 * u + 16 * Math.sin(u * Math.PI);return glass(s, z).addScaledVector(pane(s, z), 1); }, lift = (u, h) => { const z = z0 - len * u, p = line(u);return p.addScaledVector(pane(1330, z), h); };
-    k.add('enamel', cast(limb([[stem.clone().add(P(0, 52, 0)), 12], [lift(.12, 24), 9], [lift(.35, 24), 7], [lift(.52, 22), 5]]), P(440, 520, z0 - len * .6), P(620, 690, z0 + 30), 2.6));
+    k.add('enamel', cast(limb([[stem.clone().add(P(0, 88, 0)), 12], [lift(.12, 24), 9], [lift(.35, 24), 7], [lift(.52, 22), 5]]), P(440, 520, z0 - len * .6), P(620, 690, z0 + 30), 2.6));
     const blade = [0, .2, .4, .6, .8, 1].map(u => lift(u * .98 + .02, 5));k.add('rubber', bent(blade, 4, {seg: 8, n: 40}));k.add('enamel', bent([.08, .28, .52, .76, .97].map((u, i) => lift(u, [10, 15, 19, 15, 10][i])), 3.6, {seg: 8, n: 40}));for (const u of [.1, .3, .72, .94]) k.add('enamel', bent([lift(u, 4), lift(u, 16)], 3, {seg: 6, n: 2}));
   }
-  // Washer bottle ahead of the left wheel, with its pump and filler neck.
-  k.add('plastic', cast(fuse(20, bar(V(480, 300, 690), V(480, 420, 690), 120, 100, 24, Z), bar(V(500, 420, 680), V(520, 480, 672), 70, 64, 20, Z)), V(400, 280, 630), V(600, 516, 760), step)).add('resin', turned(V(520, 470, 672), P(.12, 1, -.06), [[0, 22], [150, 22], [152, 26], [170, 26], [170, 22]], 32), turned(V(538, 640, 662), P(.12, 1, -.06), [[0, 28], [8, 28], [10, 24], [10, 0]], 32)).add('black', turned(V(452, 330, 632), Y, [[0, 0], [0, 15], [50, 15], [54, 10], [54, 0]], 28));
-  k.into(root, O);
+  k.into(blades, O);
 
   // Lamps. Each lens is a piece of the bodywork; behind it sit the reflector, the bulb and the housing.
   const face = (on, z0, z1, h0, h1, s, deep = 0) => (u, v) => { const z = z0 + (z1 - z0) * u, p = on(s * z, h0 + (h1 - h0) * v);p.x += deep;return p; };
@@ -99,22 +106,25 @@ export function buildElectric(Q) {
     const edge = u => { const q = (u % 1) * 4, i = Math.floor(q) % 4, f = (q - Math.floor(q)) * 2 - 1;return [[f, -1], [1, f], [-f, 1], [-1, -f]][i]; }, turn = s > 0 === (on === nose);
     k.add(finish, sheet((u, v) => at(...edge(turn ? 1 - u : u), v), 64, 4, thick), sheet((u, v) => at((turn ? -1 : 1) * (u * 2 - 1), v * 2 - 1, 1), 14, 4, thick));
   };
+  const ahead = k;
   for (const s of [1, -1]) {
+    k = ahead;
     // Headlamp: two bowls in one housing under a fluted lens; the corner lamp wraps round the wing.
-    pane3('lens', nose, s, 376, 640, 588, 682, -1);tub('resin', nose, s, 372, 645, 584, 686, 116);
-    for (const [z, rad] of [[446, 52], [566, 50]]) { const b = nose(s * z, 635);b.x += 96;k.add('chrome', spun(b, FRONT, [[0, 9], [3, 20], [16, 37], [42, rad - 2], [66, rad + 1]], 48, 4)).add('bulb', turned(b.clone().add(P(-2, 0, 0)), FRONT, [[0, 5], [30, 5], [33, 3], [33, 0]], 16)).add('black', turned(b.clone().add(P(28, 0, 0)), FRONT, [[0, 0], [0, 17], [10, 17], [12, 26], [22, 26], [24, 12]], 32));plug(k, b.clone().add(P(44, 0, 0)), X, 24); }
-    k.add('black', sheet(face(nose, s > 0 ? 382 : 636, s > 0 ? 636 : 382, 676, 594, s, 74), 20, 4, 2));
-    for (let i = 0; i <= 14; i++) { const z = 384 + i * 17.8, a = nose(s * z, 592), b = nose(s * z, 678);a.x += 3;b.x += 3;k.add('lens', bent([a, b], 1.6, {seg: 5, n: 2})); }
-    pane3('amber', nose, s, 650, 772, 590, 680, 0);tub('resin', nose, s, 648, 776, 586, 684, 48);
+    pane3('lens', nose, s, 342, 690, 582, 660, -1);tub('chrome', nose, s, 338, 694, 579, 663, 116);
+    for (const [z, rad] of [[428, 41], [590, 41]]) { const b = nose(s * z, 621);b.x += 96;k.add('chrome', spun(b, FRONT, [[0, 9], [3, 18], [16, 31], [42, rad - 4], [66, rad - 2]], 48, 4)).add('bulb', turned(b.clone().add(P(-2, 0, 0)), FRONT, [[0, 5], [30, 5], [33, 3], [33, 0]], 16)).add('black', turned(b.clone().add(P(28, 0, 0)), FRONT, [[0, 0], [0, 17], [10, 17], [12, 26], [22, 26], [24, 12]], 32));plug(k, b.clone().add(P(44, 0, 0)), X, 24); }
+    k.add('black', sheet(face(nose, s > 0 ? 348 : 684, s > 0 ? 684 : 348, 656, 586, s, 74), 20, 4, 2));
+    for (let i = 0; i <= 18; i++) { const z = 352 + i * 18.2, a = nose(s * z, 586), b = nose(s * z, 656);a.x += 3;b.x += 3;k.add('lens', bent([a, b], 1.6, {seg: 5, n: 2})); }
+    pane3('amber', nose, s, 696, 804, 582, 660, 0);tub('resin', nose, s, 694, 800, 579, 663, 40);
     // Turn signal in the bumper.
-    pane3('amber', nose, s, 470, 700, 330, 396, -3);tub('resin', nose, s, 466, 704, 326, 400, 46);k.add('black', turned(nose(s * 590, 363).add(P(44, 0, 0)), X, [[0, 0], [0, 17], [16, 17], [20, 12], [20, 0]], 28));plug(k, nose(s * 590, 363).add(P(72, 0, 0)), X, 20);
+    pane3('amber', nose, s, 496, 688, 344, 424, -1);tub('resin', nose, s, 492, 692, 340, 428, 46);k.add('black', turned(nose(s * 590, 384).add(P(44, 0, 0)), X, [[0, 0], [0, 17], [16, 17], [20, 12], [20, 0]], 28));plug(k, nose(s * 590, 384).add(P(72, 0, 0)), X, 20);
+    k = back;
     // Tail lamps: one on the wing, one on the lid, ribbed red lenses with a clear strip for reverse.
-    pane3('redLens', tail, s, 562, 776, 748, 902, 1, 4);pane3('redLens', tail, s, 372, 548, 798, 902, 1, 4);pane3('lens', tail, s, 372, 548, 748, 794, 1, 4);
-    tub('resin', tail, s, 560, 780, 744, 906, 58);tub('resin', tail, s, 368, 552, 744, 906, 50);
-    for (const [z0, z1, n] of [[568, 770, 12], [378, 542, 10]]) for (let i = 0; i <= n; i++) { const z = z0 + (z1 - z0) * i / n;k.add('redLens', bent([z0 < 500 ? 800 : 750, 850, 900].map(h => tail(s * z, h).add(P(2, 0, 0))), 1.7, {seg: 5, n: 6})); }
-    for (const [z, h] of [[640, 860], [640, 790], [460, 850], [460, 772]]) { const b = tail(s * z, h).add(P(-24, 0, 0));k.add('bulb', new THREE.SphereGeometry(9, 16, 12).translate(b.x, b.y, b.z)).add('black', turned(b.clone().add(P(-34, 0, 0)), FRONT, [[-26, 8], [0, 18], [14, 18], [16, 12], [16, 0]], 24)); }
+    pane3('redLens', tail, s, 566, 794, 686, 844, 1, 4);pane3('redLens', tail, s, 310, 554, 760, 844, 1, 4);pane3('lens', tail, s, 310, 554, 686, 756, 1, 4);
+    tub('resin', tail, s, 563, 797, 683, 847, 58);tub('resin', tail, s, 306, 557, 683, 847, 50);
+    for (const [z0, z1, n] of [[574, 780, 12], [320, 544, 12]]) for (let i = 0; i <= n; i++) { const z = z0 + (z1 - z0) * i / n;k.add('redLens', bent([z0 < 500 ? 763 : 690, 800, 841].map(h => tail(s * z, h).add(P(2, 0, 0))), 1.7, {seg: 5, n: 6})); }
+    for (const [z, h] of [[650, 804], [650, 724], [430, 804], [430, 722]]) { const b = tail(s * z, h).add(P(-24, 0, 0));k.add('bulb', new THREE.SphereGeometry(9, 16, 12).translate(b.x, b.y, b.z)).add('black', turned(b.clone().add(P(-34, 0, 0)), FRONT, [[-26, 8], [0, 18], [14, 18], [16, 12], [16, 0]], 24)); }
   }
   // Third brake lamp on the rear shelf.
-  k.add('black', cast(carve(2, bar(V(3640, 1004, -84), V(3640, 1004, 84), 70, 44, 12), bar(V(3676, 1004, -74), V(3676, 1004, 74), 30, 30, 4)), V(3600, 976, -92), V(3682, 1032, 92), step)).add('redLens', block(V(3668, 1004, 0), 6, 30, 148, 1.5));
-  k.into(root, O);return root;
+  k.add('black', cast(carve(2, bar(V(3930, 1050, -84), V(3930, 1050, 84), 70, 44, 12), bar(V(3966, 1050, -74), V(3966, 1050, 74), 30, 30, 4)), V(3890, 1022, -92), V(3972, 1078, 92), step)).add('redLens', block(V(3958, 1050, 0), 6, 30, 148, 1.5));
+  ahead.into(front, O);back.into(rear, O);return root;
 }

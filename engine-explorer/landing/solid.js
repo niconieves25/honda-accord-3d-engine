@@ -231,6 +231,9 @@ export function finishes(build) {
     fabric: std('#6d665e', .92, 0, {bumpMap: grain, bumpScale: 1.4}), weave: std('#938a7e', .95, 0, {bumpMap: grain, bumpScale: 2}), carpet: std('#45403b', 1, 0, {bumpMap: grain, bumpScale: 2.4}), mat: std('#5a544d', 1, 0, {bumpMap: grain, bumpScale: 2.4}), ceiling: std('#b9b1a5', .95, 0),
     dark: std('#0c0d0e', .5, 0), mirror: std('#dfe6ea', .04, 1), glow: std('#efe6d4', .5, 0, {emissive: '#ffe2b0', emissiveIntensity: 0}), screen: std('#7be0c4', .5, 0, {emissive: '#55e8c0', emissiveIntensity: .4}), needle: std('#ff4b2e', .5, 0, {emissive: '#ff3a1c', emissiveIntensity: .3}),
     wheel: std('#dfe1e2', .3, .45),
+    // Bodywork: metallic base under clear lacquer, and tinted glass dark enough to hide an empty cabin.
+    paint: new THREE.MeshPhysicalMaterial({color: '#7a1020', roughness: .42, metalness: .55, clearcoat: 1, clearcoatRoughness: .04, side: THREE.DoubleSide}),
+    glass: std('#10171a', .04, .1, {transparent: true, opacity: .84}),
   };
   for (const m of Object.values(F)) rising(m, build);
   return F;

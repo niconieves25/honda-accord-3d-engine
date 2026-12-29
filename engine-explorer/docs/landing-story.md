@@ -8,6 +8,8 @@ The eleven parts, in the owner's order: body, engine, clutch and gearbox, front-
 | --- | --- |
 | `landing/story-stage.js` | Camera path (`CAMERA`), crank angle (`CRANK`), lights, what is removed and when. `pose(t)` depends only on scroll position; each whole `t` is the start of a section. |
 | `landing/charge.js` | Particles and flame inside cylinder 1. |
+| `landing/body-shape.js` | The outside shape of the car as functions, read off Honda's dimensioned four-view drawing. The drawing and the solid body share it. |
+| `landing/solid-body.js` | Hood, fenders, body sides, doors, roof, trunk lid, glass, bumpers, grille, mirrors, mouldings and emblems, one group per panel. |
 | `landing/car-lines.js` | The car and its wheels drawn as lines. |
 | `landing/car-systems.js` | Every system outside the engine, drawn as lines, with what flows through it and the places the labels point to. |
 | `landing/solid.js` | Workshop for solid parts: castings and forgings as distance fields meshed in the browser, plus turned parts, springs, bolts and finishes. |
@@ -17,9 +19,9 @@ The eleven parts, in the owner's order: body, engine, clutch and gearbox, front-
 | `landing/solid-drive.js` | Half-shafts, joints and intermediate shaft; steering rack, tie rods, column, wheel, pipes and reservoir. |
 | `landing/solid-fuel.js` | Tank, straps, filler, fuel pipes, filter, canister, air box; exhaust from the manifold flange to the tips. |
 | `landing/solid-cooling.js` | Radiator, fans, hoses, coolant bottle, water valve; condenser, compressor, A/C pipes, heater, evaporator, blower. |
-| `landing/solid-electric.js` | Battery, starter, relay and fuse boxes, looms, lamps, horns, wipers, washer. |
+| `landing/solid-electric.js` | Battery, starter, relay and fuse boxes, looms, horns, washer; lamps and wipers as a separate job, since the body needs them too. |
 | `landing/solid-cabin.js`, `landing/dials.js` | Dashboard, console, seats, belts, carpet, door and roof linings; the printed gauge faces and their needles. |
-| `landing/solid-jobs.js` | Runs in a worker: builds the parts, then removes triangles from flat faces (meshoptimizer). |
+| `landing/solid-jobs.js` | Runs in a worker: builds the parts, then removes triangles from flat faces (meshoptimizer). The body is asked for first, because it is the first section. |
 | `landing/solids.js` | Puts the finished parts on the page, turns the drawing into metal and moves them. |
 | `landing/softboxes.js` | Studio light, shared with `app-simple/`. |
 | `landing/lighten.js` | Joins pieces that never move, to cut draw calls. |
@@ -34,7 +36,7 @@ The eleven parts, in the owner's order: body, engine, clutch and gearbox, front-
 - No Honda drawing, plate or manual page is stored here; only shapes and measurements read from them.
 - To stay smooth, solid parts are drawn only in their own sections, phones get a coarser mesh, and engine parts sealed inside the closed engine are not drawn.
 - Sourced figures: 4704 mm length, 2720 mm wheelbase, 1476/1481 mm track, 4.06 final drive, 16.1:1 steering and 3.13 turns. Sources disagree on gears 3 to 5, so only rounded engine turns per wheel turn are shown.
-- The car follows the overall length, width, height and wheelbase of the 1993 sedan. Every contour in between is drawn by eye.
+- The body follows Honda's four-view drawing of the 1993 sedan, scaled axle to axle; a point can be off by about 10 mm. How full each panel is between the drawn lines, panel gaps, paint colour and lettering are approximate.
 - Particles and flame illustrate the four strokes. They are not a flow simulation.
 
 ## Access

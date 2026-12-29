@@ -1,0 +1,108 @@
+// The outside shape of the car as functions, shared by the drawing and the solid body.
+//
+// Every station below was read off the dimensioned four-view drawing of the 4-door sedan in the 1993
+// workshop supplement (4700 x 1695 x 1390 mm, 2720 mm wheelbase), scaled axle to axle. The drawing is
+// small, so a station can be off by about 10 mm. What it does not show, such as how full the surface is
+// between two of its lines, is drawn by eye.
+// s runs back from the front bumper, h is height above the road, z is distance from the centre line.
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), mix = (a, b, k) => a + (b - a) * k;
+
+/** monotone cubic through [x, y] points: no overshoot between the stations */
+export function curve(points) {
+  const n = points.length, d = [], m = [];
+  for (let i = 0; i < n - 1; i++) d.push((points[i + 1][1] - points[i][1]) / (points[i + 1][0] - points[i][0]));
+  for (let i = 0; i < n; i++) m.push(i === 0 ? d[0] : i === n - 1 ? d[n - 2] : d[i - 1] * d[i] <= 0 ? 0 : 2 * d[i - 1] * d[i] / (d[i - 1] + d[i]));
+  return x => {
+    if (x <= points[0][0]) return points[0][1];
+    if (x >= points[n - 1][0]) return points[n - 1][1];
+    let i = 0;
+    while (x > points[i + 1][0]) i++;
+    const w = points[i + 1][0] - points[i][0], t = (x - points[i][0]) / w, t2 = t * t, t3 = t2 * t;
+    return points[i][1] * (2 * t3 - 3 * t2 + 1) + m[i] * w * (t3 - 2 * t2 + t) + points[i + 1][1] * (3 * t2 - 2 * t3) + m[i + 1] * w * (t3 - t2);
+  };
+}
+
+export const FRONT_AXLE = 925, REAR_AXLE = 3645, AXLE_H = 304, ARCH = 378;
+/** silhouette along the centre line: bonnet, windscreen, roof, rear window, boot */
+export const top = curve([[106, 640], [135, 675], [200, 702], [384, 762], [670, 813], [955, 846], [1173, 877], [1236, 889], [1262, 902], [1985, 1317], [2010, 1329], [2127, 1350], [2318, 1374], [2808, 1391], [3135, 1386], [3462, 1363], [3515, 1342], [3540, 1328], [4105, 1016], [4135, 1002], [4580, 968], [4606, 950], [4615, 915]]);
+/** upper edge of the lower body: bonnet shut line, belt line, boot shut line, with its distance from the centre */
+export const edgeH = curve([[150, 640], [255, 667], [384, 722], [700, 790], [1100, 838], [1500, 858], [2550, 884], [3490, 913], [3800, 940], [4560, 946], [4612, 940]]);
+export const edgeZ = curve([[106, 330], [150, 560], [206, 676], [262, 712], [400, 722], [1300, 722], [1490, 764], [3490, 768], [3800, 706], [4540, 668], [4612, 640]]);
+const creaseAt = curve([[270, 640], [400, 690], [955, 746], [1480, 772], [2550, 813], [3490, 831], [3820, 844], [4610, 849]]);
+/** the pressed line along the flank */
+export const crease = s => Math.min(creaseAt(s), edgeH(s) - 14);
+const width = curve([[0, 330], [33, 420], [75, 560], [134, 690], [206, 783], [300, 808], [430, 824], [870, 850], [1400, 842], [3700, 842], [4030, 826], [4466, 800], [4560, 783], [4631, 745], [4704, 560]]);
+/** how the flank tucks in above and below its widest line */
+export const tuck = curve([[190, .915], [290, .958], [400, .988], [560, 1], [640, 1], [760, .965], [850, .94]]);
+/** half width of the lower body */
+export function sideZ(s, h) {
+  const c = crease(s), e = edgeH(s);if (h <= c) return width(s) * tuck(h);
+  const t = clamp((e - h) / (e - c)), out = width(s) * tuck(c), z = edgeZ(s);return z + (out - z) * (1 - (1 - t) ** 1.8);
+}
+/** where screens and roof meet the side windows, seen from the side */
+export const HOUSE = [1470, 3885];
+export const rail = curve([[1470, 857], [1600, 956], [2080, 1282], [2208, 1324], [2400, 1347], [2680, 1357], [3271, 1347], [3408, 1308], [3500, 1240], [3803, 1000], [3885, 944]]);
+/** half width of the glasshouse */
+export function houseZ(s, h) { const e = edgeH(s), t = clamp((h - e) / (1357 - e));return mix(edgeZ(s), 510, t) + 20 * Math.sin(Math.PI * t); }
+/** top edge of the side windows */
+export const glassTop = curve([[1533, 866], [2195, 1298], [2330, 1318], [2671, 1331], [3244, 1326], [3300, 1300], [3530, 1066], [3560, 1020], [3566, 960]]);
+/** half width of the car at any point of the flank, windows included */
+export const flank = (s, h) => h > edgeH(s) && s > HOUSE[0] && s < HOUSE[1] ? houseZ(s, h) : sideZ(s, h);
+
+// Screens: u = -1..1 across, v = 0 at the base and 1 at the roof. Returned as [s, h, z].
+const SCREENS = {front: {base: [1236, 889], roof: [2006, 1328], edge: [1470, 2080], bow: 2.2}, rear: {base: [4132, 1002], roof: [3512, 1343], edge: [3803, 3408], bow: 2.3}};
+export function screen(which, u, v) {
+  const q = SCREENS[which], a = Math.abs(u), k = a ** q.bow, s1 = mix(q.edge[0], q.edge[1], v), h1 = rail(s1), z1 = houseZ(s1, h1), swell = 9 * Math.sin(Math.PI * v) * (1 - a * a);
+  return [mix(mix(q.base[0], q.roof[0], v), s1, k) - (which === 'front' ? swell * .5 : -swell * .5), mix(mix(q.base[1], q.roof[1], v), h1, k) + swell, u * z1];
+}
+/** roof panel: v = 0 at the windscreen, 1 at the rear window */
+export function roof(u, v) {
+  const a = screen('front', u, 1), b = screen('rear', u, 1), s = mix(a[0], b[0], v), edge = mix(2080, 3408, v), h1 = rail(edge);
+  return [s, h1 + (top(s) - h1) * (1 - Math.abs(u) ** 2.6), u * houseZ(edge, h1)];
+}
+/** height of bonnet or boot lid */
+export function lid(s, z) {
+  const k = Math.min(1, Math.abs(z) / edgeZ(s)), e = edgeH(s), centre = s > 3000 ? mix(1024, 968, clamp((s - 3790) / 790)) - 18 * clamp((s - 4580) / 26) : top(Math.min(s, 1236));
+  const fold = mix(390, 596, (s - 178) / 1062), rise = s < 1500 ? 7 * (1 - clamp((Math.abs(z) - fold + 14) / 28) ** 2 * (3 - 2 * clamp((Math.abs(z) - fold + 14) / 28))) * clamp((s - 150) / 200) : 0;
+  return e + (centre - e) * (1 - k ** 2.4) + rise * (1 - k ** 8);
+}
+export const bonnetFront = z => 118 + 150 * (Math.abs(z) / 712) ** 2.6, bonnetRear = z => 1165 + 180 * (Math.abs(z) / 722) ** 2;
+
+/** the skin by station: k = 0 centreline, .42 roof edge or shut line, .66 belt, 1 sill */
+export function skin(s, k) {
+  const ht = top(s), e = edgeH(s);let rz, rh;
+  if (s > 1470 && s < 3803) { rh = rail(s);rz = houseZ(s, rh); } else {
+    const f = s >= 1236 && s <= 1470 ? ((s - 1236) / 234) ** (1 / 2.2) : s >= 3803 && s <= 4132 ? ((4132 - s) / 329) ** (1 / 2.3) : 0;
+    rz = f ? edgeZ(s) * Math.max(.3, f) * .97 : edgeZ(s) * .97;rh = f ? mix(ht, e, f * f) + 2 : e + 3;
+  }
+  if (k < .42) { const q = k / .42;return [rz * q, rh + (ht - rh) * (1 - q ** 2.4)]; }
+  if (k < .66) { const q = (k - .42) / .24, h = mix(rh, e, q);return [s > 1470 && s < 3803 ? houseZ(s, h) : mix(rz, edgeZ(s), q), h]; }
+  const h = k < .78 ? mix(e, 700, (k - .66) / .12) : k < .9 ? mix(700, 430, (k - .78) / .12) : mix(430, 225, (k - .9) / .1);
+  return [sideZ(s, Math.min(h, e)), Math.min(h, e)];
+}
+
+// Ends of the car, seen from above: half outlines as [s, z], front to back.
+const smooth = pts => { const n = pts.length, d = [0];for (let i = 1; i < n; i++) d.push(d[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));const L = d[n - 1], s = curve(pts.map((p, i) => [d[i] / L, p[0]])), z = curve(pts.map((p, i) => [d[i] / L, p[1]]));return Array.from({length: 161}, (_, i) => [s(i / 160), z(i / 160)]); };
+export const PLAN = {
+  bumperF: smooth([[0, 0], [8, 160], [22, 290], [50, 430], [95, 580], [150, 694], [212, 764], [300, 803], [430, 822], [640, 836]]),
+  lamps: smooth([[106, 0], [112, 180], [124, 334], [156, 520], [202, 650], [262, 738], [330, 784], [417, 808]]),
+  tail: smooth([[4613, 0], [4607, 260], [4592, 460], [4568, 620], [4540, 714], [4498, 772], [4440, 800]]),
+  bumperR: smooth([[4704, 0], [4701, 230], [4690, 420], [4666, 596], [4628, 714], [4566, 786], [4466, 812], [4250, 834], [3870, 844]]),
+};
+/** how far each height sits back from the outline */
+export const FACE = {
+  bumperF: curve([[283, 62], [312, 46], [334, 22], [440, 4], [545, 0], [562, 3], [572, 12]]), lamps: () => 0,
+  tail: curve([[615, 0], [850, 5], [915, 16], [946, 34]]), bumperR: curve([[283, 64], [320, 48], [430, 22], [462, 4], [560, 0], [600, 3], [614, 12]]),
+};
+/** how far each height tucks in towards the centre, so the ends meet the flanks */
+const PINCH = {bumperF: h => .4 + .6 * tuck(h), bumperR: h => .4 + .6 * tuck(h), lamps: h => sideZ(417, h) / 808, tail: h => sideZ(4440, h) / 800};
+/** a point of an end outline: `i` runs along it (0..1), h is the height. Returns [s, h, z] */
+export function wrap(name, i, h) {
+  const p = PLAN[name], x = clamp(Math.abs(i)) * (p.length - 1), n = Math.min(p.length - 2, Math.floor(x)), f = x - n, a = p[n], b = p[n + 1], ds = b[0] - a[0], dz = b[1] - a[1], face = dz / Math.hypot(ds, dz);
+  return [mix(a[0], b[0], f) + (p[0][0] < 2000 ? 1 : -1) * FACE[name](h) * face, h, mix(a[1], b[1], f) * PINCH[name](h) * (i < 0 ? -1 : 1)];
+}
+/** the same, found by distance from the centre as drawn from above */
+const along = (name, z) => { const p = PLAN[name], q = Math.abs(z);let n = 0;while (n < p.length - 2 && p[n + 1][1] < q) n++;return (z < 0 ? -1 : 1) * clamp((n + clamp((q - p[n][1]) / (p[n + 1][1] - p[n][1]))) / (p.length - 1)); };
+export const noseAt = (z, h) => { const n = h > 575 ? 'lamps' : 'bumperF';return wrap(n, along(n, z), h); };
+export const tailAt = (z, h) => { const n = h > 616 ? 'tail' : 'bumperR';return wrap(n, along(n, z), h); };
+export {along};

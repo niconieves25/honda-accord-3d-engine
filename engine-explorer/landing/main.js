@@ -8,7 +8,7 @@ const pinIds = Object.keys(copy.es.pins);
 // Which section each label of the car belongs to; engine labels appear with the exploded view instead.
 const PIN_AT = {wheelbase: 1, length: 1, gears: 11, diff: 11, shiftFork: 11, synchro: 11, flywheelPin: 11, discPin: 11, platePin: 11, release: 11, joint: 12, midshaft: 12, upperArm: 13, lowerArm: 13, spring: 13, knuckle: 13, radiusRod: 13, trailingArm: 13, rearArms: 13, rack: 14, column: 14, tieRod: 14, disc: 15, caliper: 15, hub: 15, booster: 15, master: 15, modulator: 15, tank: 16, catalyst: 16, muffler: 16, radiator: 17, fan: 17, heater: 17, battery: 18, fuses: 18, relays: 18, starter: 18};
 // Labels that only make sense for part of their section.
-const PIN_SPAN = {battery: [.12, .92], fuses: [.12, .5], relays: [.6, .92], starter: [.6, .92], tank: [.76, .97], muffler: [.76, .97], catalyst: [.5, .74], radiator: [.16, .52], heater: [.16, .52], fan: [.6, .9], wheelbase: [.1, .45], length: [.1, .45], rack: [.56, .86], tieRod: [.56, .86], column: [.2, .42], gears: [.5, .86], diff: [.5, .86], shiftFork: [.5, .86], synchro: [.5, .86], flywheelPin: [.16, .35], discPin: [.16, .35], platePin: [.16, .35], release: [.16, .35], upperArm: [.2, .46], lowerArm: [.2, .46], spring: [.2, .46], knuckle: [.2, .46], radiusRod: [.2, .46], trailingArm: [.6, .78], rearArms: [.6, .78], disc: [.32, .46], caliper: [.32, .46], hub: [.32, .46], booster: [.6, .78], master: [.6, .78], modulator: [.6, .78]};
+const PIN_SPAN = {battery: [.12, .92], fuses: [.12, .5], relays: [.6, .92], starter: [.6, .92], tank: [.76, .97], muffler: [.76, .97], catalyst: [.5, .74], radiator: [.16, .52], heater: [.16, .52], fan: [.6, .9], wheelbase: [.06, .28], length: [.06, .28], rack: [.56, .86], tieRod: [.56, .86], column: [.2, .42], gears: [.5, .86], diff: [.5, .86], shiftFork: [.5, .86], synchro: [.5, .86], flywheelPin: [.16, .35], discPin: [.16, .35], platePin: [.16, .35], release: [.16, .35], upperArm: [.2, .46], lowerArm: [.2, .46], spring: [.2, .46], knuckle: [.2, .46], radiusRod: [.2, .46], trailingArm: [.6, .78], rearArms: [.6, .78], disc: [.32, .46], caliper: [.32, .46], hub: [.32, .46], booster: [.6, .78], master: [.6, .78], modulator: [.6, .78]};
 // Labels that hang to the left when there is room, so they do not cover a neighbour.
 const PIN_LEFT = new Set(['tank', 'spring', 'radiusRod', 'trailingArm', 'caliper', 'master', 'flywheelPin', 'platePin', 'gears']);
 const pins = Object.fromEntries(pinIds.map(id => { const p = document.createElement('span');p.className = 'pin';p.dataset.part = id;p.append(document.createElement('b'));$('.pins').append(p);return [id, p]; }));
@@ -27,7 +27,7 @@ for (const e of ['pageshow', 'storage']) addEventListener(e, () => translate(get
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 // With reduced motion each section shows one still picture instead of a moving camera.
-const STILLS = [0, 1.3, 2.3, 3.4, 4.5, 5.55, 6.6, 7.12, 8.5, 9.5, 10.5, 11.7, 12.5, 13.36, 14.36, 15.4, 16.62, 17.36, 18.5, 20];
+const STILLS = [0, 1.44, 2.3, 3.4, 4.5, 5.55, 6.6, 7.12, 8.5, 9.5, 10.5, 11.7, 12.5, 13.36, 14.36, 15.4, 16.62, 17.36, 18.5, 20];
 const layers = $('.layers'), links = $$('.layers a'), linkAt = links.map(a => sections.findIndex(s => '#' + s.id === a.hash));
 const slide = $('.slide-type'), slideText = $('span', slide), plate = $('.nameplate'), depth = $('.depth'), scrim = $('.scrim'), ember = $('.ember'), cycle = $('.cycle'), cycleName = $('span', cycle), degrees = $('b', cycle), fill = $('i', cycle), firing = $$('.firing li'), gears = $$('.gears li'), ratio = $('.ratio'), menuButton = $('.menu-button');
 const wide = matchMedia('(min-width:1101px) and (min-aspect-ratio:9/10) and (min-height:621px)');
@@ -131,6 +131,7 @@ requestAnimationFrame(() => setTimeout(() => {
     stage = createStoryStage($('#stage'), wake);
     $('#stage').addEventListener('webglcontextlost', () => { stage = null;html.classList.add('no-3d');wake(); });
     measure();
+    stage.prepare(); // the body is the first thing the reader meets
     for (const t of [4.5, 7.1, 9.2, 10.5, 11.7, 16.5, 18.5, 19.8]) stage.pose(t); // compile every material before the first scroll
     wake();html.classList.add('ready');
   } catch (error) { console.warn('3D is unavailable; showing the still picture.', error);html.classList.add('no-3d'); }

@@ -8,9 +8,13 @@ import {finishes, rising} from './solid.js';
 import {KING_Z, poseDrive, poseSteering} from './solid-drive.js';
 import {FINAL_TEETH, TEETH} from './solid-gearbox.js';
 
-const PARTS = ['gears', 'bell', 'case', 'release', 'lines', 'drive', 'steering', 'front', 'rear', 'wheel', 'hydraulics', 'exhaust', 'fuel', 'cooling', 'climate', 'electric', 'dash', 'seats', 'lining'];
+const OUTSIDE = ['body', 'lamps', 'wheel']; // what the first section needs, made before anything else
+const PARTS = ['gears', 'bell', 'case', 'release', 'lines', 'drive', 'steering', 'front', 'rear', 'hydraulics', 'exhaust', 'fuel', 'cooling', 'climate', 'electric', 'dash', 'seats', 'lining'];
 // Systems that simply rise from the road: which parts belong to each, and the heights they rise between.
-const PLAIN = {fuel: {parts: ['exhaust', 'fuel'], low: -.24, high: .56}, cooling: {parts: ['cooling', 'climate'], low: -.12, high: .56}, electric: {parts: ['electric'], low: -.12, high: .74}, cabin: {parts: ['dash', 'seats'], low: -.12, high: .95}, lining: {parts: ['lining'], low: -.06, high: 1.02}};
+const PLAIN = {body: {parts: ['body'], low: -.38, high: 1.12}, lamps: {parts: ['lamps'], low: -.12, high: .74}, fuel: {parts: ['exhaust', 'fuel'], low: -.24, high: .56}, cooling: {parts: ['cooling', 'climate'], low: -.12, high: .56}, electric: {parts: ['electric'], low: -.12, high: .74}, cabin: {parts: ['dash', 'seats'], low: -.12, high: .95}, lining: {parts: ['lining'], low: -.06, high: 1.02}};
+// How the body comes apart: each panel's way out, in mm (back, up, left).
+const AWAY = {bonnet: [-260, 620, 0], cowl: [0, 420, 0], glassfront: [-120, 820, 0], roof: [0, 980, 0], glassrear: [260, 800, 0], boot: [520, 480, 0], tailpanel: [560, 0, 0], bumperF: [-760, 0, 0], grille: [-560, 120, 0], bumperR: [880, 0, 0], lampsF: [-440, 60, 0], lampsR: [700, 60, 0], wipers: [-60, 600, 0], floor: [0, 0, 0], core: [0, 0, 0]};
+for (const [q, z] of [['L', 1], ['R', -1]]) Object.assign(AWAY, {['fender' + q]: [-260, 60, 520 * z], ['side' + q]: [160, 80, 420 * z], ['doorF' + q]: [-60, 60, 880 * z], ['doorR' + q]: [100, 60, 880 * z], ['liner' + q]: [0, 0, 240 * z]});
 const LOW = -.36, HIGH = .5; // metres: from the road to above the damper tops
 
 export function buildSolids(onReady) {
@@ -46,16 +50,18 @@ export function buildSolids(onReady) {
       const a = unpack(nodes, id === 'case' ? C : id === 'lines' ? S : B);box[id] = a;a.group.visible = false;root.add(a.group);
       if (id === 'gears') for (let i = 1; i <= 5; i++) { const lit = {steel: rising(B.steel.clone(), boxRise), gear: rising(B.gear.clone(), boxRise)};pairs.push(Object.values(lit));for (const n of ['m' + i, 'c' + i]) for (const m of a.named[n].children) if (lit[m.name]) m.material = lit[m.name]; }
     }
-    for (const p of Object.values(plain)) if (p.parts.includes(id)) { const a = unpack(nodes, p.set);if (small && p !== plain.cabin) a.group.traverse(m => { m.castShadow = false; }); // half the work on a phone
+    for (const p of Object.values(plain)) if (p.parts.includes(id)) { const a = unpack(nodes, p.set);if (small && p !== plain.cabin && p !== plain.body) a.group.traverse(m => { m.castShadow = false; }); // half the work on a phone
       p.groups.push(a.group);Object.assign(p.named, a.named);chassis.add(a.group);if (id === 'dash') a.group.add(dials = buildDials(p.at)); }
     ready[id] = true;onReady?.(root);
   }
-  let asked = false, failed = false;
-  /** call early: the parts take a second or two to make */
-  function ask() {
-    if (asked) return;asked = true;
-    const url = URL.createObjectURL(new Blob([workerCode], {type: 'text/javascript'})), w = new Worker(url), list = PARTS;let left = list.length;
-    w.onmessage = ({data}) => { arrive(data.id, data.nodes);if (!--left) { w.terminate();URL.revokeObjectURL(url); } };
+  const asked = new Set();let failed = false, worker = null, left = 0;
+  /** call early: the parts take a second or two to make. `outside`: only the bodywork */
+  function ask(outside = false) {
+    const list = [...OUTSIDE, ...outside ? [] : PARTS].filter(id => !asked.has(id));if (!list.length || failed) return;
+    for (const id of list) asked.add(id);left += list.length;
+    if (worker) { for (const id of list) worker.postMessage({id, Q});return; }
+    const url = URL.createObjectURL(new Blob([workerCode], {type: 'text/javascript'})), w = worker = new Worker(url);
+    w.onmessage = ({data}) => { arrive(data.id, data.nodes);if (!--left) { w.terminate();worker = null;URL.revokeObjectURL(url); } };
     w.onerror = e => { failed = true;onReady?.(root);console.warn('Solid parts unavailable, keeping the drawing.', e.message);w.terminate(); };
     for (const id of list) w.postMessage({id, Q});
   }
@@ -85,7 +91,10 @@ export function buildSolids(onReady) {
     const d = drive ? s.drive : 0, st = steering ? s.steering : 0;
     const rest = {};for (const [id, p] of Object.entries(plain)) { const k = rest[id] = p.parts.every(x => ready[x]) ? s.plain[id] ?? 0 : 0;p.at.value = k >= 1 ? 9 : lerp(p.low, p.high, k);for (const q of p.groups) q.visible = k > .001; }
     for (const f of ['fanR', 'fanC']) if (plain.cooling.named[f]) plain.cooling.named[f].rotation.x = s.fans;
-    { const L = plain.electric.set;L.bulb.emissiveIntensity = 3 * s.lamps;L.redLens.emissiveIntensity = 1.5 * s.lamps;L.amber.emissiveIntensity = .9 * s.lamps; }
+    { const L = plain.lamps.set;L.bulb.emissiveIntensity = 3 * s.lamps;L.redLens.emissiveIntensity = 1.5 * s.lamps;L.amber.emissiveIntensity = .9 * s.lamps; }
+    if (rest.body) for (const p of [plain.body, plain.lamps]) for (const [id, way] of Object.entries(AWAY)) p.named[id]?.position.fromArray(way).multiplyScalar(s.open);
+    else if (rest.lamps) for (const g of Object.values(plain.lamps.named)) g.position.setScalar(0);
+    if (rest.body && plain.body.named.core) plain.body.named.core.visible = !(rest.cabin && s.open > 0); // stand-in for the cabin until the real one shows
     if (dials && rest.cabin) { // gauges and their lighting
       const n = plain.cabin.named, L = plain.cabin.set;n.rpm.rotation.x = dialAngle('rpm', s.gauges.rpm);n.mph.rotation.x = dialAngle('mph', s.gauges.mph);n.fuel.rotation.x = -.45;n.temp.rotation.x = .1;
       dials.material.emissiveIntensity = .12 + .75 * s.lamps;L.glow.emissiveIntensity = 1.1 * s.lamps;L.screen.emissiveIntensity = .4 + .8 * s.lamps;L.needle.emissiveIntensity = .3 + .9 * s.lamps;
@@ -99,5 +108,5 @@ export function buildSolids(onReady) {
     wheels.forEach((w, i) => { w.visible = s.wheels > .001;const a = i < 2 ? s.road * (i & 1 ? -1 : 1) : 0;w.position.z = KING_Z + 88 * Math.cos(a) + s.off * 230;w.position.x = 88 * Math.sin(a);w.rotation.y = a;w.rotation.order = 'YXZ';w.position.y = s.bump(i);w.rotation.z = s.roll; });
     return {corners: c, hydraulics: h, gearbox: g, drive: d, steering: st, ...rest};
   }
-  return {root, ask, settled: () => !asked || failed || PARTS.every(id => ready[id]), update, ready};
+  return {root, ask, settled: () => failed || [...asked].every(id => ready[id]), update, ready};
 }
