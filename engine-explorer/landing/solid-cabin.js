@@ -4,8 +4,9 @@
 // Denso gauges, console, front and rear seats, door and pillar linings, headliner, visors, floor) and
 // the 1991 and 1992 workshop manuals (dashboard, console, gauge location index). Seen from the driver
 // the tachometer is on the left, the speedometer in the middle, fuel and temperature on the right.
-// APPROXIMATE, because no public drawing gives them: every size and position, the padding of the seats,
-// the colours of the trim, the scale printed on the gauges and the layout of the radio and heater keys.
+// Colours, gauge scales, switches and heater controls were checked by eye against photographs of a 1993 EX
+// 5-speed sedan with the grey interior.
+// APPROXIMATE, because no public drawing gives them: every size and position, and the padding of the seats.
 import * as THREE from 'three';
 import {CRANK_H, CRANK_S, skin} from './car-lines.js';
 import {bar, bent, block, bolt, carve, cast, drum, fuse, Kit, limb, P, plate, rod, sheet, turned} from './solid.js';
@@ -14,7 +15,7 @@ const X = P(1, 0, 0), Y = P(0, 1, 0), Z = P(0, 0, 1), O = P(0, 0, 0), TAU = Math
 const V = (s, h, z) => P(s - CRANK_S, h - CRANK_H, z), mix = (a, b, t) => a + (b - a) * t;
 /** gauges: where the printed face sits, and each needle's pivot [z, height, length] */
 export const CLUSTER = {s: 1752, z: 372, h: 948, wide: 400, tall: 176};
-export const NEEDLES = {rpm: [494, 944, 44], mph: [372, 950, 50], fuel: [274, 938, 25], temp: [226, 938, 25]};
+export const NEEDLES = {rpm: [500, 942, 44], mph: [372, 950, 50], fuel: [296, 942, 34], temp: [204, 942, 34]};
 
 /** outline of the opening in the hood, [across, up] from its sill */
 export const throat = a => { const c = Math.cos(a), s = Math.sin(a), f = (Math.abs(c) ** 2.6 + Math.abs(s) ** 2.6) ** (-1 / 2.6);return [214 * c * f, 166 * s * f]; };
@@ -64,12 +65,17 @@ export function buildDash(Q) {
   for (const [z, h, w] of vents) { const s = 1768 + bow(z);k.add('black', block(V(s - 24, h, z), 4, 46, w - 4, 1), ...[-16, -5.5, 5, 15.5].map(y => block(O, 22, 2.6, w - 8, 1).rotateZ(.3).translate(s - CRANK_S - 4, h + y - CRANK_H, z)), ...[-30, -10, 10, 30].map(q => block(V(s - 17, h, z + q), 9, 42, 2, .6))).add('resin', block(V(s + 3, h - 1, z + 6), 10, 9, 12, 2)); }
   for (const z of [56, -56]) k.add('black', chip(z, 118, 98, 50, -30, 4, 1), ...[-17, -6, 5, 16].map(y => chip(z, 118 + y, 92, 2.8, -8, 20, 1)), ...[-30, -10, 10, 30].map(q => chip(z + q, 118, 2, 44, -20, 9, .6))).add('resin', chip(z, 118, 13, 9, 3, 9, 2));
   k.add('black', chip(0, -118, 180, 40, -44, 4, 1));
-  // Hazard, defogger and clock-side switches under the vents.
-  for (const [z, finish] of [[70, 'black'], [0, 'signal'], [-70, 'black']]) k.add('black', chip(z, 76, 62, 22, 1, 8, 2)).add(finish === 'signal' ? 'signal' : 'resin', chip(z, 76, 40, 14, 5, 5, 1.5)).add('glow', chip(z - 24, 76, 3, 3, 6, 2, .8));
-  // Heater: fan and temperature sliders over a row of keys.
+  // Hazard, rear defogger and blank switches under the vents.
+  for (const [z, finish] of [[70, 'signal'], [0, 'black'], [-70, 'black']]) k.add('black', chip(z, 76, 62, 22, 1, 8, 2)).add('panel', chip(z, 76, 40, 14, 5, 5, 1.5)).add(finish === 'signal' ? 'signal' : 'glow', ...z < 0 ? [] : [chip(z, 76, 8, 6, 7.8, .8, .3)]).add('glow', chip(z - 24, 76, 3, 3, 6, 2, .8));
+  // Heater: fan and temperature knobs on the driver's side, keys for the air on the other.
   k.add('black', chip(0, 26, 214, 64, 0, 8, 4));
-  for (const [y, at] of [[43, -52], [22, 34]]) k.add('leather', chip(-6, y, 150, 4, 4, 2, .8)).add('resin', chip(at, y, 9, 15, 9, 12, 2)).add('glow', ...[-3, -2, -1, 0, 1, 2, 3].map(i => chip(-6 + i * 23, y + 8, i % 3 ? 5 : 9, 1.4, 4.4, 1, .3)));
-  for (let i = 0; i < 6; i++) k.add('resin', chip(82 - i * 33, 3, 27, 11, 5, 6, 1.5)).add('glow', chip(82 - i * 33, 3, 8, 2, 8.2, .8, .3));
+  const dial = (z, a, r, out) => stack(z - Math.sin(a) * r, 26 + Math.cos(a) * r, out), OUT = P(Math.cos(LEAN), Math.sin(LEAN), 0);
+  for (const [z, turn] of [[76, -.9], [24, -1.2]]) {
+    k.add('panel', turned(stack(z, 26, 4), OUT, [[0, 0], [0, 20.5], [4, 20.5], [6, 18.5], [15, 17.5], [17, 15.5], [17, 0]], 40), bent([dial(z, turn, 16, 21), dial(z, turn + Math.PI, 16, 21)], 5, {seg: 10, n: 4})).add('glow', bent([dial(z, turn, 15, 26), dial(z, turn, 5, 26)], .9, {seg: 6, n: 2}));
+    for (let i = 0; i < 11; i++) { const a = -2.1 + i * .42;k.add(z > 50 ? 'glow' : i < 5 ? 'blue' : 'signal', bent([dial(z, a, 22.4, 4.6), dial(z, a, 24.6, 4.6)], z > 50 ? .5 + i * .09 : 1.3, {seg: 6, n: 2})); }
+  }
+  for (let i = 0; i < 5; i++) k.add('panel', chip(-14 - i * 19.5, 38, 17.5, 28, 5, 6, 1.5)).add('glow', chip(-14 - i * 19.5, 49, 8, 1.6, 8.2, .8, .3), chip(-14 - i * 19.5, 35, 7, 1.4, 8.2, .8, .3), chip(-12 - i * 19.5, 39, 1.4, 7, 8.2, .8, .3));
+  for (const [z, w] of [[-17, 23], [-43, 23], [-84, 32]]) k.add('panel', chip(z, 10, w, 15, 5, 6, 1.5)).add('glow', chip(z, 9, w * .45, 2, 8.2, .8, .3));
   // Cassette radio: slot, display, keys and two knobs.
   k.add('black', chip(0, -48, 198, 62, 1, 10, 3)).add('leather', chip(8, -34, 112, 15, 6, 2, 1)).add('screen', ...figures('98.5', 9, (u, y, w, h) => chip(-62 - u, -35 + y, w, h, 7.2, .8, .2))).add('dark', chip(-62, -35, 50, 20, 6, 1.6, .8));
   for (let i = 0; i < 6; i++) k.add('resin', chip(56 - i * 19, -66, 16, 9, 7, 5, 1)).add('glow', chip(56 - i * 19, -66, 2, 4, 9.8, .8, .3));

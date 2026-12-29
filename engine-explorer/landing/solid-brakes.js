@@ -15,13 +15,16 @@ const V = (s, h, z) => P(s - CRANK_S, h - CRANK_H, z);
 export function buildWheel(Q) {
   const g = new THREE.Group(), k = new Kit();g.name = 'wheel';
   const SLOTS = 12;
-  // The face: a shallow dome with a sunken centre, slots cut through near the rim.
-  const disc = (x, y, z) => { const r = Math.hypot(x, y), m = r < 58 ? 53 : r < 70 ? 53 + (r - 58) * 1 : 65 + 5 * Math.sin((r - 70) / 112 * Math.PI), d = (Math.abs(z - m) - 7) * .72;return Math.max(d, r - 183); };
+  // The face: a shallow dome, slots cut through near the rim, and a flat cap with the H over the nuts.
+  const dome = r => 57 + 20 * Math.cos(r / 183 * Math.PI / 2);
+  const disc = (x, y, z) => { const r = Math.hypot(x, y), q = Math.min(1, Math.max(0, (r - 72) / 16)), m = 53 + (dome(r) - 53) * q, d = (Math.abs(z - m) - 7) * .72;return Math.max(d, r - 183); };
   const cuts = (x, y, z) => { const a = Math.atan2(y, x), s = TAU / SLOTS, b = a - Math.round(a / s) * s, r = Math.hypot(x, y), u = r * Math.cos(b) - 154, v = Math.abs(r * Math.sin(b)) - 21 - u * .12, q = Math.abs(u) - 15;return Math.hypot(Math.max(v + 7, 0), Math.max(q + 7, 0)) + Math.min(Math.max(v, q) + 7, 0) - 7; };
   k.add('wheel', cast(carve(5, fuse(5, disc, (x, y, z) => Math.hypot(Math.max(0, Math.abs(z - 50) - 6), Math.max(0, Math.abs(Math.hypot(x, y) - 178) - 5)) - 3), cuts, boss(P(0, 0, 50), Z, 32, 60, 1), ...[0, 1, 2, 3].map(i => { const a = i * TAU / 4 + TAU / 8;return boss(P(57.15 * Math.cos(a), 57.15 * Math.sin(a), 50), Z, 6.8, 60, 1); })), P(-188, -188, 36), P(188, 188, 82), Q));
   k.add('wheel', turned(P(0, 0, 0), Z, [[-76, 192], [-78, 200], [-74, 203], [-71, 200], [-69, 190], [-40, 188], [-30, 176], [20, 174], [34, 187], [69, 190], [71, 200], [74, 203], [78, 200], [76, 192], [66, 183], [44, 181], [30, 169], [-32, 170], [-44, 182], [-66, 185], [-76, 192]], 96));
-  k.add('chrome', spun(P(0, 0, 57), Z, [[0, 33], [3, 33], [6, 30], [7, 20], [7.4, 0]], 40));
-  for (let i = 0; i < 4; i++) { const a = i * TAU / 4 + TAU / 8, at = P(57.15 * Math.cos(a), 57.15 * Math.sin(a), 57);k.add('chrome', turned(at, Z, [[-2, 6], [-2, 7], [4, 10.5], [5, 10.5]], 24), new THREE.CylinderGeometry(10.9, 10.9, 15, 6).rotateX(Math.PI / 2).translate(at.x, at.y, at.z + 12), spun(at.clone().add(P(0, 0, 19)), Z, [[0, 9.4], [3, 8.4], [5.5, 4], [6, 0]], 18, 3)); }
+  k.add('wheel', turned(P(0, 0, 0), Z, [[dome(84) + 3, 84], [dome(84) + 7.6, 84], ...[82, 70, 55, 40, 25, 12, 0].map(r => [dome(r) + 8.2, r])], 80));
+  k.add('dark', new THREE.TorusGeometry(85.4, .9, 6, 90).translate(0, 0, dome(85) + 7.2));
+  const mark = (x, y) => P(x, y, dome(Math.hypot(x, y)) + 8);k.add('dark', ...[-1, 1].map(s => bent([mark(s * 15, 18), mark(s * 9.5, 0), mark(s * 12, -18)], 2.6, {seg: 8, n: 10})), bent([mark(-9, 0), mark(9, 0)], 2.6, {seg: 8, n: 3}));
+  for (let i = 0; i < 4; i++) { const a = i * TAU / 4 + TAU / 8, at = P(57.15 * Math.cos(a), 57.15 * Math.sin(a), 57);k.add('chrome', turned(at, Z, [[-2, 6], [-2, 7], [4, 10.5], [5, 10.5]], 24), new THREE.CylinderGeometry(10.9, 10.9, 11, 6).rotateX(Math.PI / 2).translate(at.x, at.y, at.z + 9), spun(at.clone().add(P(0, 0, 14)), Z, [[0, 9.4], [3, 8.4], [5.5, 4], [6, 0]], 18, 3)); }
   k.add('black', turned(P(178 * Math.cos(.4), 178 * Math.sin(.4), 66), P(-.3, -.12, 1), [[0, 5.5], [10, 5], [12, 3.6], [34, 3.6], [36, 4], [44, 4], [45, 0]], 14));
   // Tyre: 195 wide, 60 per cent section on a 15 inch rim.
   k.add('rubber', spun(P(0, 0, 0), Z, [[-66, 192], [-74, 196], [-84, 208], [-94, 228], [-97.5, 248], [-95, 268], [-88, 284], [-80, 294], [-68, 299], [-30, 301], [30, 301], [68, 299], [80, 294], [88, 284], [95, 268], [97.5, 248], [94, 228], [84, 208], [74, 196], [66, 192]], 120, 4));

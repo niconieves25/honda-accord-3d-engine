@@ -15,6 +15,18 @@ export const AXLES = [925, 3645], WHEEL_H = 304, TRACK = 738;
 export const SIDE = 130;
 export const ROAD_Y = -CRANK_H;
 export const INK = new THREE.Color(0x15191c), PALE = new THREE.Color(0xe9dccd), DAY = new THREE.Color(0xd0d7d9), DEEP = new THREE.Color(0x221913);
+// The drawing stays clear of the words: it fades out beside the copy, under the header and behind the list
+// of parts, while the metal stays whole. shy: screen size in device pixels, strength, how far the copy is
+// to the side (0 centred, 1 beside, -1 below on tall screens). shyEdge: header height in device pixels.
+const shy = {value: new THREE.Vector4(1, 1, 0, 0)}, shyEdge = {value: 64};
+const SHY = `uniform vec4 shy;uniform float shyEdge;
+float clearOfText() {
+  vec2 q = gl_FragCoord.xy / shy.xy;float top = shy.y - gl_FragCoord.y, k = smoothstep(shyEdge, shyEdge * 1.9, top);
+  if (shy.w < 0.) k *= smoothstep(.4, .5, q.y);
+  else k *= mix(smoothstep(.12, .24, q.y), smoothstep(.33, .45, q.x) * (1. - smoothstep(.82, .89, q.x)), shy.w);
+  return mix(1., k, shy.z);
+}
+`;
 /** Lines fade by colour, not transparency: where segments overlap, transparency would show beads. */
 export function fade(m, k, night) { const ink = m.userData.ink ??= new THREE.Color();ink.copy(INK).lerp(PALE, night);m.color.copy(DAY).lerp(DEEP, night).lerp(ink, k);m.opacity = Math.min(1, k * 6); }
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -69,7 +81,7 @@ export function buildCar() {
   const ink = (list, into) => {
     for (const [segments, linewidth, opacity] of list) {
       const material = new LineMaterial({color: INK, linewidth, transparent: true, opacity, depthWrite: false});
-      material.userData.opacity = opacity;material.userData.width = linewidth;materials.push(material);
+      material.uniforms.shy = shy;material.uniforms.shyEdge = shyEdge;material.fragmentShader = SHY + material.fragmentShader.replace('gl_FragColor = vec4( diffuseColor.rgb, alpha );', 'gl_FragColor = vec4( diffuseColor.rgb, alpha * clearOfText() );');material.userData.opacity = opacity;material.userData.width = linewidth;materials.push(material);
       into(new LineSegmentsGeometry().setPositions(segments), material);
     }
   };
@@ -95,6 +107,7 @@ export function buildCar() {
     root, wheels,
     /** k: opacity, night: 0 ink on silver, 1 pale lines on the dark ground */
     set(k, night) { root.visible = k > .004;for (const m of materials) { fade(m, m.userData.opacity * k, night); } },
+    keepClear(w, h, ratio, strength, beside) { shy.value.set(w * ratio, h * ratio, strength, beside);shyEdge.value = 64 * ratio; },
     setSize(w, h) { for (const m of materials) { m.resolution.set(w, h);m.linewidth = m.userData.width * Math.min(1, Math.max(.55, w / 1100)); } },
   };
 }

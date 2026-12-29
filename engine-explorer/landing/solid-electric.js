@@ -8,6 +8,7 @@
 // number of plugs, and the outline of the lamps, which follows the drawn bodywork.
 import * as THREE from 'three';
 import {CRANK_H, CRANK_S, nose, over, SIDE, tail} from './car-lines.js';
+import {lampTop} from './body-shape.js';
 import {bar, bent, block, bolt, boss, carve, cast, drum, fuse, Kit, limb, nut, P, plate, rod, sheet, spun, turned} from './solid.js';
 
 const TAU = Math.PI * 2, X = P(1, 0, 0), Y = P(0, 1, 0), Z = P(0, 0, 1), FRONT = P(-1, 0, 0), IN = P(0, 0, -1), DOWN = P(0, -1, 0), O = P(0, 0, 0);
@@ -98,11 +99,12 @@ export function buildLamps(Q) {
   k.into(blades, O);
 
   // Lamps. Each lens is a piece of the bodywork; behind it sit the reflector, the bulb and the housing.
-  const face = (on, z0, z1, h0, h1, s, deep = 0) => (u, v) => { const z = z0 + (z1 - z0) * u, p = on(s * z, h0 + (h1 - h0) * v);p.x += deep;return p; };
+  const level = (h, z) => typeof h === 'function' ? h(z) : h;
+  const face = (on, z0, z1, h0, h1, s, deep = 0) => (u, v) => { const z = z0 + (z1 - z0) * u, p = on(s * z, level(h0, z) + (level(h1, z) - level(h0, z)) * v);p.x += deep;return p; };
   const pane3 = (finish, on, s, z0, z1, h0, h1, deep, thick = 3) => k.add(finish, sheet(s > 0 === (on === nose) ? face(on, z0, z1, h1, h0, s, deep) : face(on, z0, z1, h0, h1, s, deep), 22, 6, thick));
   /** closed tub behind a lens: walls round its edge and a back wall, `depth` along the car */
   const tub = (finish, on, s, z0, z1, h0, h1, depth, thick = 2.5) => {
-    const at = (a, b, d) => { const p = on(s * ((z0 + z1) / 2 + a * (z1 - z0) / 2 * (1 - .07 * d)), (h0 + h1) / 2 + b * (h1 - h0) / 2 * (1 - .1 * d));p.x += (on === nose ? 1 : -1) * depth * d;return p; };
+    const at = (a, b, d) => { const z = (z0 + z1) / 2 + a * (z1 - z0) / 2 * (1 - .07 * d), top = level(h1, z), p = on(s * z, (h0 + top) / 2 + b * (top - h0) / 2 * (1 - .1 * d));p.x += (on === nose ? 1 : -1) * depth * d;return p; };
     const edge = u => { const q = (u % 1) * 4, i = Math.floor(q) % 4, f = (q - Math.floor(q)) * 2 - 1;return [[f, -1], [1, f], [-f, 1], [-1, -f]][i]; }, turn = s > 0 === (on === nose);
     k.add(finish, sheet((u, v) => at(...edge(turn ? 1 - u : u), v), 64, 4, thick), sheet((u, v) => at((turn ? -1 : 1) * (u * 2 - 1), v * 2 - 1, 1), 14, 4, thick));
   };
@@ -110,19 +112,19 @@ export function buildLamps(Q) {
   for (const s of [1, -1]) {
     k = ahead;
     // Headlamp: two bowls in one housing under a fluted lens; the corner lamp wraps round the wing.
-    pane3('lens', nose, s, 342, 690, 582, 660, -1);tub('chrome', nose, s, 338, 694, 579, 663, 116);
+    pane3('lens', nose, s, 342, 690, 582, lampTop, -1);tub('chrome', nose, s, 338, 694, 579, z => lampTop(z) + 3, 116);
     for (const [z, rad] of [[428, 41], [590, 41]]) { const b = nose(s * z, 621);b.x += 96;k.add('chrome', spun(b, FRONT, [[0, 9], [3, 18], [16, 31], [42, rad - 4], [66, rad - 2]], 48, 4)).add('bulb', turned(b.clone().add(P(-2, 0, 0)), FRONT, [[0, 5], [30, 5], [33, 3], [33, 0]], 16)).add('black', turned(b.clone().add(P(28, 0, 0)), FRONT, [[0, 0], [0, 17], [10, 17], [12, 26], [22, 26], [24, 12]], 32));plug(k, b.clone().add(P(44, 0, 0)), X, 24); }
-    k.add('black', sheet(face(nose, s > 0 ? 348 : 684, s > 0 ? 684 : 348, 656, 586, s, 74), 20, 4, 2));
-    for (let i = 0; i <= 18; i++) { const z = 352 + i * 18.2, a = nose(s * z, 586), b = nose(s * z, 656);a.x += 3;b.x += 3;k.add('lens', bent([a, b], 1.6, {seg: 5, n: 2})); }
-    pane3('amber', nose, s, 696, 804, 582, 660, 0);tub('resin', nose, s, 694, 800, 579, 663, 40);
+    k.add('black', sheet(face(nose, s > 0 ? 348 : 684, s > 0 ? 684 : 348, z => lampTop(z) - 4, 586, s, 74), 20, 4, 2));
+    for (let i = 0; i <= 18; i++) { const z = 352 + i * 18.2, a = nose(s * z, 586), b = nose(s * z, lampTop(z) - 4);a.x += 3;b.x += 3;k.add('lens', bent([a, b], 1.6, {seg: 5, n: 2})); }
+    pane3('lens', nose, s, 696, 804, 582, 660, 0);tub('chrome', nose, s, 694, 800, 579, 663, 40);
     // Turn signal in the bumper.
-    pane3('amber', nose, s, 496, 688, 344, 424, -1);tub('resin', nose, s, 492, 692, 340, 428, 46);k.add('black', turned(nose(s * 590, 384).add(P(44, 0, 0)), X, [[0, 0], [0, 17], [16, 17], [20, 12], [20, 0]], 28));plug(k, nose(s * 590, 384).add(P(72, 0, 0)), X, 20);
+    pane3('amber', nose, s, 478, 730, 434, 474, -1);tub('resin', nose, s, 474, 734, 430, 478, 40);k.add('black', turned(nose(s * 604, 454).add(P(44, 0, 0)), X, [[0, 0], [0, 17], [16, 17], [20, 12], [20, 0]], 28));plug(k, nose(s * 604, 454).add(P(72, 0, 0)), X, 20);
     k = back;
-    // Tail lamps: one on the wing, one on the lid, ribbed red lenses with a clear strip for reverse.
-    pane3('redLens', tail, s, 566, 794, 686, 844, 1, 4);pane3('redLens', tail, s, 310, 554, 760, 844, 1, 4);pane3('lens', tail, s, 310, 554, 686, 756, 1, 4);
+    // Tail lamps: one on the wing, one on the lid, ribbed, red over amber, with a clear square for reverse.
+    pane3('redLens', tail, s, 566, 794, 738, 844, 1, 4);pane3('amber', tail, s, 566, 794, 686, 735, 1, 4);pane3('redLens', tail, s, 310, 554, 738, 844, 1, 4);pane3('amber', tail, s, 436, 554, 686, 735, 1, 4);pane3('lens', tail, s, 310, 432, 686, 735, 1, 4);
     tub('resin', tail, s, 563, 797, 683, 847, 58);tub('resin', tail, s, 306, 557, 683, 847, 50);
-    for (const [z0, z1, n] of [[574, 780, 12], [320, 544, 12]]) for (let i = 0; i <= n; i++) { const z = z0 + (z1 - z0) * i / n;k.add('redLens', bent([z0 < 500 ? 763 : 690, 800, 841].map(h => tail(s * z, h).add(P(2, 0, 0))), 1.7, {seg: 5, n: 6})); }
-    for (const [z, h] of [[650, 804], [650, 724], [430, 804], [430, 722]]) { const b = tail(s * z, h).add(P(-24, 0, 0));k.add('bulb', new THREE.SphereGeometry(9, 16, 12).translate(b.x, b.y, b.z)).add('black', turned(b.clone().add(P(-34, 0, 0)), FRONT, [[-26, 8], [0, 18], [14, 18], [16, 12], [16, 0]], 24)); }
+    for (const [z0, z1, n] of [[574, 780, 12], [320, 544, 12]]) for (let i = 0; i <= n; i++) { const z = z0 + (z1 - z0) * i / n;k.add('redLens', bent([741, 800, 841].map(h => tail(s * z, h).add(P(2, 0, 0))), 1.7, {seg: 5, n: 6})); }
+    for (const [z, h] of [[650, 804], [650, 712], [430, 804], [372, 712]]) { const b = tail(s * z, h).add(P(-24, 0, 0));k.add('bulb', new THREE.SphereGeometry(9, 16, 12).translate(b.x, b.y, b.z)).add('black', turned(b.clone().add(P(-34, 0, 0)), FRONT, [[-26, 8], [0, 18], [14, 18], [16, 12], [16, 0]], 24)); }
   }
   // Third brake lamp on the rear shelf.
   k.add('black', cast(carve(2, bar(V(3930, 1050, -84), V(3930, 1050, 84), 70, 44, 12), bar(V(3966, 1050, -74), V(3966, 1050, 74), 30, 30, 4)), V(3890, 1022, -92), V(3972, 1078, 92), step)).add('redLens', block(V(3958, 1050, 0), 6, 30, 148, 1.5));
