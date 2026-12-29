@@ -173,6 +173,17 @@ export const bush = (at, axis, r, length, bore = r * .36) => {
 const plain = g => { let q = g;const loose = !q.index;if (loose) q.setIndex(Array.from({length: q.attributes.position.count}, (_, i) => i));if (!q.attributes.uv) q.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(q.attributes.position.count * 2), 2));if (loose) q = mergeVertices(q, 1e-3);return q; };
 
 // ------------------------------------------------------------------ finishes and assembly
+/** cuts a material off at the build height, with a glowing edge */
+export function rising(m, build) {
+  m.onBeforeCompile = s => {
+    s.uniforms.uRise = build;
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vAt;').replace('#include <project_vertex>', '#include <project_vertex>\nvAt = (modelMatrix * vec4(transformed, 1.)).xyz;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vAt;uniform float uRise;')
+      .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nfloat edge = uRise - vAt.y + .012 * sin(vAt.x * 90.) * sin(vAt.z * 70.);if (edge < 0.) discard;')
+      .replace('#include <opaque_fragment>', 'outgoingLight += vec3(1., .16, .1) * 1.6 * smoothstep(.03, 0., edge);\n#include <opaque_fragment>');
+  };
+  m.customProgramCacheKey = () => 'rise';return m;
+}
 /** Shared finishes. `build.at` is the height in metres up to which the part has materialised. */
 export function finishes(build) {
   const grain = castBump();grain.repeat.set(2, 2);
@@ -183,6 +194,8 @@ export function finishes(build) {
     spring: std('#3a3e43', .28, .2),
     alloy: std('#d3d6d8', .52, .55, {bumpMap: grain, bumpScale: 1.6}),
     steel: std('#c6c9cd', .28, 1),
+    gear: std('#c4c8cc', .34, .72), // ground and oiled gear steel
+    brass: std('#c9a75a', .34, .9),
     chrome: std('#e6e8ea', .1, 1),
     disc: std('#d0d3d5', .34, .72),
     zinc: std('#c8bd9c', .34, .8), // yellow chromate on bolts and brackets
@@ -192,16 +205,7 @@ export function finishes(build) {
     lining: std('#4a4540', .95, .05),
     wheel: std('#dfe1e2', .3, .45),
   };
-  for (const m of Object.values(F)) {
-    m.onBeforeCompile = s => {
-      s.uniforms.uRise = build;
-      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vAt;').replace('#include <project_vertex>', '#include <project_vertex>\nvAt = (modelMatrix * vec4(transformed, 1.)).xyz;');
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vAt;uniform float uRise;')
-        .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nfloat edge = uRise - vAt.y + .012 * sin(vAt.x * 90.) * sin(vAt.z * 70.);if (edge < 0.) discard;')
-        .replace('#include <opaque_fragment>', 'outgoingLight += vec3(1., .16, .1) * 1.6 * smoothstep(.03, 0., edge);\n#include <opaque_fragment>');
-    };
-    m.customProgramCacheKey = () => 'rise';
-  }
+  for (const m of Object.values(F)) rising(m, build);
   return F;
 }
 /** Collects geometry per finish; `into` joins it to one mesh per finish. */

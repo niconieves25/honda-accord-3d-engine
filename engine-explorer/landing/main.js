@@ -6,11 +6,11 @@ const $ = (s, el = document) => el.querySelector(s), $$ = (s, el = document) => 
 const html = document.documentElement, film = $('.film'), sections = $$('main>section'), panels = sections.map(s => $('.panel', s));
 const pinIds = Object.keys(copy.es.pins);
 // Which section each label of the car belongs to; engine labels appear with the exploded view instead.
-const PIN_AT = {wheelbase: 1, length: 1, gears: 11, diff: 11, joint: 12, halfshaft: 12, upperArm: 13, lowerArm: 13, spring: 13, knuckle: 13, radiusRod: 13, trailingArm: 13, rearArms: 13, rack: 14, column: 14, disc: 15, caliper: 15, hub: 15, booster: 15, master: 15, modulator: 15, tank: 16, catalyst: 16, muffler: 16, radiator: 17, fan: 17, heater: 17, battery: 18, fuses: 18};
+const PIN_AT = {wheelbase: 1, length: 1, gears: 11, diff: 11, shiftFork: 11, synchro: 11, flywheelPin: 11, discPin: 11, platePin: 11, release: 11, joint: 12, halfshaft: 12, upperArm: 13, lowerArm: 13, spring: 13, knuckle: 13, radiusRod: 13, trailingArm: 13, rearArms: 13, rack: 14, column: 14, disc: 15, caliper: 15, hub: 15, booster: 15, master: 15, modulator: 15, tank: 16, catalyst: 16, muffler: 16, radiator: 17, fan: 17, heater: 17, battery: 18, fuses: 18};
 // Labels that only make sense for part of their section.
-const PIN_SPAN = {wheelbase: [.1, .45], length: [.1, .45], gears: [.42, .9], diff: [.42, .9], upperArm: [.2, .46], lowerArm: [.2, .46], spring: [.2, .46], knuckle: [.2, .46], radiusRod: [.2, .46], trailingArm: [.6, .78], rearArms: [.6, .78], disc: [.32, .46], caliper: [.32, .46], hub: [.32, .46], booster: [.6, .78], master: [.6, .78], modulator: [.6, .78]};
+const PIN_SPAN = {wheelbase: [.1, .45], length: [.1, .45], gears: [.5, .86], diff: [.5, .86], shiftFork: [.5, .86], synchro: [.5, .86], flywheelPin: [.16, .35], discPin: [.16, .35], platePin: [.16, .35], release: [.16, .35], upperArm: [.2, .46], lowerArm: [.2, .46], spring: [.2, .46], knuckle: [.2, .46], radiusRod: [.2, .46], trailingArm: [.6, .78], rearArms: [.6, .78], disc: [.32, .46], caliper: [.32, .46], hub: [.32, .46], booster: [.6, .78], master: [.6, .78], modulator: [.6, .78]};
 // Labels that hang to the left when there is room, so they do not cover a neighbour.
-const PIN_LEFT = new Set(['tank', 'spring', 'radiusRod', 'trailingArm', 'caliper', 'master']);
+const PIN_LEFT = new Set(['tank', 'spring', 'radiusRod', 'trailingArm', 'caliper', 'master', 'flywheelPin', 'platePin', 'gears']);
 const pins = Object.fromEntries(pinIds.map(id => { const p = document.createElement('span');p.className = 'pin';p.dataset.part = id;p.append(document.createElement('b'));$('.pins').append(p);return [id, p]; }));
 
 let words = copy.es;

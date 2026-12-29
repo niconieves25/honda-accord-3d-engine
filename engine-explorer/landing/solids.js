@@ -3,12 +3,15 @@ import * as THREE from 'three';
 import workerCode from 'worker:solid-jobs';
 import {AXLES, CRANK_H, CRANK_S, WHEEL_H} from './car-lines.js';
 import {poseAxle} from './solid-corners.js';
-import {finishes} from './solid.js';
+import {finishes, rising} from './solid.js';
+import {FINAL_TEETH, TEETH} from './solid-gearbox.js';
 
+const PARTS = ['gears', 'bell', 'case', 'release', 'lines', 'front', 'rear', 'wheel', 'hydraulics'];
 const LOW = -.36, HIGH = .5; // metres: from the road to above the damper tops
 
 export function buildSolids(onReady) {
   const root = new THREE.Group(), rise = {value: -9}, rollOff = {value: -9}, F = finishes(rise), W = finishes(rollOff);
+  const boxRise = {value: 9}, caseRise = {value: 9}, B = finishes(boxRise), C = finishes(caseRise), box = {}, pairs = [];
   root.scale.setScalar(.001);root.visible = false;
   const corners = [], wheels = [], ready = {}, small = Math.min(innerWidth, innerHeight) < 700, Q = small ? 5 : 3.2;
   let hydraulics = null;
@@ -31,27 +34,50 @@ export function buildSolids(onReady) {
     if (id === 'front' || id === 'rear') { const i = id === 'front' ? 0 : 1, a = unpack(nodes, F), b = twin(a);corners[i * 2] = place(a, AXLES[i], 1);corners[i * 2 + 1] = place(b, AXLES[i], -1); }
     if (id === 'wheel') { const a = unpack(nodes, W);for (let i = 0; i < 4; i++) wheels.push(place(i ? twin(a) : a, AXLES[i >> 1], i & 1 ? -1 : 1).wheel); }
     if (id === 'hydraulics') { hydraulics = unpack(nodes, F).group;root.add(hydraulics); }
+    if (['gears', 'bell', 'case', 'release', 'lines'].includes(id)) {
+      const a = unpack(nodes, id === 'case' || id === 'lines' ? C : B);box[id] = a;a.group.visible = false;root.add(a.group);
+      if (id === 'gears') for (let i = 1; i <= 5; i++) { const lit = {steel: rising(B.steel.clone(), boxRise), gear: rising(B.gear.clone(), boxRise)};pairs.push(Object.values(lit));for (const n of ['m' + i, 'c' + i]) for (const m of a.named[n].children) if (lit[m.name]) m.material = lit[m.name]; }
+    }
     ready[id] = true;onReady?.(root);
   }
   let asked = false, failed = false;
   /** call early: the parts take a second or two to make */
   function ask() {
     if (asked) return;asked = true;
-    const url = URL.createObjectURL(new Blob([workerCode], {type: 'text/javascript'})), w = new Worker(url), list = ['front', 'rear', 'wheel', 'hydraulics'];let left = list.length;
+    const url = URL.createObjectURL(new Blob([workerCode], {type: 'text/javascript'})), w = new Worker(url), list = PARTS;let left = list.length;
     w.onmessage = ({data}) => { arrive(data.id, data.nodes);if (!--left) { w.terminate();URL.revokeObjectURL(url); } };
     w.onerror = e => { failed = true;onReady?.(root);console.warn('Solid parts unavailable, keeping the drawing.', e.message);w.terminate(); };
     for (const id of list) w.postMessage({id, Q});
   }
   const lerp = (a, b, k) => a + (b - a) * k;
   /** s: {corners, wheels, hydraulics: 0..1 made; off: 0..1 wheel pulled away; bump(i), steer, roll} */
+  /** gearbox: made 0..1, closed 0..1 (outer housing on), apart 0..1 (clutch pulled open), slot[g] 0..1 gear engaged, input and wheel in degrees */
+  function gearbox(s) {
+    const all = ['gears', 'bell', 'case', 'release', 'lines'].every(id => ready[id]), made = all ? s.made : 0;
+    if (!all) return 0;
+    const open = s.closed < .999;
+    box.gears.group.visible = made > .001 && open;box.bell.group.visible = made > .001;box.case.group.visible = s.closed > .001;box.lines.group.visible = s.closed > .5;
+    box.release.group.visible = s.apart > .01 || s.made > .001 && open;box.release.group.position.z = -300 * s.apart;
+    boxRise.value = s.apart > .01 || made >= 1 ? 9 : lerp(-.2, .26, made);caseRise.value = s.closed >= 1 ? 9 : lerp(-.2, .6, Math.min(1, s.closed * 1.6));
+    box.case.group.position.z = -230 * (1 - s.closed) ** 2;
+    if (box.gears.group.visible) {
+      const n = box.gears.named, input = s.input * Math.PI / 180, counter = -s.wheel * Math.PI / 180 * FINAL_TEETH[1] / FINAL_TEETH[0];
+      n.main.rotation.z = input;n.counter.rotation.z = counter;n.diff.rotation.z = -counter * FINAL_TEETH[0] / FINAL_TEETH[1];
+      TEETH.forEach(([a, b], i) => { const loose = i < 2, on = s.slot[i + 1] * s.glow;n['m' + (i + 1)].rotation.z = loose ? input : -counter * b / a;n['c' + (i + 1)].rotation.z = loose ? -input * a / b : counter;for (const m of pairs[i]) { m.emissive.setRGB(.62, .01, .02);m.emissiveIntensity = on; } });
+      const go = (sleeve, fork, z) => { n[sleeve].position.z = n[fork].position.z = z; };
+      go('s12', 'f12', 7 * (s.slot[1] - s.slot[2]));go('s34', 'f34', 7 * (s.slot[3] - s.slot[4]));go('s5', 'f5', 7 * s.slot[5]);
+      n.s12.rotation.z = counter;n.s34.rotation.z = n.s5.rotation.z = input;
+    }
+    return made;
+  }
   function update(s) {
     const c = ready.front && ready.rear ? s.corners : 0, h = ready.hydraulics ? s.hydraulics : 0;
-    root.visible = Math.max(c, s.wheels) > .001;if (!root.visible) return {corners: c, hydraulics: h};
+    const g = gearbox(s.box);root.visible = Math.max(c, s.wheels, g, s.box.apart) > .001;if (!root.visible) return {corners: c, hydraulics: h, gearbox: g};
     rise.value = c >= 1 ? 9 : lerp(LOW, HIGH, c);rollOff.value = s.wheels >= 1 ? 9 : lerp(LOW, .02, s.wheels);
     if (hydraulics) hydraulics.visible = h > .001;
     corners.forEach((n, i) => { const g = n.body.parent.parent;g.visible = c > .001;if (g.visible) poseAxle(i < 2, n, s.bump(i), s.steer * (i & 1 ? -1 : 1), s.roll); });
     wheels.forEach((w, i) => { w.visible = s.wheels > .001;w.position.z = 738 + s.off * 230;w.position.y = s.bump(i);w.rotation.z = s.roll; });
-    return {corners: c, hydraulics: h};
+    return {corners: c, hydraulics: h, gearbox: g};
   }
-  return {root, ask, settled: () => !asked || failed || Object.keys(ready).length === 4, update, ready};
+  return {root, ask, settled: () => !asked || failed || PARTS.every(id => ready[id]), update, ready};
 }

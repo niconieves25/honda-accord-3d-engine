@@ -40,8 +40,10 @@ const CAMERA = [
   [10.1, 0, 130, 0, 404, 20, 3.3, .12, .01, .95],
   [10.72, 0, 130, 0, 420, 18, 3.2, .12, .01, .95],
   [11.05, 40, 110, -330, 500, 16, 2.7, .15, .01, 1], // clutch and gearbox
-  [11.4, 40, 110, -380, 506, 16, 2.5, .15, .01, 1],
-  [11.95, 60, 90, -430, 516, 14, 2.5, .15, .01, 1],
+  [11.3, 40, 80, -400, 504, 16, 2.4, .15, .01, 1],
+  [11.5, 55, 30, -470, 508, 20, 1.45, .15, .01, 1],
+  [11.84, 55, 30, -480, 496, 22, 1.4, .15, .01, 1],
+  [11.98, 60, 50, -400, 510, 17, 2.1, .15, .01, 1],
   [12.1, 125, 20, 0, 486, 14, 3.9, .14, .01, 1], // drive
   [12.9, 125, 10, 40, 452, 9, 3.9, .14, .01, 1],
   [13.1, 125, 90, 560, 330, 14, 2.9, .15, .01, .9], // suspension
@@ -161,8 +163,11 @@ export function createStoryStage(canvas, onChange) {
     if (t > 7) solids.ask();
     const bump = i => 58 * Math.sin((t * 2.6 + (i >> 1) * .22 + (i & 1) * .5) * 2 * Math.PI) * ease(13.02, 13.2, t) * (1 - ease(13.8, 13.96, t));
     const inSusp = ease(13.04, 13.26, t) * (1 - ease(13.95, 14.06, t)), inBrake = ease(14.93, 15.03, t) * (1 - ease(15.96, 16.06, t));
-    const made = solids.update({corners: Math.max(inSusp, inBrake), hydraulics: inBrake, wheels: ease(14.95, 15.06, t) * (1 - ease(15.2, 15.36, t)), off: ease(15.1, 15.3, t), bump, steer: 0, roll: wheelAt(t) * Math.PI / 180});
-    if (sketch > 0 || first > 0) systems.update({on, seen, reveal, seat, night, solid: {suspension: made.corners, brakes: made.hydraulics}, crank: th, gear: gearAt(t), wheel: wheelAt(t), steer: follow(TURN, t) * systems.LOCK, run: t * 6,
+    const slot = {}; // how far each gear is engaged; third comes back at the end, so keep the larger
+    SHIFTS.slice(0, -1).forEach(([from, g], i) => { const next = SHIFTS[i + 1][0];slot[g] = Math.max(slot[g] ?? 0, ease(from, from + .03, t) * (next < 20 ? 1 - ease(next - .03, next, t) : 1)); });
+    const apart = ease(11.06, 11.18, t) * (1 - ease(11.33, 11.42, t)), closed = ease(11.9, 12, t);
+    const made = solids.update({box: {made: ease(11.38, 11.52, t) * (seat < .999 ? 1 : 0), closed: seat < .999 ? closed : 0, apart, slot, glow: ease(11.46, 11.52, t) * (1 - ease(11.86, 11.92, t)), input: th, wheel: wheelAt(t)}, corners: Math.max(inSusp, inBrake), hydraulics: inBrake, wheels: ease(14.95, 15.06, t) * (1 - ease(15.2, 15.36, t)), off: ease(15.1, 15.3, t), bump, steer: 0, roll: wheelAt(t) * Math.PI / 180});
+    if (sketch > 0 || first > 0) systems.update({on, seen, reveal, seat, night, solid: {gearbox: made.gearbox, suspension: made.corners, brakes: made.hydraulics}, crank: th, gear: gearAt(t), wheel: wheelAt(t), steer: follow(TURN, t) * systems.LOCK, run: t * 6,
       bump,
       lamps: ease(18.1, 18.24, t) * mix(1, .12, seat), speed: ease(19.45, 20, t)}, car);
     engine.root.visible = seat < .999;
@@ -194,7 +199,6 @@ export function createStoryStage(canvas, onChange) {
     const open = ease(3.8, 4.06, e) * (1 - ease(8, 8.12, e));
     cut.constant = open > 0 ? mix(.3, (Z1 + .5) / 1000, open) : 9;
     // The clutch lets go: flywheel, disc and pressure plate slide apart, then close behind the gearbox.
-    const apart = ease(11.06, 11.2, t) * (1 - ease(11.34, 11.46, t));
     if (apart > 0) { G.clutchDisc.position.z -= 95 * apart;G.clutchPressurePlate.position.z -= 210 * apart; }
     const flash = charge.update(th, ease(3.92, 4.02, e) * (1 - ease(7.9, 8, e)));
     renderer.render(scene, camera);

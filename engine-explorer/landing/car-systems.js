@@ -244,7 +244,8 @@ export function buildSystems() {
   // Named places the page can label, in engine millimetres.
   const anchors = {
     wheelbase: V((F + R) / 2, 40, 900), length: V(420, -70, 900),
-    clutch: V(800, 440, -400), gears: V(855, 398, -560), diff: V(F, 300, -400),
+    clutch: V(800, 440, -400), gears: V(855, 398 + 47, -490), diff: V(F + 66, 304, -440), shiftFork: V(766, 406, -536), synchro: V(800, 330 - 40, -536),
+    flywheelPin: V(800, 330 + 128, -290), discPin: V(800, 330 + 104, -402), platePin: V(800, 330 - 96, -533), release: V(800, 330 + 34, -650),
     joint: V(F, WHEEL_H, -640), halfshaft: V(F, WHEEL_H, 420), upperArm: V(F - 50, 656, 530), lowerArm: V(F, 186, 600), spring: V(F - 40, 560, 510), knuckle: V(F + 12, 480, 630), radiusRod: V(F - 200, 218, 540), trailingArm: V(R - 420, 262, 585), rearArms: V(R + 70, 226, 330),
     rack: V(RACK.s, RACK.h, 0), column: V(1600, 700, 357), disc: V(F + 40, WHEEL_H + 98, 765), caliper: V(F - 145, WHEEL_H + 20, 780), hub: V(F, WHEEL_H - 40, 785), booster: V(1260, 884, 400), master: V(1060, 770, 418), modulator: V(1115, 815, -486),
     tank: V(3200, 330, 0), catalyst: V(1660, 200, -55), muffler: V(4180, 300, -330), radiator: V(330, 330, 300), fan: V(404, 450, -175), heater: V(1460, 680, 0),
@@ -277,7 +278,7 @@ export function buildSystems() {
     const q = RATIOS[s.gear - 1], input = s.crank * D2R;
     spinMain.rotation.z = input;spinCounter.rotation.z = -input / q;spinDiff.rotation.z = input / q / FINAL;
     for (const h of halves) h.rotation.z = s.wheel * D2R;
-    pairs.forEach((p, i) => { const on = s.on.gearbox ?? 0, mine = i === s.gear - 1 && on > .3;p.lit.color.copy(RED);p.lit.opacity = on;fade(p.dim, Math.max(on, (s.seen.gearbox ?? 0) * (1 - s.seat)) * .42, s.night);for (const m of p.meshes) m.material = mine ? p.lit : p.dim; });
+    const box0 = 1 - (s.solid?.gearbox ?? 0);pairs.forEach((p, i) => { const on = (s.on.gearbox ?? 0) * box0, mine = i === s.gear - 1 && on > .3;p.lit.color.copy(RED);p.lit.opacity = on;fade(p.dim, Math.max(on, (s.seen.gearbox ?? 0) * (1 - s.seat) * box0) * .42, s.night);for (const m of p.meshes) m.material = mine ? p.lit : p.dim; });
     for (const f of fans) f.rotation.x = s.run * 26;
     for (const g of glows) g.material.opacity = s.lamps;
     panel.opacity = s.seat;veil.visible = s.seat > .01;for (const d of dials) d.material.opacity = s.seat * .55;

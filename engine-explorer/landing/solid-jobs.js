@@ -2,8 +2,9 @@
 import {MeshoptSimplifier as Simplifier} from 'meshoptimizer/simplifier';
 import {buildAxle} from './solid-corners.js';
 import {buildHydraulics, buildWheel} from './solid-brakes.js';
+import {buildBell, buildCase, buildClutchLines, buildGears, buildRelease} from './solid-gearbox.js';
 
-export const JOBS = {front: Q => buildAxle(true, Q), rear: Q => buildAxle(false, Q), wheel: buildWheel, hydraulics: buildHydraulics};
+export const JOBS = {gears: buildGears, bell: buildBell, case: buildCase, release: buildRelease, lines: buildClutchLines, front: Q => buildAxle(true, Q), rear: Q => buildAxle(false, Q), wheel: buildWheel, hydraulics: buildHydraulics};
 
 /** the same surface with fewer triangles: flat faces lose most of theirs, curves and edges keep them */
 export function slim({position, normal, uv, index}, error) {
