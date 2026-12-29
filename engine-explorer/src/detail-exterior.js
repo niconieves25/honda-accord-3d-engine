@@ -103,7 +103,7 @@ export function detailExterior({G, M, add, at, tube, cylZ, cylX, bolt, L, CYL, D
     bolt('plenum',x,seamY+8,z,'y',5);
   }
   const emblemMat=new THREE.MeshStandardMaterial({map:intakeEmblem(),roughness:.52,metalness:.7});
-  const emblem=at(add('plenum',new THREE.PlaneGeometry(162,29),emblemMat),PX,PY+39,-22);emblem.rotation.x=-Math.PI/2;emblem.rotation.z=Math.PI/2;
+  const emblem=at(add('plenum',new THREE.PlaneGeometry(162,29),emblemMat),PX,PY+39,-22);emblem.rotation.x=-Math.PI/2;emblem.rotation.z=-Math.PI/2; // reads from the front (exhaust) side, like the cover
   for(const z of [-172,133])box('plenum',[122,7,9],[PX,PY+37,z],M.castLight,2);
   for(const cy of CYL){
     // Long primary passages remain open. Short secondary passages join the same

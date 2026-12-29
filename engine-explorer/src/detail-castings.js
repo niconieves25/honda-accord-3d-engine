@@ -6,6 +6,31 @@
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import * as THREE from 'three';
 
+// Cut every triangle of a flat (x,y) shape that crosses the line x=c.
+function splitAtX(geo,c) {
+  const pos=[...geo.attributes.position.array],out=[],cuts=new Map(),src=geo.index;
+  const cut=(a,b)=>{
+    const key=a<b?`${a},${b}`:`${b},${a}`;
+    if(!cuts.has(key)){const t=(c-pos[a*3])/(pos[b*3]-pos[a*3]);cuts.set(key,pos.length/3);pos.push(c,pos[a*3+1]+t*(pos[b*3+1]-pos[a*3+1]),0);}
+    return cuts.get(key);
+  };
+  const side=i=>Math.abs(pos[i*3]-c)<1e-6?0:Math.sign(pos[i*3]-c);
+  for(let i=0;i<src.count;i+=3){
+    const tri=[src.getX(i),src.getX(i+1),src.getX(i+2)];
+    for(const keep of [-1,1]){
+      if(!tri.some(v=>side(v)===keep))continue;
+      const poly=[];
+      tri.forEach((a,k)=>{const b=tri[(k+1)%3];if(side(a)!==-keep)poly.push(a);if(side(a)*side(b)<0)poly.push(cut(a,b));});
+      for(let k=1;k+1<poly.length;k++)out.push(poly[0],poly[k],poly[k+1]);
+    }
+  }
+  const split=new THREE.BufferGeometry();
+  split.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  split.setAttribute('normal',new THREE.Float32BufferAttribute(new Float32Array(pos.length),3));
+  split.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(pos.length/3*2),2));
+  split.setIndex(out);return split;
+}
+
 export function detailCastings(ctx) {
   const {G,M,add,at,tube,cylZ,cylX,bolt,L,CYL,DECK,SPEC,ASSUMED,liners,camPulley} = ctx;
   const V = (x,y,z) => new THREE.Vector3(x,y,z);
@@ -143,12 +168,13 @@ export function detailCastings(ctx) {
   for(const c of CYL)hole(outline,66,c.z,18.5);
   hole(outline,-40,160,23);
   const roofY=x=>y1-(x>35?(x-35)*.27:Math.max(0,-x-85)*.22);
-  const topGeo=new THREE.ShapeGeometry(outline,32);const tp=topGeo.attributes.position;
+  // The roof folds at x=35 and x=-85. Splitting triangles there keeps the lettering flat.
+  const topGeo=splitAtX(splitAtX(new THREE.ShapeGeometry(outline,32),35),-85);const tp=topGeo.attributes.position;
   // UV maps the original F22A6 Honda/16 VALVE texture over the real roof mesh.
   const uv=topGeo.attributes.uv;
   for(let i=0;i<tp.count;i++) {
     const x=tp.getX(i),z=tp.getY(i);tp.setXYZ(i,x,roofY(x),z);
-    uv.setXY(i,(z-(z0+22))/(bl-44),(87-x)/190);
+    uv.setXY(i,(z-(z0+22))/(bl-44),(x+103)/190);
   }
   const ti=topGeo.index;for(let i=0;i<ti.count;i+=3){const b=ti.getX(i+1);ti.setX(i+1,ti.getX(i+2));ti.setX(i+2,b);}
   topGeo.computeVertexNormals();
@@ -197,7 +223,7 @@ export function detailCastings(ctx) {
   upperCover.moveTo(-73,201);upperCover.lineTo(-72,310);
   upperCover.bezierCurveTo(-69,356,-40,371,0,373);
   upperCover.bezierCurveTo(39,373,68,354,73,316);
-  upperCover.lineTo(88,217);upperCover.quadraticCurveTo(89,205,75,204);
+  upperCover.lineTo(112,217);upperCover.quadraticCurveTo(113,205,99,204);
   upperCover.lineTo(61,204);upperCover.lineTo(61,225);upperCover.lineTo(8,225);upperCover.lineTo(8,201);upperCover.closePath();
   const coverMat=M.plasticPlain;
   at(add('timingCoverUpper',extrude(upperCover,7,2.2),coverMat),0,0,246);
@@ -207,31 +233,31 @@ export function detailCastings(ctx) {
     for(const s of [-1,1])rib('timingCoverUpper',[s*23,y,255],[s*half,y,255],1.2,1.3,coverMat);
   }
   at(add('timingCoverUpper',new RoundedBoxGeometry(40,114,2,2,4),coverMat),0,295,257);
-  for(const [x,y] of [[-67,207],[77,215],[64,242]]){washer('timingCoverUpper',x,y,256,'z',9,4,coverMat);bolt('timingCoverUpper',x,y,259,'z',5.5,M.darkSteel);}
+  for(const [x,y] of [[-67,207],[101,215],[86,262]]){washer('timingCoverUpper',x,y,256,'z',9,4,coverMat);bolt('timingCoverUpper',x,y,259,'z',5.5,M.darkSteel);}
   const lower=new THREE.Shape();
-  lower.moveTo(-91,207);lower.lineTo(6,207);lower.lineTo(6,228);lower.lineTo(61,228);lower.lineTo(61,207);lower.lineTo(95,207);
-  lower.quadraticCurveTo(134,202,134,178);lower.lineTo(134,26);lower.quadraticCurveTo(104,-30,61,-62);
-  lower.lineTo(-47,-65);lower.quadraticCurveTo(-104,-44,-105,17);lower.lineTo(-108,173);lower.quadraticCurveTo(-109,201,-91,207);lower.closePath();
+  lower.moveTo(-103,207);lower.lineTo(6,207);lower.lineTo(6,228);lower.lineTo(61,228);lower.lineTo(61,207);lower.lineTo(108,207);
+  lower.quadraticCurveTo(143,202,143,178);lower.lineTo(143,32);lower.quadraticCurveTo(122,-14,58,-68);
+  lower.lineTo(-47,-68);lower.quadraticCurveTo(-94,-34,-117,50);lower.lineTo(-118,173);lower.quadraticCurveTo(-119,201,-103,207);lower.closePath();
   hole(lower,0,0,25);
   at(add('timingCoverLower',extrude(lower,8,3),coverMat),0,0,242);
   tube('timingCoverLower',lower.getPoints(36).map(p=>[p.x,p.y,253]),2,coverMat,null,120,6);
-  for(const [x,y,r] of [[-72,92,27],[106,60,25],[52,70,19]]) {
+  for(const [x,y,r] of [[-72,92,27],[106,60,25],[24.9,108,19]]) {
     at(add('timingCoverLower',cylZ(r,9,32),coverMat),x,y,254);
     at(add('timingCoverLower',annulus(r+5,r+2,2),coverMat),x,y,253);
   }
   at(add('timingCoverLower',annulus(39,25,10),coverMat),0,0,253);
   for(const y of [164,176,188])rib('timingCoverLower',[-80,y,253],[70,y,253],1.4,1.8,coverMat);
-  for(const [x,y]of[[-94,170],[98,180],[-94,3],[94,22],[-48,-54]])bolt('timingCoverLower',x,y,255,'z',5,M.darkSteel);
+  for(const [x,y]of[[-107,170],[133,180],[-98,3],[122,14],[-48,-56]])bolt('timingCoverLower',x,y,255,'z',5,M.darkSteel);
 
   // Cam sprocket: actual open spoke windows rather than painted-on dark discs.
   camPulley.clear();
-  const wheel=new THREE.Shape();wheel.absarc(0,0,52,0,TAU,false);hole(wheel,0,0,9);
-  for(let k=0;k<5;k++){const a=k/5*TAU;hole(wheel,Math.cos(a)*32,Math.sin(a)*32,10);}
+  const wheel=new THREE.Shape();wheel.absarc(0,0,58,0,TAU,false);hole(wheel,0,0,9);
+  for(let k=0;k<5;k++){const a=k/5*TAU;hole(wheel,Math.cos(a)*36,Math.sin(a)*36,12);}
   at(add('camPulley',extrude(wheel,8,0.7),M.darkSteel,camPulley),0,0,-4);
-  add('camPulley',annulus(54,49,22),M.steel,camPulley);
+  add('camPulley',annulus(60,55,22),M.steel,camPulley);
   // The rendering tessellation is not a claimed OEM tooth count.
   const teeth=new THREE.Shape();
-  for(let k=0;k<=192;k++){const a=k/192*TAU,r=k%4<2?54.2:52.8;k?teeth.lineTo(Math.cos(a)*r,Math.sin(a)*r):teeth.moveTo(r,0);}teeth.closePath();hole(teeth,0,0,50);
+  for(let k=0;k<=192;k++){const a=k/192*TAU,r=k%4<2?60.2:58.8;k?teeth.lineTo(Math.cos(a)*r,Math.sin(a)*r):teeth.moveTo(r,0);}teeth.closePath();hole(teeth,0,0,56);
   at(add('camPulley',extrude(teeth,20),M.darkSteel,camPulley),0,0,-10);
   add('camPulley',cylZ(11,15,6),M.steel,camPulley).position.z=5;
   // Front oil pump cast bolt bosses. No unverified pump internals are asserted.
