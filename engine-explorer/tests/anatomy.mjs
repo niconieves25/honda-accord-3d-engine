@@ -4,6 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {oemSourceUrl} from '../src/oem-source.js';
 import {CATALOG,CATALOG_SYSTEMS,REMOVED_COMPONENTS,LEGACY_COMPONENT_ALIASES,CATALOG_REFERENCE_ROOT} from '../src/anatomy/catalog.js';
 import {PARTS,SYSTEMS} from '../src/parts.js';
 import {buildFigure,renderSvg} from '../src/anatomy/figures.mjs';
@@ -56,6 +57,7 @@ for(const item of CATALOG){
    db.set(key,JSON.parse(fs.readFileSync(source,'utf8')));
   }
   const found=db.get(key).parts.some(p=>p.callout===String(ref.callout)&&p.part_number===ref.pn);
+  check(db.get(key).source_url===oemSourceUrl(ref.diagram,ref.market),`${tag}: OEM link differs from the recorded source ${key}`);
   check(found,`${tag}: OEM callout/number mismatch ${ref.diagram} #${ref.callout} ${ref.pn}`);
   references++;
  }

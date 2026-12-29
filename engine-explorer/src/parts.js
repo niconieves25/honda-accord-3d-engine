@@ -1,7 +1,6 @@
 // Active F22A6 assembly registry. Catalogue references identify assembly relationships;
 // dimensions reconstructed from illustrations are not manufacturing measurements.
 // KA is a source listing, NOT an assertion of the car's emissions market.
-export const REFERENCE_ROOT = '../Honda Reference Library/F22A6_1993_5MT/01_OEM_Diagrams/';
 export const SYSTEMS = ['exterior','bottom','balance','head','timing','intake','exhaust','ignition','oil','cooling','accessory','manual'];
 export const PARTS = [
   {

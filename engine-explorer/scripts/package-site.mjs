@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {project} from './presentation.mjs';
 
-// Preserve the local URL layout, including all existing component and OEM links.
+// Preserve the local URL layout.
 const destination=path.join(project,'dist');
 fs.rmSync(destination,{recursive:true,force:true});
 fs.mkdirSync(path.join(destination,'engine-explorer'),{recursive:true});
@@ -25,10 +25,4 @@ for(const language of ['', 'en']){
     fs.copyFileSync(path.join(folder,file),path.join(target,file));
   }
 }
-const references='Honda Reference Library/F22A6_1993_5MT';
-const diagrams='01_OEM_Diagrams';
-fs.cpSync(path.join(project,'..',references,diagrams),path.join(destination,references,diagrams),{
-  recursive:true,
-  filter:source=>fs.statSync(source).isDirectory()||/\.(png|json)$/i.test(source)
-});
-console.log('Packaged landing, both dashboards, bilingual media and OEM references into dist/');
+console.log('Packaged landing, both dashboards and bilingual media into dist/');

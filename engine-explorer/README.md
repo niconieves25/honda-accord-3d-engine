@@ -60,7 +60,7 @@ The media manifest records engine identity and a source revision hash. URLs incl
 
 ## Evidence and limits
 
-The active reference package contains 26 assembly categories for each of the KA and KL 1993 EX sedan 5MT catalogues: **52 OEM diagrams**, saved catalogue pages and structured rows, **60 service-part photographs**, a limited exterior comparison photo, Honda's 1993 owner manual and brochure, a service excerpt, specification evidence, source hashes, the KA/KL comparison and a component reuse/rebuild audit.
+The active reference package contains 26 assembly categories for each of the KA and KL 1993 EX sedan 5MT catalogues: records of **52 OEM diagrams** (the images are kept privately and links open the public catalogue pages), saved catalogue pages and structured rows, the manifest of **60 service-part photographs** and a limited exterior comparison photo (images kept privately), Honda's 1993 owner manual and brochure, a service excerpt, specification evidence, source hashes, the KA/KL comparison and a component reuse/rebuild audit.
 
 Start with `../Honda Reference Library/F22A6_1993_5MT/04_Reports/reference_report.html`. Individual rows distinguish documented facts, visual reconstruction and approximation. Exploded plates establish assembly relationships; they are not scaled manufacturing drawings. KA and KL references are both retained; a displayed KA part number does not confirm that the owner's car is a federal-emissions vehicle.
 

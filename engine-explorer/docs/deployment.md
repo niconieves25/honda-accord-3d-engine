@@ -4,7 +4,7 @@
 - Vercel project: `honda-accord-1993`
 - Intended domain: `proyectohonda.jniconieves.me`
 - Vercel root directory: `engine-explorer`
-- Include source files outside the root directory: enabled, for the sibling OEM reference library.
+- Include source files outside the root directory: enabled, for the landing page in the repository root.
 - Install: `npm ci`
 - Build: `npm run build`
 - Output: `dist`
@@ -18,7 +18,6 @@ Public layout:
 /engine-explorer/index.html             complete engine / motor completo
 /engine-explorer/anatomy.html?piece=…    individual components / piezas
 /engine-explorer/anatomy-media/f22a6/    videos, posters and captions / subtítulos
-/Honda Reference Library/F22A6_1993_5MT/01_OEM_Diagrams/   OEM diagrams
 ```
 
 Keep the local project layout unchanged. `scripts/package-site.mjs` copies only the active publishable assets to `dist/`; credentials, Node dependencies, tests and previous-version archives are not served.
