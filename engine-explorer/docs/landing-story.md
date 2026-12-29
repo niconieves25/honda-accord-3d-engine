@@ -17,6 +17,7 @@ The eleven parts, in the owner's order: body, engine, clutch and gearbox, front-
 | `landing/solid-drive.js` | Half-shafts, joints and intermediate shaft; steering rack, tie rods, column, wheel, pipes and reservoir. |
 | `landing/solid-fuel.js` | Tank, straps, filler, fuel pipes, filter, canister, air box; exhaust from the manifold flange to the tips. |
 | `landing/solid-cooling.js` | Radiator, fans, hoses, coolant bottle, water valve; condenser, compressor, A/C pipes, heater, evaporator, blower. |
+| `landing/solid-electric.js` | Battery, starter, relay and fuse boxes, looms, lamps, horns, wipers, washer. |
 | `landing/solid-jobs.js` | Runs in a worker: builds the parts, then removes triangles from flat faces (meshoptimizer). |
 | `landing/solids.js` | Puts the finished parts on the page, turns the drawing into metal and moves them. |
 | `landing/softboxes.js` | Studio light, shared with `app-simple/`. |
@@ -27,7 +28,7 @@ The eleven parts, in the owner's order: body, engine, clutch and gearbox, front-
 ## What is and is not accurate
 
 - The engine is the explorer's reconstruction, with the same limits. No geometry was changed.
-- Clutch controls, gearbox, driveshafts, steering, fuel, exhaust, cooling, suspension, brakes and wheels are solid parts modelled from the factory frame chart and the 1993 EX 5-speed parts catalogue. The comment at the top of `solid-corners.js`, `solid-brakes.js`, `solid-gearbox.js`, `solid-drive.js`, `solid-fuel.js` and `solid-cooling.js` lists the sources and names every dimension that is approximate.
+- Clutch controls, gearbox, driveshafts, steering, fuel, exhaust, cooling, electrics, suspension, brakes and wheels are solid parts modelled from the factory frame chart and the 1993 EX 5-speed parts catalogue. The comment at the top of `solid-corners.js`, `solid-brakes.js`, `solid-gearbox.js`, `solid-drive.js`, `solid-fuel.js`, `solid-cooling.js` and `solid-electric.js` lists the sources and names every dimension that is approximate.
 - The other systems in `car-systems.js` are still sketches: positions and shapes are approximate until each one is modelled from its drawings.
 - No Honda drawing, plate or manual page is stored here; only shapes and measurements read from them.
 - To stay smooth, solid parts are drawn only in their own sections, phones get a coarser mesh, and engine parts sealed inside the closed engine are not drawn.

@@ -39,7 +39,7 @@ const shoulder = curve([[70, 660], [240, 722], [650, 800], [1250, 872], [2400, 9
 const width = curve([[0, 560], [70, 640], [200, 755], [450, 822], [1000, 846], [2400, 852], [3700, 846], [4300, 812], [4600, 735], [4704, 610]]);
 
 /** the body skin: k = 0 centreline, .42 roof rail, .66 shoulder, 1 sill */
-function skin(s, k) {
+export function skin(s, k) {
   const ht = top(s), hs = shoulder(s), w = width(s), cabin = clamp((ht - hs - 90) / 330);
   const rail = mix(w * .84, 585, cabin), drop = mix(16, 42, cabin);
   const P = [[0, ht], [rail * .62, ht - drop * .22], [rail, ht - drop], [w * .985, hs], [w, hs - 175], [w * .985, 430], [w * .93, 225]];
@@ -53,6 +53,11 @@ const planFront = z => 235 * Math.pow(Math.abs(z) / 800, 3);
 const noseAt = curve([[215, 70], [300, 28], [430, 4], [545, 0], [575, 34], [640, 46], [700, 74]]);
 const tailAt = curve([[230, 90], [330, 30], [450, 4], [590, 0], [625, 40], [900, 62], [980, 88]]);
 
+/** points on the nose and the tail, at height h and z from the centre */
+export const nose = (z, h) => new THREE.Vector3(noseAt(h) + planFront(z) - CRANK_S, h - CRANK_H, z), tail = (z, h) => new THREE.Vector3(4704 - tailAt(h) - planFront(z) * .62 - CRANK_S, h - CRANK_H, z);
+/** height of the bodywork seen from above at station s, z from the centre */
+export function over(s, z) { let a = 0, b = .66;for (let i = 0; i < 24; i++) { const m = (a + b) / 2;if (skin(s, m)[0] < Math.abs(z)) a = m;else b = m; } return skin(s, a)[1]; }
+
 export function buildCar() {
   const heavy = [], fine = [];
   const V = (s, h, z) => new THREE.Vector3(s - CRANK_S, h - CRANK_H, z);
@@ -65,7 +70,6 @@ export function buildCar() {
     for (const side of [1, -1]) stroke(into, pts.map(p => { const [z, h] = skin(p.x * 1000, p.y); return V(p.x * 1000, h, z * side); }));
   };
   const both = (into, f, a, b, n) => { for (const side of [1, -1]) stroke(into, run(u => f(u, side), a, b, n)); };
-  const nose = (z, h) => V(noseAt(h) + planFront(z), h, z), tail = (z, h) => V(4704 - tailAt(h) - planFront(z) * .62, h, z);
 
   // silhouette and long lines
   stroke(heavy, run(s => V(s, top(s), 0), 74, 4650, 160));

@@ -222,6 +222,9 @@ export function finishes(build) {
     leather: std('#26282a', .72, 0),
     resin: std('#6c7073', .56, .04), // moulded boxes and ducts
     black: std('#1d1f21', .55, .1),
+    signal: std('#b5121f', .4, 0), amber: std('#f08a1c', .22, 0, {emissive: '#ff7a10', emissiveIntensity: 0}), redLens: std('#a80f18', .18, 0, {emissive: '#ff1a10', emissiveIntensity: 0}),
+    yellow: std('#e2b526', .42, 0), blue: std('#2b63b8', .42, 0), green: std('#2f8f58', .42, 0),
+    lens: std('#f4f8fa', .06, 0, {transparent: true, opacity: .3, depthWrite: false}), bulb: std('#fffdf4', .2, 0, {emissive: '#fff0cf', emissiveIntensity: 0}),
     lining: std('#4a4540', .95, .05),
     wheel: std('#dfe1e2', .3, .45),
   };

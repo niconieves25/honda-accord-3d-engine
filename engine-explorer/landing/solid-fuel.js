@@ -74,7 +74,7 @@ export function buildExhaust(Q) {
   for (const z of [-292, -362]) k.add('tube', bent([V(4404, 300, z), V(4470, 300, z), V(4520, 292, z), V(4600, 288, z)], 18, {seg: 20})).add('chrome', turned(V(4556, 290, z), P(1, -.03, 0), [[0, 19], [0, 22], [100, 22], [100, 20], [30, 19.5]], 44)).add('zinc', bolt(V(4572, 266, z), P(0, -1, 0), 6));
   hanger(k, V(3560, 400, -340), V(3540, 336, -396), 40);hanger(k, V(4430, 398, -230), V(4400, 340, -262), 40);
   // Pressed baffles between the hot parts and the floor.
-  const arch = (s0, s1, z0, z1, h0, h1, wide, tall, ribs) => sheet((u, v) => { const a = v * 2 - 1, r = Math.max(0, Math.sin(u * TAU * ribs)) ** 4 * 5 * (1 - a * a);return P(s0 + (s1 - s0) * u - CRANK_S, h0 + (h1 - h0) * u - CRANK_H + tall * (1 - Math.abs(a) ** 3.2) + r, z0 + (z1 - z0) * u + a * wide); }, ribs * 10, 24, 1.4).scale(1, 1, 1);
+  const arch = (s0, s1, z0, z1, h0, h1, wide, tall, ribs) => sheet((u, v) => { const a = v * 2 - 1, r = Math.max(0, Math.sin(u * TAU * ribs)) ** 4 * 5 * (1 - a * a);return P(s0 + (s1 - s0) * u - CRANK_S, h0 + (h1 - h0) * u - CRANK_H + tall * (1 - Math.abs(a) ** 3.2) + r, z0 + (z1 - z0) * u + a * wide); }, ribs * 10, 24, 1.4);
   k.add('shield', arch(1640, 2650, 42, 0, 236, 250, 96, 52, 16), arch(3930, 4400, -330, -330, 330, 330, 150, 78, 7));
   k.add('shield', sheet((u, v) => { const r = Math.max(0, Math.sin(v * TAU * 6)) ** 4 * 4;return P(2912 - CRANK_S + r + 6 * Math.sin(u * Math.PI), 200 - CRANK_H + u * 150, 20 - v * 330); }, 16, 60, 1.4));
   k.into(root, O);return root;

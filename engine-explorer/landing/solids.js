@@ -7,9 +7,9 @@ import {finishes, rising} from './solid.js';
 import {KING_Z, poseDrive, poseSteering} from './solid-drive.js';
 import {FINAL_TEETH, TEETH} from './solid-gearbox.js';
 
-const PARTS = ['gears', 'bell', 'case', 'release', 'lines', 'drive', 'steering', 'front', 'rear', 'wheel', 'hydraulics', 'exhaust', 'fuel', 'cooling', 'climate'];
+const PARTS = ['gears', 'bell', 'case', 'release', 'lines', 'drive', 'steering', 'front', 'rear', 'wheel', 'hydraulics', 'exhaust', 'fuel', 'cooling', 'climate', 'electric'];
 // Systems that simply rise from the road: which parts belong to each, and the heights they rise between.
-const PLAIN = {fuel: {parts: ['exhaust', 'fuel'], low: -.24, high: .56}, cooling: {parts: ['cooling', 'climate'], low: -.12, high: .56}};
+const PLAIN = {fuel: {parts: ['exhaust', 'fuel'], low: -.24, high: .56}, cooling: {parts: ['cooling', 'climate'], low: -.12, high: .56}, electric: {parts: ['electric'], low: -.12, high: .74}};
 const LOW = -.36, HIGH = .5; // metres: from the road to above the damper tops
 
 export function buildSolids(onReady) {
@@ -26,7 +26,7 @@ export function buildSolids(onReady) {
       const g = new THREE.Group();g.position.fromArray(n.at);g.quaternion.fromArray(n.turn);g.scale.fromArray(n.size);made.push(g);if (n.name) named[n.name] = g;if (n.parent >= 0) made[n.parent].add(g);
       for (const m of n.meshes) {
         const geo = new THREE.BufferGeometry();for (const [k, s] of [['position', 3], ['normal', 3], ['uv', 2]]) geo.setAttribute(k, new THREE.BufferAttribute(m[k], s));geo.setIndex(new THREE.BufferAttribute(m.index, 1));
-        const mesh = new THREE.Mesh(geo, set[m.finish]);mesh.name = m.finish;mesh.castShadow = mesh.receiveShadow = true;g.add(mesh);
+        const mesh = new THREE.Mesh(geo, set[m.finish]);mesh.name = m.finish;mesh.castShadow = mesh.receiveShadow = m.finish !== 'lens';g.add(mesh);
       }
     }
     return {group: made[0], named};
@@ -83,6 +83,7 @@ export function buildSolids(onReady) {
     const d = drive ? s.drive : 0, st = steering ? s.steering : 0;
     const rest = {};for (const [id, p] of Object.entries(plain)) { const k = rest[id] = p.parts.every(x => ready[x]) ? s.plain[id] ?? 0 : 0;p.at.value = k >= 1 ? 9 : lerp(p.low, p.high, k);for (const q of p.groups) q.visible = k > .001; }
     for (const f of ['fanR', 'fanC']) if (plain.cooling.named[f]) plain.cooling.named[f].rotation.x = s.fans;
+    { const L = plain.electric.set;L.bulb.emissiveIntensity = 3 * s.lamps;L.redLens.emissiveIntensity = 1.5 * s.lamps;L.amber.emissiveIntensity = .9 * s.lamps; }
     const g = gearbox(s.box);root.visible = Math.max(...Object.values(rest), c, s.wheels, g, s.box.apart, d, st) > .001;if (!root.visible) return {corners: c, hydraulics: h, gearbox: g, drive: d, steering: st, ...rest};
     rise.value = c >= 1 ? 9 : lerp(LOW, HIGH, c);rollOff.value = s.wheels >= 1 ? 9 : lerp(LOW, .02, s.wheels);
     if (drive && (drive.group.visible = d > .001)) { driveRise.value = d >= 1 ? 9 : lerp(-.12, .1, d);poseDrive(drive.named, s.bump, s.road, s.roll); }

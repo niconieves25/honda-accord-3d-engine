@@ -11,6 +11,7 @@ import {LineSegmentsGeometry} from 'three/addons/lines/LineSegmentsGeometry.js';
 import {LineMaterial} from 'three/addons/lines/LineMaterial.js';
 import {BRAKE_PATHS} from './solid-brakes.js';
 import {COLD, FANS, HEAT_BACK, HEAT_IN, HEAT_OUT, HOT} from './solid-cooling.js';
+import {LOOMS} from './solid-electric.js';
 import {GAS, PETROL} from './solid-fuel.js';
 import {AXLES, CRANK_H, CRANK_S, DAY, DEEP, fade, INK, PALE, SIDE, TRACK, WHEEL_H} from './car-lines.js';
 
@@ -196,13 +197,8 @@ export function buildSystems() {
 
   // ---------------------------------------------------------------- electrical
   const elec = system('electric'), glows = [];
-  const PLUS = V(560, 640, -560), FUSE = V(1480, 620, 690);
-  elec.draw(k => { k.box(V(500, 440, -640), V(690, 620, -480));for (const z of [-600, -520]) k.rod(V(560, 620, z), V(560, 645, z), 11);k.box(V(1440, 540, 690), V(1540, 700, 730)); });
-  const wires = [
-    [[PLUS, V(700, 740, -600), V(1200, 760, -560), V(1290, 760, 0), V(1310, 740, 560), FUSE], 34], [[PLUS, V(430, 660, -600), V(240, 640, -590)], 8], [[PLUS, V(400, 560, -420), V(300, 540, 0), V(320, 560, 420), V(240, 640, 590)], 24],
-    [[FUSE, V(1560, 260, 740), V(2500, 240, 760), V(3300, 300, 740), V(3900, 600, 720), V(4560, 820, 580)], 44], [[V(3900, 600, 720), V(4300, 700, 300), V(4300, 700, -300), V(4560, 820, -580)], 22], [[FUSE, V(1600, 800, 560), V(1640, 860, 360)], 8], [[PLUS, V(760, 720, -420), V(800, 690, -330)], 7],
-  ];
-  for (const [path, n] of wires) { elec.draw(k => k.curve(path, 60));elec.flow(path, n, ['#ffd44d', '#ffd44d'], 8); }
+  elec.draw(k => { k.box(V(510, 440, -676), V(682, 620, -448));k.box(V(1430, 480, 696), V(1542, 750, 730));k.box(V(1150, 690, -400), V(1280, 742, -200)); });
+  for (const [path, , n] of Object.values(LOOMS)) { elec.draw(k => k.curve(path, 60));elec.flow(path, n, ['#ffd44d', '#ffd44d'], 7); }
   const glowMap = (() => { const c = document.createElement('canvas');c.width = c.height = 128;const g = c.getContext('2d'), r = g.createRadialGradient(64, 64, 0, 64, 64, 64);r.addColorStop(0, 'rgba(255,255,255,1)');r.addColorStop(.12, 'rgba(255,255,255,.75)');r.addColorStop(.35, 'rgba(255,255,255,.2)');r.addColorStop(1, 'rgba(255,255,255,0)');g.fillStyle = r;g.fillRect(0, 0, 128, 128);return new THREE.CanvasTexture(c); })();
   const glow = (p, color, w, h) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({map: glowMap, color, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, depthTest: false, toneMapped: false}));s.position.copy(p);s.scale.set(w, h, 1);s.renderOrder = 24;elec.group.add(s);glows.push(s); };
   for (const s of [1, -1]) { glow(V(150, 634, s * 600), '#fff1cf', 1250, 900);glow(V(205, 634, s * 690), '#ff9a2e', 420, 330);glow(V(4600, 825, s * 580), '#ff2a1c', 760, 520); }
@@ -253,7 +249,7 @@ export function buildSystems() {
     tieRod: V(1076, 280, 480), upperArm: V(F - 50, 656, 530), lowerArm: V(F, 186, 600), spring: V(F - 40, 560, 510), knuckle: V(F + 12, 480, 630), radiusRod: V(F - 200, 218, 540), trailingArm: V(R - 420, 262, 585), rearArms: V(R + 70, 226, 330),
     rack: V(RACK.s, RACK.h, 0), column: V(1640, 720, 357), disc: V(F + 40, WHEEL_H + 98, 765), caliper: V(F - 145, WHEEL_H + 20, 780), hub: V(F, WHEEL_H - 40, 785), booster: V(1260, 884, 400), master: V(1060, 770, 418), modulator: V(1115, 815, -486),
     tank: V(3190, 400, 0), catalyst: V(1458, 200, 57), muffler: V(4180, 306, -330), radiator: V(338, 640, 250), fan: V(398, 455, -172), heater: V(1600, 790, 26),
-    battery: V(595, 600, -560), fuses: V(1490, 620, 700),
+    battery: V(596, 612, -562), fuses: V(1486, 660, 700), relays: V(1214, 760, -300), starter: V(640, 410, -330), wipers: V(1262, 900, 300),
   };
 
   const LOCK = STEER.turns * 180, tint = new THREE.Color();
