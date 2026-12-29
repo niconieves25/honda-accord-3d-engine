@@ -8,6 +8,7 @@ import {buildCar, ROAD_Y} from './car-lines.js';
 import {buildSystems, FINAL, RATIOS} from './car-systems.js';
 import {buildCharge} from './charge.js';
 import {lighten} from './lighten.js';
+import {buildSolids} from './solids.js';
 import {softboxes} from './softboxes.js';
 
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -44,13 +45,17 @@ const CAMERA = [
   [12.1, 125, 20, 0, 486, 14, 3.9, .14, .01, 1], // drive
   [12.9, 125, 10, 40, 452, 9, 3.9, .14, .01, 1],
   [13.1, 125, 90, 560, 330, 14, 2.9, .15, .01, .9], // suspension
-  [13.45, 125, 90, 560, 322, 12, 2.8, .15, .01, .9],
-  [13.9, 1300, 90, 0, 316, 14, 8, .11, .01, 1.15],
+  [13.45, 125, 90, 560, 318, 12, 2.6, .15, .01, .9],
+  [13.62, 2700, 70, 580, 330, 15, 2.9, .15, .01, .95],
+  [13.76, 2700, 70, 580, 324, 14, 2.8, .15, .01, .95],
+  [13.95, 1300, 90, 0, 316, 14, 8, .11, .01, 1.15],
   [14.1, 640, 220, 60, 306, 34, 4.6, .12, .01, 1], // steering
   [14.9, 640, 220, 60, 292, 42, 4.5, .12, .01, 1],
-  [15.08, 125, 0, 690, 338, 12, 2, .15, .01, .9], // brakes
-  [15.4, 125, 0, 690, 346, 10, 2, .15, .01, .9],
-  [15.92, 1360, 60, 0, 334, 32, 8, .11, .01, 1.15],
+  [15.08, 125, 0, 690, 332, 12, 2.4, .15, .01, .9], // brakes
+  [15.44, 125, 0, 690, 322, 10, 1.7, .15, .01, .9],
+  [15.6, 360, 350, 0, 305, 34, 3.2, .14, .01, 1],
+  [15.76, 360, 350, 0, 298, 34, 3.1, .14, .01, 1],
+  [15.95, 1360, 60, 0, 334, 32, 8, .11, .01, 1.15],
   [16.15, 1450, 60, 0, 398, -20, 7.6, .11, 0, 1.15], // fuel and exhaust, from below
   [16.92, 1500, 60, 0, 418, -26, 7.4, .11, 0, 1.15],
   [17.12, -120, 120, 0, 318, 18, 3.2, .13, .01, 1], // cooling
@@ -82,9 +87,11 @@ const COVER = ['valveCover', 'oilCap', 'plugLeads'];
 const FRONT = ['timingCoverUpper', 'timingCoverLower', 'engineMount', 'crankPulley', 'accessoryBelts', 'psHose', 'timingBelt', 'camPulley', 'crankTimingPulley', 'timingTensioner', 'waterPump', 'balancerBelt', 'balancerAdjuster', 'dipstick', 'psPump', 'alternator'];
 const SIDES = ['plenum', 'intakeDuct', 'throttleBody', 'fuelRail', 'injectors', 'heatShield', 'coolantOutlet', 'distributor', 'oilFilter', 'ignitionCoil', 'iabBody', 'iabButterflies', 'iabShaft', 'iabActuator', 'iabSolenoid', 'iabVacuumTank', 'flywheel', 'clutchDisc', 'clutchPressurePlate', 'runners', 'exhaustManifold', 'thermostat'];
 const LOWER = new Set(['crankshaft', 'crankFlange', 'pistons', 'rings', 'wristPins', 'rods', 'balancerFront', 'balancerRear', 'flywheel']);
+// Sealed inside the closed engine: not worth drawing until it opens.
+const INSIDE = ['pistons', 'rings', 'wristPins', 'rods', 'balancerFront', 'balancerRear', 'camshaft', 'intakeValves', 'exhaustValves', 'exhaustRockers', 'intakeRockers', 'rockerShafts', 'oilPump', 'oilStrainer', 'headGasket', 'timingBelt', 'balancerBelt', 'camPulley', 'crankTimingPulley', 'timingTensioner', 'iabButterflies', 'iabShaft'];
 const LEAVE = {valveCover: [0, 1, 0], oilCap: [0, 1.15, 0], plugLeads: [0, 1.3, 0]};
 
-export function createStoryStage(canvas) {
+export function createStoryStage(canvas, onChange) {
   const renderer = new THREE.WebGLRenderer({canvas, alpha: true, antialias: true, powerPreference: 'high-performance'});
   configureStudioRenderer(renderer);
   renderer.setClearColor(0, 0);
@@ -102,6 +109,7 @@ export function createStoryStage(canvas) {
   // Both faces from the start: the section view then needs no shader change mid-scroll.
   for (const m of [...materials, ...ghosts]) { m.side = THREE.DoubleSide;m.shadowSide = THREE.DoubleSide; }
   const car = buildCar(), systems = buildSystems();scene.add(car.root, systems.root);
+  const solids = buildSolids(g => { const seen = g.visible;g.visible = true;renderer.compile(g, camera, scene);g.visible = seen;onChange?.(); });scene.add(solids.root);
   const charge = buildCharge();scene.add(charge.root, charge.light);
 
   const shade = document.createElement('canvas');shade.width = shade.height = 128;
@@ -118,7 +126,7 @@ export function createStoryStage(canvas) {
   }
 
   const none = new Set(), target = new THREE.Vector3(), point = new THREE.Vector3();
-  const sets = {deep: new Set([...FRONT, ...SIDES, ...COVER]), cover: new Set(COVER), low: null, shell: null};
+  const sets = {deep: new Set([...FRONT, ...SIDES, ...COVER]), cover: new Set(COVER), inside: new Set(INSIDE), low: null, shell: null};
   const all = Object.keys(G), hoses = engine.root.children.filter(g => !g.userData.part); // loose wiring and hoses
 
   sets.low = new Set(all.filter(id => !LOWER.has(id)));
@@ -149,8 +157,13 @@ export function createStoryStage(canvas) {
     car.set(carOn, night);ground.material.opacity = Math.max(first, sketch * .8 * ease(3.4, 7, dist)) * (1 - night);ground.visible = ground.material.opacity > .01;
     on.dims = ease(1.02, 1.2, t) * (1 - ease(1.45, 1.6, t));
     for (const [id, n] of Object.entries(CHAPTER)) if (n > 1) { on[id] = id === 'cabin' ? ease(18.98, 19.3, t) : id === 'gearbox' ? ease(11.36, 11.5, t) * (1 - ease(11.94, 12.06, t)) : during(n, t);seen[id] = t > n + .5 ? 1 : 0;reveal[id] = id === 'gearbox' ? ease(11.36, 11.56, t) : ease(n - .06, n + .26, t); }
-    if (sketch > 0 || first > 0) systems.update({on, seen, reveal, seat, night, crank: th, gear: gearAt(t), wheel: wheelAt(t), steer: follow(TURN, t) * systems.LOCK, run: t * 6,
-      bump: i => 58 * Math.sin((t * 2.6 + (i >> 1) * .22 + (i & 1) * .5) * 2 * Math.PI) * ease(13.02, 13.2, t) * (1 - ease(13.8, 13.96, t)),
+    // The drawing of each corner turns into metal from the road up, and back into a drawing afterwards.
+    if (t > 7) solids.ask();
+    const bump = i => 58 * Math.sin((t * 2.6 + (i >> 1) * .22 + (i & 1) * .5) * 2 * Math.PI) * ease(13.02, 13.2, t) * (1 - ease(13.8, 13.96, t));
+    const inSusp = ease(13.04, 13.26, t) * (1 - ease(13.95, 14.06, t)), inBrake = ease(14.93, 15.03, t) * (1 - ease(15.96, 16.06, t));
+    const made = solids.update({corners: Math.max(inSusp, inBrake), hydraulics: inBrake, wheels: ease(14.95, 15.06, t) * (1 - ease(15.2, 15.36, t)), off: ease(15.1, 15.3, t), bump, steer: 0, roll: wheelAt(t) * Math.PI / 180});
+    if (sketch > 0 || first > 0) systems.update({on, seen, reveal, seat, night, solid: {suspension: made.corners, brakes: made.hydraulics}, crank: th, gear: gearAt(t), wheel: wheelAt(t), steer: follow(TURN, t) * systems.LOCK, run: t * 6,
+      bump,
       lamps: ease(18.1, 18.24, t) * mix(1, .12, seat), speed: ease(19.45, 20, t)}, car);
     engine.root.visible = seat < .999;
     systems.root.visible = sketch > 0 || first > 0;
@@ -159,6 +172,7 @@ export function createStoryStage(canvas) {
     // What is still bolted on.
     const lift = ease(2.86, 3.22, e), crankOnly = ease(7.98, 8.22, e) * (1 - ease(8.86, 9.06, e));
     let hidden = none, ghost = none;
+    if (e < 2.8 || e > 10.05) hidden = sets.inside;
     if (e > 2.8 && e < 8.75) hidden = lift < 1 ? none : sets.cover;
     if (e >= 3.84 && e < 8.75) hidden = sets.deep;
     if (e >= 7.98 && e < 9.06) {
@@ -189,6 +203,6 @@ export function createStoryStage(canvas) {
   /** engine millimetres to CSS pixels */
   const project = (x, y, z) => { point.set(x, y, z).multiplyScalar(.001).project(camera);return [(point.x * .5 + .5) * size.w, (-point.y * .5 + .5) * size.h]; };
   const anchor = id => { const c = systems.anchors[id];if (c) return project(c.x, c.y, c.z);const p = engine.anchorOf(id);return project(p.x, p.y, p.z); };
-  return {pose, resize, anchor, renderer, size};
+  return {solidsReady: () => solids.settled(), pose, resize, anchor, renderer, size};
 }
 export {TDC};

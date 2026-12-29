@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import {LineSegments2} from 'three/addons/lines/LineSegments2.js';
 import {LineSegmentsGeometry} from 'three/addons/lines/LineSegmentsGeometry.js';
 import {LineMaterial} from 'three/addons/lines/LineMaterial.js';
+import {BRAKE_PATHS} from './solid-brakes.js';
 import {AXLES, CRANK_H, CRANK_S, DAY, DEEP, fade, INK, PALE, TRACK, WHEEL_H} from './car-lines.js';
 
 export const RATIOS = [3.307, 1.809, 1.185, .87, .685], FINAL = 4.06;
@@ -166,9 +167,7 @@ export function buildSystems() {
   }
   const MC = V(1190, 770, 400);
   brake.draw(k => { k.turned(V(1290, 770, 400), V(1190, 770, 400), [[0, 105], [46, 118], [70, 100]]);k.rod(MC, V(1040, 770, 400), 22);k.box(V(1060, 796, 372), V(1170, 846, 428));k.path([V(1300, 770, 400), V(1470, 740, 400), V(1560, 420, 400)]);k.box(V(1548, 385, 365), V(1570, 450, 435)); });
-  for (const [path, n] of [[[V(1050, 760, 400), V(980, 640, 480), V(F, 470, 600), V(F + 90, 340, 664)], 8], [[V(1050, 760, 400), V(1180, 690, 200), V(1180, 690, -420), V(F, 470, -600), V(F + 90, 340, -664)], 16], [[V(1050, 760, 400), V(1250, 560, 420), V(1420, 240, 420), V(3000, 240, 420), V(R - 140, 300, 560), V(R + 80, 330, 664)], 30], [[V(1050, 760, 400), V(1250, 560, 390), V(1420, 240, 390), V(3000, 240, 390), V(3300, 300, 0), V(R - 140, 300, -560), V(R + 80, 330, -664)], 34]]) {
-    brake.draw(k => k.curve(path, 70));brake.flow(path, n, ['#ff5a4a', '#ff5a4a'], 9);
-  }
+  for (const [id, n] of [['feed', 14], ['FL', 14], ['FR', 7], ['RL', 34], ['RR', 32]]) { brake.draw(k => k.curve(BRAKE_PATHS[id], 80));brake.flow(BRAKE_PATHS[id], n, ['#ff5a4a', '#ff5a4a'], 9); }
 
   // ---------------------------------------------------------------- fuel and exhaust
   const fuel = system('fuel'), pipe = [V(610, 500, 0), V(590, 330, -10), V(660, 196, -40), V(1000, 186, -70), V(1500, 200, -60), V(2300, 205, -40), V(3000, 210, -80), V(3420, 250, -240), V(3900, 300, -330)];
@@ -246,8 +245,8 @@ export function buildSystems() {
   const anchors = {
     wheelbase: V((F + R) / 2, 40, 900), length: V(420, -70, 900),
     clutch: V(800, 440, -400), gears: V(855, 398, -560), diff: V(F, 300, -400),
-    joint: V(F, WHEEL_H, -640), halfshaft: V(F, WHEEL_H, 420), upperArm: V(F, 500, 580), lowerArm: V(F, 226, 500), spring: V(F, 640, 560),
-    rack: V(RACK.s, RACK.h, 0), column: V(1600, 700, 357), disc: V(F, WHEEL_H + 90, 690), caliper: V(F + 140, WHEEL_H, 690), booster: V(1240, 860, 400),
+    joint: V(F, WHEEL_H, -640), halfshaft: V(F, WHEEL_H, 420), upperArm: V(F - 50, 656, 530), lowerArm: V(F, 186, 600), spring: V(F - 40, 560, 510), knuckle: V(F + 12, 480, 630), radiusRod: V(F - 200, 218, 540), trailingArm: V(R - 420, 262, 585), rearArms: V(R + 70, 226, 330),
+    rack: V(RACK.s, RACK.h, 0), column: V(1600, 700, 357), disc: V(F + 40, WHEEL_H + 98, 765), caliper: V(F - 145, WHEEL_H + 20, 780), hub: V(F, WHEEL_H - 40, 785), booster: V(1260, 884, 400), master: V(1060, 770, 418), modulator: V(1115, 815, -486),
     tank: V(3200, 330, 0), catalyst: V(1660, 200, -55), muffler: V(4180, 300, -330), radiator: V(330, 330, 300), fan: V(404, 450, -175), heater: V(1460, 680, 0),
     battery: V(595, 600, -560), fuses: V(1490, 620, 700),
   };
@@ -259,7 +258,8 @@ export function buildSystems() {
       const on = s.on[id] ?? 0, seen = Math.max(on, s.seen[id] ?? 0);sys.group.visible = seen > .01;
       if (!sys.group.visible) continue;
       const lit = id === 'cabin' || id === 'steering' && s.seat > 0, k = Math.max(on, lit && id === 'steering' ? s.seat : 0);
-      sys.materials.forEach((m, i) => { fade(m, seen * (.34 * (1 - s.seat) + (i ? .3 : .62) * k + .04), s.night);if (!lit) m.color.lerp(tint.copy(RED).lerp(RED_NIGHT, s.night), on * (i ? .7 : 1)); });
+      const line = 1 - (s.solid?.[id] ?? 0);
+      sys.materials.forEach((m, i) => { fade(m, line * seen * (.34 * (1 - s.seat) + (i ? .3 : .62) * k + .04), s.night);if (!lit) m.color.lerp(tint.copy(RED).lerp(RED_NIGHT, s.night), on * (i ? .7 : 1)); });
       // Each system draws itself, stroke by stroke, as its section arrives.
       const drawn = s.seen[id] ? 1 : s.reveal[id] ?? 1;for (const m of sys.drawn) m.geometry.instanceCount = Math.ceil(m.userData.count * drawn);
       for (const f of sys.flows) { f.points.visible = on > .02;if (f.points.visible) { f.points.material.opacity = on;f.points.material.size = f.points.userData.px * size.scale;f.run(s.run * 900 / f.length); } }

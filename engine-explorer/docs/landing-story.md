@@ -10,6 +10,11 @@ The eleven parts, in the owner's order: body, engine, clutch and gearbox, front-
 | `landing/charge.js` | Particles and flame inside cylinder 1. |
 | `landing/car-lines.js` | The car and its wheels drawn as lines. |
 | `landing/car-systems.js` | Every system outside the engine, drawn as lines, with what flows through it and the places the labels point to. |
+| `landing/solid.js` | Workshop for solid parts: castings and forgings as distance fields meshed in the browser, plus turned parts, springs, bolts and finishes. |
+| `landing/solid-corners.js` | Front and rear suspension of one side, with hubs, discs and calipers. The other side is its mirror image. |
+| `landing/solid-brakes.js` | Wheel and tyre, booster, master cylinder, ABS unit, pipes and pedal. |
+| `landing/solid-jobs.js` | Runs in a worker: builds the parts, then removes triangles from flat faces (meshoptimizer). |
+| `landing/solids.js` | Puts the finished parts on the page, turns the drawing into metal and moves them. |
 | `landing/softboxes.js` | Studio light, shared with `app-simple/`. |
 | `landing/lighten.js` | Joins pieces that never move, to cut draw calls. |
 | `landing/copy.js` | Spanish and English text. |
@@ -18,7 +23,10 @@ The eleven parts, in the owner's order: body, engine, clutch and gearbox, front-
 ## What is and is not accurate
 
 - The engine is the explorer's reconstruction, with the same limits. No geometry was changed.
-- Everything in `car-systems.js` is a sketch: positions and shapes are approximate until the drawings for this exact car are in hand. Then each part is to be modelled from them.
+- Suspension, brakes and wheels are solid parts modelled from the factory frame chart and the 1993 EX 5-speed parts catalogue. The comment at the top of `solid-corners.js` and `solid-brakes.js` lists the sources and names every dimension that is approximate.
+- The other systems in `car-systems.js` are still sketches: positions and shapes are approximate until each one is modelled from its drawings.
+- No Honda drawing, plate or manual page is stored here; only shapes and measurements read from them.
+- To stay smooth, solid parts are drawn only in their own sections, phones get a coarser mesh, and engine parts sealed inside the closed engine are not drawn.
 - Sourced figures: 4704 mm length, 2720 mm wheelbase, 1476/1481 mm track, 4.06 final drive, 16.1:1 steering and 3.13 turns. Sources disagree on gears 3 to 5, so only rounded engine turns per wheel turn are shown.
 - The car follows the overall length, width, height and wheelbase of the 1993 sedan. Every contour in between is drawn by eye.
 - Particles and flame illustrate the four strokes. They are not a flow simulation.

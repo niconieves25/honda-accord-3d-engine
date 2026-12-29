@@ -6,9 +6,11 @@ const $ = (s, el = document) => el.querySelector(s), $$ = (s, el = document) => 
 const html = document.documentElement, film = $('.film'), sections = $$('main>section'), panels = sections.map(s => $('.panel', s));
 const pinIds = Object.keys(copy.es.pins);
 // Which section each label of the car belongs to; engine labels appear with the exploded view instead.
-const PIN_AT = {wheelbase: 1, length: 1, gears: 11, diff: 11, joint: 12, halfshaft: 12, upperArm: 13, lowerArm: 13, spring: 13, rack: 14, column: 14, disc: 15, caliper: 15, booster: 15, tank: 16, catalyst: 16, muffler: 16, radiator: 17, fan: 17, heater: 17, battery: 18, fuses: 18};
+const PIN_AT = {wheelbase: 1, length: 1, gears: 11, diff: 11, joint: 12, halfshaft: 12, upperArm: 13, lowerArm: 13, spring: 13, knuckle: 13, radiusRod: 13, trailingArm: 13, rearArms: 13, rack: 14, column: 14, disc: 15, caliper: 15, hub: 15, booster: 15, master: 15, modulator: 15, tank: 16, catalyst: 16, muffler: 16, radiator: 17, fan: 17, heater: 17, battery: 18, fuses: 18};
 // Labels that only make sense for part of their section.
-const PIN_SPAN = {wheelbase: [.1, .45], length: [.1, .45], gears: [.42, .9], diff: [.42, .9], upperArm: [.1, .42], lowerArm: [.1, .42], spring: [.1, .42], disc: [.1, .42], caliper: [.1, .42], booster: [.6, .88]};
+const PIN_SPAN = {wheelbase: [.1, .45], length: [.1, .45], gears: [.42, .9], diff: [.42, .9], upperArm: [.2, .46], lowerArm: [.2, .46], spring: [.2, .46], knuckle: [.2, .46], radiusRod: [.2, .46], trailingArm: [.6, .78], rearArms: [.6, .78], disc: [.32, .46], caliper: [.32, .46], hub: [.32, .46], booster: [.6, .78], master: [.6, .78], modulator: [.6, .78]};
+// Labels that hang to the left when there is room, so they do not cover a neighbour.
+const PIN_LEFT = new Set(['tank', 'spring', 'radiusRod', 'trailingArm', 'caliper', 'master']);
 const pins = Object.fromEntries(pinIds.map(id => { const p = document.createElement('span');p.className = 'pin';p.dataset.part = id;p.append(document.createElement('b'));$('.pins').append(p);return [id, p]; }));
 
 let words = copy.es;
@@ -25,7 +27,7 @@ for (const e of ['pageshow', 'storage']) addEventListener(e, () => translate(get
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 // With reduced motion each section shows one still picture instead of a moving camera.
-const STILLS = [0, 1.3, 2.3, 3.4, 4.5, 5.55, 6.6, 7.12, 8.5, 9.5, 10.5, 11.7, 12.5, 13.35, 14.36, 15.35, 16.5, 17.5, 18.5, 20];
+const STILLS = [0, 1.3, 2.3, 3.4, 4.5, 5.55, 6.6, 7.12, 8.5, 9.5, 10.5, 11.7, 12.5, 13.36, 14.36, 15.4, 16.5, 17.5, 18.5, 20];
 const layers = $('.layers'), links = $$('.layers a'), linkAt = links.map(a => sections.findIndex(s => '#' + s.id === a.hash));
 const slide = $('.slide-type'), slideText = $('span', slide), plate = $('.nameplate'), depth = $('.depth'), scrim = $('.scrim'), ember = $('.ember'), cycle = $('.cycle'), cycleName = $('span', cycle), degrees = $('b', cycle), fill = $('i', cycle), firing = $$('.firing li'), gears = $$('.gears li'), ratio = $('.ratio'), menuButton = $('.menu-button');
 const wide = matchMedia('(min-width:1101px) and (min-aspect-ratio:9/10) and (min-height:621px)');
@@ -35,7 +37,7 @@ const canvas = $('#stage'), pinWidth = {};
 /** Names sit up and to the right of their point; near the edge they slide back along the leader line, and flip only if they must. */
 function placePin(id, px, call) {
   const vw = innerWidth, p = pins[id], room = vw - (wide.matches ? 190 : 8) - px - pinWidth[id];
-  const left = call ? id === 'tank' && px > pinWidth[id] + 45 || px + 45 > vw - (wide.matches ? 190 : 8) : px > vw - (vw > 900 ? 360 : 190);
+  const left = call ? PIN_LEFT.has(id) && px > pinWidth[id] + 45 || px + 45 > vw - (wide.matches ? 190 : 8) : px > vw - (vw > 900 ? 360 : 190);
   p.classList.toggle('left', left);p.firstChild.style.left = call && !left ? `${Math.min(37, Math.max(room, 8 - px)).toFixed(1)}px` : '';
 }
 let boxes = [], vh = 1, vw = 1, slideWidth = 0, stage = null, shown = -1, last = 0, frame = 0, cost = 0, info = {};
@@ -126,7 +128,7 @@ document.fonts?.ready.then(() => { measure();wake(); });
 // Let the page paint its title first; building the engine takes a moment.
 requestAnimationFrame(() => setTimeout(() => {
   try {
-    stage = createStoryStage($('#stage'));
+    stage = createStoryStage($('#stage'), wake);
     $('#stage').addEventListener('webglcontextlost', () => { stage = null;html.classList.add('no-3d');wake(); });
     measure();
     for (const t of [4.5, 7.1, 9.2, 10.5, 11.7, 16.5, 18.5, 19.8]) stage.pose(t); // compile every material before the first scroll
@@ -134,4 +136,4 @@ requestAnimationFrame(() => setTimeout(() => {
   } catch (error) { console.warn('3D is unavailable; showing the still picture.', error);html.classList.add('no-3d'); }
 }, 30));
 // Used by tests/landing-shots.mjs to wait for a settled picture.
-window.__story = {settled: () => stage && !frame, at: () => shown, info: () => ({cost, calls: info.calls, triangles: info.triangles})};
+window.__story = {settled: () => stage && !frame && stage.solidsReady(), at: () => shown, info: () => ({cost, calls: info.calls, triangles: info.triangles})};

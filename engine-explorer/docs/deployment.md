@@ -9,7 +9,7 @@
 - Build: `npm run build`
 - Output: `dist`
 
-The production build uses project-owned, pinned esbuild and Three.js dependencies. It builds the existing dashboards without changing model geometry, then generates a small bilingual landing page from `landing/`.
+The production build uses project-owned, pinned esbuild, Three.js and meshoptimizer dependencies. It builds the existing dashboards without changing model geometry, then generates a small bilingual landing page from `landing/`.
 
 Public layout:
 

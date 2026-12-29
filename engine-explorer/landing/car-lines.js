@@ -116,8 +116,10 @@ export function buildCar() {
   // The four wheels are separate: they roll, steer and ride over bumps. Outside faces +z.
   const tyre = [], rim = [], at = (r, a, z) => new THREE.Vector3(r * Math.cos(a), r * Math.sin(a), z);
   const ring = (into, r, z) => stroke(into, run(a => at(r, a, z), 0, Math.PI * 2, 72));
-  ring(tyre, 304, 88);ring(rim, 304, -98);ring(rim, 208, 94);ring(rim, 190, 80);ring(rim, 44, 88);
-  for (let k = 0; k < 7; k++) for (const e of [-.1, .1]) { const a = k / 7 * Math.PI * 2 + .3; stroke(rim, [at(46, a + e * 2, 88), at(188, a + e, 80)]); }
+  // Smooth 15 inch alloy with a ring of slots and a sunken centre: 1993 EX catalogue, wheel disk, reference 6.
+  ring(tyre, 304, 88);ring(rim, 304, -98);ring(rim, 203, 77);ring(rim, 190, 72);ring(rim, 70, 65);ring(rim, 33, 60);
+  for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2, c = [[142, -.1], [142, .1], [147, .14], [163, .14], [169, .11], [169, -.11], [163, -.14], [147, -.14]].map(([r, b]) => at(r, a + b, 68));stroke(rim, [...c, c[0]]); }
+  for (let k = 0; k < 4; k++) stroke(rim, run(a => at(57.15, (k + .5) * Math.PI / 2, 66).add(at(10, a, 0)), 0, Math.PI * 2, 14));
   const wheels = [];
   for (const axle of AXLES) for (const side of [1, -1]) {
     const hub = new THREE.Group(), spin = new THREE.Group(), face = new THREE.Group();
