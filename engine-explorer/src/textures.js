@@ -65,8 +65,9 @@ export const coverTop = () =>
       g.fillStyle = `rgba(90,90,85,${r() * 0.06})`;
       g.fillRect(r() * w, r() * h, 2, 2);
     }
-    // the lettering block sits on the intake-side half of the cover (the top of this texture)
-    const cy = h * 0.3;
+    // the lettering sits between the cap-nut row and the plug wells; the top of this
+    // texture is the intake side, so it reads from the exhaust (front) of the car
+    const cy = h * 0.45;
     const emboss = (draw) => {
       g.save();
       g.translate(2, 3);

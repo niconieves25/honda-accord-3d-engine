@@ -79,7 +79,7 @@ export function detailComponents(c) {
 
   install('gasket-oil-cap',{position:[-40,L.coverY[1]+1,160],scale:[.65,.3,.65]});
   for(const [i,z] of [-14.8,14.8].entries())install('washer-thrust',{position:[0,0,z],rotation:[Math.PI/2,0,0],scale:[1,.7,1],instance:i});
-  install('spring-timing-adjuster',{position:[-53,105,L.beltZ-12],scale:[.23,.55,.23]});
+  install('spring-timing-adjuster',{position:[-8,150,L.beltZ-12],scale:[.23,.55,.23]});
   install('seal-camshaft',{position:[0,L.camY,201],rotation:[Math.PI/2,0,0],scale:[.62,.65,.62]});
   for(const cy of CYL)install('injector-fuel',{position:[137,DECK+60,cy.z],rotation:[0,0,.35],scale:[.5,.5,.5],instance:cy.i});
   install('regulator-fuel',{position:[140,DECK+82,-242],rotation:[Math.PI/2,0,0],scale:[.5,.5,.5]});
