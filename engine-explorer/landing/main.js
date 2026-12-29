@@ -1,3 +1,4 @@
+import {grain} from './grain.js';
 import {getLanguage, setLanguage} from '../src/i18n/locale.js';
 import {copy} from './copy.js';
 import {createStoryStage, ease} from './story-stage.js';
@@ -73,10 +74,7 @@ function drawPlans(t, dark) {
     p.el.style.transform = `translate3d(-50%,calc(-50% - ${(k * 16).toFixed(2)}vh),0) rotate(${(k * p.turn).toFixed(2)}deg)`;
   }
 }
-// A very fine grain, made once, so the flat colours look like paper or matte paint.
-{ const c = document.createElement('canvas'), g = c.getContext('2d');c.width = c.height = 256;const d = g.createImageData(256, 256);
-  for (let i = 0; i < d.data.length; i += 4) { d.data[i] = d.data[i + 1] = d.data[i + 2] = Math.random() < .5 ? 0 : 255;d.data[i + 3] = Math.random() * 20; }
-  g.putImageData(d, 0, 0);$('.grain').style.backgroundImage = `url(${c.toDataURL()})`; }
+grain($('.grain'));
 const theme = $('meta[name=theme-color]');let tint = '';
 let painted = '', boxes = [], vh = 1, vw = 1, slideWidth = 0, stage = null, shown = -1, last = 0, frame = 0, cost = 0, info = {}, frames = null, slow = 0;
 function measure() {

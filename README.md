@@ -75,7 +75,7 @@ The model is written in JavaScript with [Three.js](https://threejs.org). All its
 | [`engine-explorer/src/engine-spec.js`](engine-explorer/src/engine-spec.js) | Dimensions, and which ones are confirmed or assumed |
 | [`engine-explorer/src/assembly/`](engine-explorer/src/assembly) | The guided assembly |
 | [`engine-explorer/landing/`](engine-explorer/landing) | The scroll through the car, and every part outside the engine |
-| [`engine-explorer/app-simple/`](engine-explorer/app-simple) | The engine page |
+| [`engine-explorer/explorer/`](engine-explorer/explorer) | The whole-car explorer |
 | [`engine-explorer/tests/`](engine-explorer/tests) | Checks on timing, geometry, translations and layout |
 
 The [technical README](engine-explorer/README.md) covers the controls, sources and build in detail.

@@ -23,10 +23,12 @@ export function stand(mesh, material, place) {
   material.stencilWrite = place !== 'free';material.stencilRef = 1;
   material.stencilFunc = place === 'back' ? THREE.NotEqualStencilFunc : THREE.AlwaysStencilFunc;material.stencilZPass = place === 'front' ? THREE.ReplaceStencilOp : THREE.KeepStencilOp;
 }
-export function buildSolids(onReady, car) {
+/** split: the explorer's gearbox, whose clutch housing and controls answer on their own */
+export function buildSolids(onReady, car, {split = false} = {}) {
   const root = new THREE.Group(), rise = {value: -9}, rollOff = {value: -9}, back = Object.fromEntries(['box', 'corners', 'wheels', 'drive', 'steering', ...Object.keys(PLAIN)].map(id => [id, {value: 0}])), F = finishes(rise, back.corners), W = finishes(rollOff, back.wheels);
   const boxRise = {value: 9}, caseRise = {value: 9}, B = finishes(boxRise, back.box), C = finishes(caseRise, back.box), box = {}, pairs = [];
   const driveRise = {value: 9}, steerRise = {value: 9}, D = finishes(driveRise, back.drive), S = finishes(steerRise, back.steering), chassis = new THREE.Group();chassis.position.z = -SIDE;root.add(chassis);
+  const bellRise = split ? {value: 9} : boxRise, lineRise = split ? {value: 9} : steerRise, E = split ? finishes(bellRise, back.box) : B, N = split ? finishes(lineRise, back.box) : S;
   root.scale.setScalar(.001);root.visible = false;
   const corners = [], wheels = [], ready = {}, small = Math.min(innerWidth, innerHeight) < 700, Q = small ? 5 : 3.2;
   const plain = Object.fromEntries(Object.entries(PLAIN).map(([id, p]) => { const at = {value: 9};return [id, {...p, at, set: finishes(at, back[id]), groups: [], named: {}}]; }));
@@ -53,17 +55,17 @@ export function buildSolids(onReady, car) {
     if (id === 'drive') { const g = new THREE.Group();g.position.set(AXLES[0] - CRANK_S, WHEEL_H - CRANK_H, 0);drive = unpack(nodes, D);g.add(drive.group);chassis.add(g); }
     if (id === 'steering') { steering = unpack(nodes, S);chassis.add(steering.group); }
     if (['gears', 'bell', 'case', 'release', 'lines'].includes(id)) {
-      const a = unpack(nodes, id === 'case' ? C : id === 'lines' ? S : B);box[id] = a;a.group.visible = false;root.add(a.group);
+      const a = unpack(nodes, id === 'case' ? C : id === 'lines' ? N : id === 'bell' ? E : B);box[id] = a;a.group.visible = false;root.add(a.group);
       if (id === 'gears') for (let i = 1; i <= 5; i++) { const lit = {steel: rising(B.steel.clone(), boxRise, back.box), gear: rising(B.gear.clone(), boxRise, back.box)};pairs.push(Object.values(lit));for (const n of ['m' + i, 'c' + i]) for (const m of a.named[n].children) if (lit[m.name]) m.material = lit[m.name]; }
     }
     for (const p of Object.values(plain)) if (p.parts.includes(id)) { const a = unpack(nodes, p.set);if (small && p !== plain.cabin && p !== plain.body) a.group.traverse(m => { m.castShadow = false; }); // half the work on a phone
       p.groups.push(a.group);Object.assign(p.named, a.named);if (id === 'body' || id === 'lamps') car?.wear(a.group);chassis.add(a.group);if (id === 'dash') a.group.add(dials = buildDials(p.at)); }
-    ready[id] = true;places.clear();onReady?.(root);
+    ready[id] = true;places.clear();onReady?.(root, id);
   }
   const asked = new Set();const queue = [], workers = new Set();let failed = false, url = null;
-  /** call early: the parts take a second or two to make. `outside`: only the bodywork */
+  /** call early: the parts take a second or two to make. `outside`: only the bodywork, or a list of parts */
   function ask(outside = false) {
-    const list = [...OUTSIDE, ...outside ? [] : PARTS].filter(id => !asked.has(id));if (!list.length || failed) return;
+    const list = (Array.isArray(outside) ? outside : [...OUTSIDE, ...outside ? [] : PARTS]).filter(id => !asked.has(id));if (!list.length || failed) return;
     for (const id of list) asked.add(id);queue.push(...list);
     url ??= URL.createObjectURL(new Blob([workerCode], {type: 'text/javascript'}));
     // Two or three workers share the list, so a phone has each part ready before the reader reaches it.
@@ -134,5 +136,7 @@ export function buildSolids(onReady, car) {
     wheels.forEach((w, i) => { w.visible = s.wheels > .001;const a = i < 2 ? s.road * (i & 1 ? -1 : 1) : 0;w.position.z = KING_Z + 88 * Math.cos(a) + s.off * 230;w.position.x = 88 * Math.sin(a);w.rotation.y = a;w.rotation.order = 'YXZ';w.position.y = s.bump(i);w.rotation.z = s.roll; });
     return {corners: c, hydraulics: h, gearbox: g, drive: d, steering: st, ...rest};
   }
-  return {root, ask, arrange, bodyReady: () => failed || !!(ready.body && ready.lamps), settled: () => failed || [...asked].every(id => ready[id]), update, ready};
+  const sets = {box: B, bell: E, case: C, lines: N, corners: F, wheels: W, drive: D, steering: S}, rises = {box: boxRise, bell: bellRise, case: caseRise, lines: lineRise, corners: rise, wheels: rollOff, drive: driveRise, steering: steerRise};
+  for (const [id, p] of Object.entries(plain)) { sets[id] = p.set;rises[id] = p.at; }
+  return {sets, rises, box, corners, wheels, plain, get drive() { return drive; }, get steering() { return steering; }, get hydraulics() { return hydraulics; }, get failed() { return failed; }, root, ask, arrange, bodyReady: () => failed || !!(ready.body && ready.lamps), settled: () => failed || [...asked].every(id => ready[id]), update, ready};
 }

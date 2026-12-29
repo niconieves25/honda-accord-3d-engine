@@ -26,7 +26,7 @@ Each part has its own ground colour (`GROUNDS` in `story-stage.js`). A system st
 | `landing/solid-cabin.js`, `landing/dials.js` | Dashboard, console, seats, belts, carpet, door and roof linings; the printed gauge faces and their needles. |
 | `landing/solid-jobs.js` | Runs in a worker: builds the parts, then removes triangles from flat faces (meshoptimizer). The body is asked for first, because it is the first section. |
 | `landing/solids.js` | Puts the finished parts on the page, turns the drawing into metal and moves them. |
-| `landing/softboxes.js` | Studio light, shared with `app-simple/`. |
+| `landing/softboxes.js` | Studio light, shared with `explorer/`. |
 | `landing/lighten.js` | Joins pieces that never move, to cut draw calls. |
 | `landing/copy.js` | Spanish and English text. |
 | `landing/main.js` | Scroll, language, labels, section list. |
@@ -56,3 +56,12 @@ Each part has its own ground colour (`GROUNDS` in `story-stage.js`). A system st
 `tests/landing-shots.mjs` captures chosen points of the story at a given size and reports page errors and sideways overflow. `tests/engine-shots.mjs` does the same for the simple engine page. They need `playwright-core` and Chrome; see the comment at its top.
 - Grounds are flat and matte: `matte` in `story-stage.js` greys each colour a little, and `.grain` adds a fine grain. No gradients or glows.
 - The giant outlines behind the sections are `assets/landing/plans/*.webp`, drawn from our own model by `scripts/trace-parts.mjs` (run it again after changing a part). `PLANS` in `main.js` says which sections show each one. They load only when the reader gets near.
+
+## The whole-car explorer
+
+`explorer/` builds `engine-explorer/index.html`. It uses the landing's own parts and has two levels: the whole car, and any of the eleven systems (`?system=clutch`). Both offer the same four views: whole, cut open, inside and taken apart.
+
+- `systems.js` says which parts each system uses, its ground colour and which views it has. `full: true` marks a system whose separate pieces are ready: engine and clutch/gearbox so far.
+- `gearbox-pieces.js` is the pattern for the rest: one bilingual sheet per piece, the named groups it is made of and how far it moves when taken apart. A fact the sources do not give is `null` and shows as not available.
+- `stage.js` holds the scene. A system's parts are made the first time it is opened.
+- Check it with `node tests/engine-shots.mjs OUT 1440x900` and `393x740`.

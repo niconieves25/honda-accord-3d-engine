@@ -15,7 +15,7 @@ Public layout:
 
 ```text
 /                                      bilingual landing / portada bilingüe
-/engine-explorer/index.html             simple engine page / motor
+/engine-explorer/index.html             whole-car explorer / el auto completo en 3D
 /engine-explorer/completo.html          full explorer / explorador completo
 ```
 

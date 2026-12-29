@@ -71,19 +71,20 @@ export function buildGears(Q) {
   k.add('gear', gear({n: 22, m: 1.08, z: -332, w: 30, core: 9}), gear({n: 14, m: 3, z: HUB.a, w: 13, core: 14}));
   k.add('steel', ring(-568, -513 + 9, 15.5, 19), ring(-571 - 2, -571 + 2, 15.5, 23));
   for (const [z, w] of [[HUB.b, 19], [HUB.c, 17]]) k.add('iron', gear({n: 36, m: 1.9, z, w, core: 26}), turned(P(0, 0, z - 6), Z, [[0, 15], [0, 28], [12, 28], [12, 15]], 48), ring(z - w / 2, z + w / 2, 14, 21));
-  baulk(k, HUB.b, 1);baulk(k, HUB.b, -1);baulk(k, HUB.c, 1);
-  bearing(k, -374, 14, 31, 15);bearing(k, -630, 12.5, 36, 19);
   k.into(main, centre);
+  const own = (parent, name) => k.into(node(parent, name), centre); // pieces that can be picked and pulled off on their own
+  baulk(k, HUB.b, 1);baulk(k, HUB.b, -1);own(main, 'r34');baulk(k, HUB.c, 1);own(main, 'r5');
+  bearing(k, -374, 14, 31, 15);own(main, 'mainNear');bearing(k, -630, 12.5, 36, 19);own(main, 'mainFar');
   // Countershaft: pinion cut on it, third to fifth pressed on, staked nut at the far end.
   const mF = 2 * COUNTER.distanceTo(DIFF) / (FINAL_TEETH[0] + FINAL_TEETH[1]), toD = heading(COUNTER, DIFF);
   k.add('steel', turned(P(0, 0, -364), OUT, [[0, 0], [0, 15], [30, 15], [30, 20], [68, 20], [68, 18], [260, 18], [260, 12.5], [274, 12.5], [274, 0]], 48));
   k.add('gear', gear({n: FINAL_TEETH[0], m: mF, z: RING_Z, w: 36, lean: -.42, turn: toD, core: 14}), gear({n: 30, m: 1.2, z: -540, w: 170, core: 14}));
   k.add('iron', gear({n: 36, m: 2.3, z: HUB.a, w: 20, core: 32}), turned(P(0, 0, HUB.a - 6), Z, [[0, 18], [0, 34], [12, 34], [12, 18]], 48));
-  baulk(k, HUB.a, 1, 40);baulk(k, HUB.a, -1, 40);
-  bearing(k, -374, 15, 29, 17);bearing(k, -622, 12.5, 33, 17);
   k.add('steel', ring(-611, -595, 18, 26), ring(-533, -524, 18, 30), ring(-548, -533, 18, 25));
   k.add('zinc', nut(P(0, 0, -632), OUT, 20));
   k.into(counter, centre);
+  baulk(k, HUB.a, 1, 40);baulk(k, HUB.a, -1, 40);own(counter, 'r12');
+  bearing(k, -374, 15, 29, 17);own(counter, 'counterNear');bearing(k, -622, 12.5, 33, 17);own(counter, 'counterFar');
 
   // Five pairs in mesh all the time. A tooth of one points at a gap of the other when both stand at zero.
   TEETH.forEach(([a, b], i) => {
@@ -121,14 +122,16 @@ export function buildGears(Q) {
   // Differential: ring gear bolted to a windowed case, four bevel gears inside, taper bearings each side.
   k.add('gear', gear({n: FINAL_TEETH[1], m: mF, z: RING_Z, w: 32, lean: .42, turn: toD + Math.PI + Math.PI / FINAL_TEETH[1], core: 82}));
   k.add('gear', turned(P(0, 0, RING_Z), Z, [[-16, 83], [-16, 80], [-6, 78], [-6, 52], [6, 52], [6, 78], [16, 80], [16, 83]], 96));
+  own(diff, 'ringGear');
   const window_ = s => (x, y, z) => Math.hypot(Math.max(Math.abs(y) - 19, 0), Math.max(Math.abs(z + 443) - 15, 0)) - 5 + (s * x < 0 ? 99 : 0);
   k.add('iron', cast(carve(2, fuse(8, drum(P(0, 0, -420), P(0, 0, -434), 74, 3), drum(P(0, 0, -424), P(0, 0, -468), 45, 9), drum(P(0, 0, -384), P(0, 0, -492), 24, 2), ...Array.from({length: 10}, (_, i) => { const q = (i + .5) / 10 * TAU, r = P(Math.cos(q), Math.sin(q), 0);return bar(r.clone().multiplyScalar(26).setZ(-434), r.clone().multiplyScalar(68).setZ(-432), 7, 12, 2, Z); })),
     (x, y, z) => Math.hypot(x, y, (z + 443) * 1.35) - 37, window_(1), window_(-1), rod(P(0, 0, -370), P(0, 0, -500), 14)), P(-78, -78, -498), P(78, 78, -380), Math.min(Q, 3)));
   for (let i = 0; i < 10; i++) { const q = i / 10 * TAU;k.add('zinc', bolt(P(66 * Math.cos(q), 66 * Math.sin(q), -434), OUT, 9)); }
+  own(diff, 'diffCase');
   const bevel = (dir, at, n, r) => { const g = gear({n, m: 2 * r / n, w: 12, taper: .62, core: 9}), q = new THREE.Quaternion().setFromUnitVectors(Z, dir);return g.applyQuaternion(q).translate(at.x, at.y, at.z); };
   k.add('gear', bevel(Z, P(0, 0, -459), 16, 27), bevel(OUT, P(0, 0, -427), 16, 27), bevel(Y, P(0, -22, -443), 10, 17), bevel(P(0, -1, 0), P(0, 22, -443), 10, 17), turned(P(0, -46, -443), Y, [[0, 0], [0, 9], [92, 9], [92, 0]], 28));
-  bearing(k, -386, 24, 41, 20, true);bearing(k, -484, 24, 41, 20, true);
-  k.into(diff, centre);
+  own(diff, 'bevels');
+  bearing(k, -386, 24, 41, 20, true);own(diff, 'diffNear');bearing(k, -484, 24, 41, 20, true);own(diff, 'diffFar');
   return root;
 }
 function bearingRow(k, z, inner, outer) { const r = (inner + outer) / 2, n = 22;for (let i = 0; i < n; i++) { const q = i / n * TAU;k.add('chrome', new THREE.CylinderGeometry(1, 1, WIDE + 1, 6).rotateX(Math.PI / 2).translate(r * Math.cos(q), r * Math.sin(q), z)); } }
@@ -159,12 +162,13 @@ export function buildBell(Q) {
   const field = fuse(4, carve(3, fuse(8, body, ...arms), inside, pocket, rod(P(-128, 92, -240), P(-128, 92, -330), 36), bar(P(-92, 90, -332), P(-190, 90, -332), 46, 44, 8, Y)), both((x, y, z) => Math.max(joint(x, y) + 4, z + 360), fuse(5, ...seats.map(([c, r]) => drum(at(c, -360), at(c, -388), r, 2)), ...ribs)));
   k.add('alloy', cast(carve(1.5, field, ...seats.map(([c, r]) => rod(at(c, -371), at(c, -430), r - 7)), rod(P(0, 0, -300), P(0, 0, -420), 17), rod(at(DIFF, -200), at(DIFF, -420), 18), rod(P(-140, 124, -420), P(-140, 124, -340), 4), rod(P(-140, 60, -420), P(-140, 60, -340), 4), ...EARS.map(p => rod(at(p, -380), at(p, -420), 4.4))), P(-196, -178, -404), P(262, 238, -246), step));
   for (const p of TOP) k.add('zinc', bolt(at(p, -287), OUT, 11));
+  k.into(node(root, 'bellBody'), centre);
   // Slave cylinder pushing the clutch fork, with its rubber boot, bleeder and bracket.
   const a = P(-206, 96, -390), b = P(-150, 92, -346), d = b.clone().sub(a).normalize();
   k.add('alloy', cast(carve(1, fuse(6, drum(a, b, 16, 3), boss(a.clone().addScaledVector(d, 8).add(P(-4, 18, 0)), Y, 8, 22, 2), bar(b.clone().addScaledVector(d, -20), P(-138, 124, -372), 16, 12, 3), bar(b.clone().addScaledVector(d, -20), P(-138, 60, -372), 16, 12, 3)), rod(P(-138, 124, -420), P(-138, 124, -330), 4.4), rod(P(-138, 60, -420), P(-138, 60, -330), 4.4)), P(-232, 40, -418), P(-116, 142, -322), 2.6));
   k.add('zinc', bolt(P(-138, 124, -379), OUT, 8, 26), bolt(P(-138, 60, -379), OUT, 8, 26), turned(a.clone().add(P(2, 30, 4)), Y, [[0, 4], [0, 6], [8, 6], [8, 3], [18, 3], [18, 0]], 16));
   k.add('rubber', bellows(b, d, 16, 9, 22, 4), turned(a.clone().add(P(2, 46, 4)), Y, [[0, 4], [0, 5], [8, 5], [10, 0]], 14));
-  k.into(root, centre);return root;
+  k.into(node(root, 'slave'), centre);return root;
 }
 
 /** gearbox housing, shift cover, plugs, switch and cable stay */
@@ -181,33 +185,37 @@ export function buildCase(Q) {
   k.add('steel', turned(at(MAIN, -661), OUT, [[-1, 0], [-1, 33], [1.5, 33], [1.5, 12], [3, 11], [3, 0]], 48));k.add('black', turned(at(COUNTER, -650), OUT, [[0, 0], [0, 19.5], [5, 19.5], [6, 13], [3, 12], [3, 0]], 36));
   k.add('rubber', turned(at(DIFF, -500), OUT, [[0, 33], [0, 20], [6, 20], [8, 24], [6, 28], [7, 33]], 48));
   EARS.forEach(p => k.add('zinc', bolt(at(p, JOINT - 25), OUT, 9)));
+  k.into(node(root, 'caseBody'), centre);
   // Shift cover on top, with the select lever's shaft and the breather.
   k.add('alloy', cast(carve(1.5, fuse(6, bar(P(-12, 158, -500), P(-12, 158, -582), 104, 11, 4), bar(P(-16, 170, -520), P(-16, 170, -574), 66, 26, 8), boss(P(-2, 178, -532), Y, 14, 34, 2), boss(P(-34, 182, -566), Y, 8, 40, 2)), (x, y, z) => rod(P(-12, 158, -541), P(-12, 158, -541), 1)(x, y, z)), P(-72, 146, -590), P(48, 210, -492), 2.8));
   for (const [x, z] of [[-56, -508], [32, -508], [-56, -574], [32, -574]]) k.add('zinc', bolt(P(x, 164, z), Y, 7));
   k.add('steel', turned(P(-2, 190, -532), Y, [[0, 0], [0, 7.8], [22, 7.8], [22, 0]], 24));k.add('zinc', plate([[-13, -13], [13, -13], [9, 48], [-9, 48]], [[0, 40, 4]], 5, {at: P(-2, 208, -532), u: Z, v: P(-1, 0, 0)}), turned(P(-42, 204, -532), Y, [[0, 0], [0, 4], [22, 4], [22, 6], [25, 6], [25, 0]], 16));
   k.add('black', turned(P(-34, 200, -566), Y, [[0, 9], [0, 11], [14, 11], [16, 8], [16, 0]], 24));
+  k.into(node(root, 'shiftCover'), centre);
   // Shift arm lever with its dust boot, counterweighted at both ends.
   k.add('alloy', cast(boss(P(-68, 120, -541), X, 18, 26, 3), P(-90, 96, -566), P(-50, 144, -516), 3));
   k.add('rubber', bellows(P(-80, 120, -541), P(-1, 0, 0), 15, 10, 38, 6));k.add('steel', turned(P(-70, 120, -541), P(-1, 0, 0), [[0, 7.9], [78, 7.9], [78, 0]], 24));
   k.add('iron', cast(fuse(7, bar(P(-146, 72, -541), P(-146, 168, -541), 22, 10, 4, X), boss(P(-146, 120, -541), X, 14, 24, 2), boss(P(-146, 70, -541), Z, 15, 44, 5), boss(P(-146, 170, -541), Z, 13, 34, 4)), P(-172, 48, -572), P(-126, 192, -510), 2.8));
   k.add('zinc', turned(P(-146, 170, -556), OUT, [[0, 0], [0, 5], [24, 5], [24, 0]], 18));
+  k.into(node(root, 'shiftLever'), centre);
   // Detent screws, back-up lamp switch, oil plugs, mount studs, cable stay.
   for (const z of [-552, -576, -596]) k.add('zinc', bolt(P(-90, 62, z), P(-1, 0, 0), 9));
   k.add('zinc', bolt(P(-60, -34, -470), P(-.8, -.6, 0).normalize(), 15), bolt(P(-62, 20, -626), P(-1, 0, 0), 18), turned(P(-62, 98, -488), P(-1, .3, 0).normalize(), [[0, 0], [0, 12], [10, 12], [10, 0]], 6));
   k.add('black', turned(P(-71, 100.5, -488), P(-1, .3, 0).normalize(), [[0, 8], [20, 9], [26, 6], [40, 4], [40, 0]], 24), bent([P(-108, 112, -488), P(-128, 124, -480), P(-120, 158, -452), P(-84, 188, -420)], 3));
   for (const [x, y, z, l] of [[58, 166, -470, 52], [70, 160, -590, 62], [-64, 132, -604, 40]]) k.add('zinc', thread(P(x, y, z), Y, 5, l), nut(P(x, y, z), Y, 10));
   k.add('enamel', plate([[-40, 0], [40, 0], [40, 30], [22, 30], [18, 58], [2, 58], [-2, 30], [-14, 30], [-18, 58], [-34, 58], [-40, 30]], [[-28, 10, 4.5], [28, 10, 4.5]], 4, {at: P(-74, 168, -470), u: Z, v: Y}), plate([[-40, 0], [40, 0], [40, 44], [-40, 44]], [], 4, {at: P(-74, 167, -470), u: Z, v: X}));
-  k.into(root, centre);return root;
+  k.into(node(root, 'caseFittings'), centre);return root;
 }
 
 /** release bearing and fork: they press the clutch open */
 export function buildRelease() {
   const root = new THREE.Group(), k = new Kit(), z = -352;
   k.add('steel', turned(P(0, 0, z), Z, [[-10, 18], [-10, 34], [2, 34], [5, 31], [9, 30], [10, 24], [10, 19]], 56));k.add('iron', turned(P(0, 0, z - 8), OUT, [[0, 34], [0, 26], [6, 25], [6, 21], [16, 21], [16, 17.5], [-4, 17.5]], 48));
+  k.into(node(root, 'releaseBearing'), centre);
   const arm = fuse(5, limb([[P(20, -34, z - 14), 6], [P(27, 0, z - 16), 7], [P(8, 34, z - 18), 8], [P(-40, 58, z - 20), 10], [P(-100, 82, z - 16), 9], [P(-150, 94, z - 8), 9]]), limb([[P(-22, -30, z - 14), 6], [P(-28, 0, z - 16), 7], [P(-26, 34, z - 18), 8], [P(-52, 62, z - 20), 9]]));
   k.add('iron', cast(carve(2, both(arm, (x, y, h) => Math.abs(h - z + 15) - 8), rod(P(-60, 66, z - 40), P(-128, 88, z - 40), 0)), P(-166, -46, z - 34), P(40, 110, z + 4), 2.4));
   k.add('zinc', turned(P(-46, 60, z - 34), Z, [[0, 0], [0, 8], [6, 8], [6, 5], [14, 5], [17, 0]], 6));
-  k.into(root, centre);return root;
+  k.into(node(root, 'releaseFork'), centre);return root;
 }
 
 /** pedal side of the clutch, pipe across the bay, gear lever and its two cables */
@@ -217,17 +225,20 @@ export function buildClutchLines() {
   for (const s of [-18, 18]) k.add('zinc', nut(m(25, s, 0), P(-1, 0, 0), 8, {stud: 3}));
   const r = m(-60, 62, 26);k.add('plastic', turned(r, Y, [[0, 0], [0, 14], [8, 20], [44, 20], [44, 0]], 40));k.add('black', turned(r.clone().add(P(0, 44, 0)), Y, [[0, 20], [0, 24], [14, 24], [16, 20], [16, 0]], 40), bent([r.clone().add(P(0, 2, 0)), r.clone().add(P(8, -22, -6)), m(-20, 34, 4), m(-20, 22, 0)], 6));
   k.add('steel', turned(m(40), X, [[0, 0], [0, 4], [70, 4], [70, 0]], 16));
+  k.into(node(root, 'master'), centre);
   const pipe = pts => bent(pts, 3, {seg: 10, n: pts.length * 14, tension: .25});
   k.add('zinc', pipe([m(-46), m(-62, 0, -10), V(1210, 806, 200), V(1210, 806, -150), V(1190, 790, -220), V(1060, 700, -270)]), turned(m(-54), X, [[0, 0], [0, 7], [12, 7], [12, 0]], 6));
   k.add('rubber', bent([V(1060, 700, -270), V(980, 640, -290), V(820, 560, -306), V(680, 500, -290), P(-200, 128, -392), P(-206, 122, -386)], 6.5, {seg: 14}));
+  k.into(node(root, 'clutchPipe'), centre);
   // Gear lever on its seat in the tunnel, and the two cables to the gearbox.
   const l = (x, y, z = 0) => V(1985, 360, 0).add(P(x, y, z));
   k.add('enamel', plate([[-120, -62], [120, -62], [120, 62], [-120, 62]], [[-100, -46, 4], [100, -46, 4], [-100, 46, 4], [100, 46, 4]], 3, {at: l(0, 0), u: X, v: Z}), bar && cast(fuse(6, boss(l(0, 14), Y, 30, 30, 4), bar(l(-60, 8, 40), l(60, 8, 40), 10, 16, 3)), l(-72, -6, -36), l(72, 36, 52), 3.4));
   k.add('chrome', bent([l(0, 20), l(0, 110), l(-26, 190), l(-34, 268)], 5.5));k.add('black', cast(fuse(8, drum(l(-34, 262), l(-39, 312), 17, 10), boss(l(-38, 306), Y, 21, 16, 7)), l(-66, 252, -30), l(-10, 324, 30), 2.6));
   k.add('rubber', spun(l(0, 26), Y, [[0, 40], [8, 36], [18, 38], [26, 28], [36, 30], [46, 20], [56, 21], [66, 9]], 40, 5));
+  k.into(node(root, 'gearLever'), centre);
   for (const [z, end] of [[24, P(-62, 206, -470)], [-24, P(-78, 206, -494)]]) {
     k.add('black', bent([l(-60, 12, z), l(-240, 0, z), V(1500, 480, z * 1.4), V(1340, 640, -100 + z), V(1130, 660, -250 + z * .5), end.clone().add(P(90, 10, 6)), end], 6.5, {seg: 12, n: 110}));
     k.add('zinc', turned(end, P(-1, 0, 0), [[0, 9], [14, 9], [14, 4], [40, 4], [40, 0]], 18));
   }
-  k.into(root, centre);return root;
+  k.into(node(root, 'cables'), centre);return root;
 }
