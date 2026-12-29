@@ -15,7 +15,8 @@ Public layout:
 
 ```text
 /                                      bilingual landing / portada bilingüe
-/engine-explorer/index.html             complete engine / motor completo
+/engine-explorer/index.html             simple engine page / motor
+/engine-explorer/completo.html          full explorer / explorador completo
 /engine-explorer/anatomy.html?piece=…    individual components / piezas
 /engine-explorer/anatomy-media/f22a6/    videos, posters and captions / subtítulos
 /Honda Reference Library/F22A6_1993_5MT/01_OEM_Diagrams/   OEM diagrams

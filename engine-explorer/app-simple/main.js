@@ -57,7 +57,7 @@ function createStage(canvas) {
 
   const LOWER = new Set(['crankshaft', 'crankFlange', 'pistons', 'rings', 'wristPins', 'rods', 'balancerFront', 'balancerRear', 'flywheel']), none = new Set(), ids = PARTS.map(p => p.id);
   // target (mm), azimuth, elevation, distance (m), width it needs as an aspect ratio
-  const LOOK = {full: [[0, 130, 0], -50, 20, 1.95, 1.05], cut: [[0, 172, CYL[0].z], 8, 9, 1.75, .9], crank: [[0, 85, 0], 42, 15, 1.75, 1.05], apart: [[0, 130, 0], 48, 20, 3.4, 1.05]};
+  const LOOK = {full: [[0, 130, 0], -50, 20, 1.95, 1.05], cut: [[0, 172, CYL[0].z], 8, 9, 1.55, .9], crank: [[0, 85, 0], 42, 15, 1.4, 1.05], apart: [[0, 130, 0], 48, 20, 3.4, 1.05]};
   const HIDE = {cut: new Set(VIEWS.cutaway.hidden), crank: new Set(ids.filter(id => !LOWER.has(id)))};
   const others = Object.fromEntries(ids.map(id => [id, new Set(ids.filter(x => x !== id))]));
 
@@ -68,7 +68,7 @@ function createStage(canvas) {
     const [t, az, el, d, need] = LOOK[state.view], a = az * Math.PI / 180, e = el * Math.PI / 180, aspect = w / h;
     const target = new THREE.Vector3(...t), dir = new THREE.Vector3(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e));
     let dist = d * Math.max(1, need * (aspect < .9 ? 1 : 1.7) / aspect);
-    if (state.part) { engine.setExplode(state.view === 'apart' ? 1 : 0);target.lerp(engine.anchorOf(state.part), .75);dist *= .8; }
+    if (state.part) { engine.setExplode(state.view === 'apart' ? 1 : 0);target.lerp(engine.anchorOf(state.part), .45);dist *= .8; }
     return {target: target.multiplyScalar(.001), dir, dist};
   };
   function show(instant) {
@@ -110,7 +110,7 @@ function createStage(canvas) {
   canvas.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
   canvas.addEventListener('pointerup', e => {
     if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return;
-    ray.setFromCamera(new THREE.Vector2(e.clientX / w * 2 - 1, 1 - e.clientY / h * 2), camera);
+    ray.setFromCamera(new THREE.Vector2(e.offsetX / w * 2 - 1, 1 - e.offsetY / h * 2), camera);
     const seen = m => { for (let o = m; o; o = o.parent) if (!o.visible) return false;return true; };
     const hit = ray.intersectObjects(pick.filter(seen), false).find(x => cut.distanceToPoint(x.point) >= 0);
     choose(hit ? hit.object.userData.part : null);

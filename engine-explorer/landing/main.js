@@ -32,6 +32,12 @@ const wide = matchMedia('(min-width:1101px) and (min-aspect-ratio:9/10) and (min
 const TURNS_PER_WHEEL_TURN = [13, 7, 5, 4, 3];
 
 const canvas = $('#stage'), pinWidth = {};
+/** Names sit up and to the right of their point; near the edge they slide back along the leader line, and flip only if they must. */
+function placePin(id, px, call) {
+  const vw = innerWidth, p = pins[id], room = vw - (wide.matches ? 190 : 8) - px - pinWidth[id];
+  const left = call ? id === 'tank' && px > pinWidth[id] + 45 || px + 45 > vw - (wide.matches ? 190 : 8) : px > vw - (vw > 900 ? 360 : 190);
+  p.classList.toggle('left', left);p.firstChild.style.left = call && !left ? `${Math.min(37, Math.max(room, 8 - px)).toFixed(1)}px` : '';
+}
 let boxes = [], vh = 1, vw = 1, slideWidth = 0, stage = null, shown = -1, last = 0, frame = 0, cost = 0, info = {};
 function measure() {
   vh = innerHeight;vw = html.clientWidth;
@@ -86,7 +92,7 @@ function draw(t) {
     const n = PIN_AT[id], span = PIN_SPAN[id] ?? [.12, .9], show = n === undefined ? label : stage ? ease(n + span[0], n + span[0] + .06, t) * (1 - ease(n + span[1] - .06, n + span[1], t)) : 0;
     pins[id].classList.toggle('call', n !== undefined);
     pins[id].style.opacity = show.toFixed(3);
-    if (show > 0) { const [px, py] = stage.anchor(id);pins[id].style.transform = `translate3d(${px.toFixed(1)}px,${py.toFixed(1)}px,0)`;pins[id].classList.toggle('left', n === undefined ? px > vw - (vw > 900 ? 360 : 190) : px + 45 + pinWidth[id] > vw - (wide.matches ? 190 : 8)); }
+    if (show > 0) { const [px, py] = stage.anchor(id);pins[id].style.transform = `translate3d(${px.toFixed(1)}px,${py.toFixed(1)}px,0)`;placePin(id, px, n !== undefined); }
   }
   let current = 0;linkAt.forEach((n, j) => { if (t >= n - .08) current = j; });
   links.forEach((a, j) => { if (j === current) a.setAttribute('aria-current', 'step');else a.removeAttribute('aria-current'); });

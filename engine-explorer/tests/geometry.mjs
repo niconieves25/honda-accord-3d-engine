@@ -176,6 +176,20 @@ try {
     const xs=[a,b,c].map(v=>rp.getX(v));
     assert.ok(!(Math.min(...xs)<34.99&&Math.max(...xs)>35.01),'A roof triangle crosses the fold and bends the lettering');
   }
+  // Valve lengths, and every rocker tip staying over its own valve through the cycle.
+  assert.equal(BELTS.timing.drawnTeeth,BELTS.timing.oemTeeth,'Timing belt must carry the original tooth count');
+  for(const th of [0,60,200,250,420,470,560,640]) {
+    pose(th);
+    for(const set of refs.rockers) for(const [key,kind,which] of [['inA','in','a'],['inB','in','b'],['exA','ex','a'],['exB','ex','b']]) {
+      const valve=refs.valves.find(v=>v.cy===set.cy&&v.kind===kind&&v.which===which);
+      const box=new THREE.Box3(),p=valve.g.children;
+      for(const m of p.filter(m=>/^valve-/.test(m.userData.catalogPiece||''))){m.geometry.computeBoundingBox();const b=m.geometry.boundingBox;box.expandByPoint(new THREE.Vector3(0,b.min.y+m.position.y,0));box.expandByPoint(new THREE.Vector3(0,b.max.y+m.position.y,0));}
+      assert.ok(Math.abs(box.max.y-box.min.y-(kind==='in'?112:123.5))<0.01,`${kind} valve is ${(box.max.y-box.min.y).toFixed(2)} mm long`);
+      const top=valve.g.localToWorld(new THREE.Vector3(0,box.max.y,0));
+      const screw=set[key].children.find(m=>m.userData.catalogPiece==='screw-valve-lash'&&m.geometry.type==='CylinderGeometry').getWorldPosition(new THREE.Vector3());
+      assert.ok(screw.distanceTo(top)<9,`${key} rocker tip is ${screw.distanceTo(top).toFixed(1)} mm from its valve at ${th} degrees`);
+    }
+  }
   // Rollers run on the back of the belt, so they turn against the crank.
   const spin=th=>{e.update(th,{});return ['timingTensioner','balancerAdjuster','timingBelt'].map(id=>Math.min(...e.G[id].children.map(c=>c.rotation.z)));};
   const s0=spin(0),s1=spin(20);

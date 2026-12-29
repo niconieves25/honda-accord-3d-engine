@@ -120,7 +120,7 @@ footer p{max-width:62ch}
   .scrim{display:block;top:52%;background:linear-gradient(#0000,color-mix(in srgb,var(--oil) 88%,#0000) 45%);opacity:0}
   .pin:is([data-part=length],[data-part=diff],[data-part=lowerArm],[data-part=caliper],[data-part=fan],[data-part=fuses],[data-part=halfshaft],[data-part=catalyst],[data-part=pistons],[data-part=heatShield],[data-part=block]){display:none}
 }
-@media(max-width:640px){.mark{font-size:1.0625rem;white-space:nowrap}.mark span{display:none}.bar{padding-block:10px;gap:8px}.bar-link,.language button{font-size:1rem}.pin{font-size:1rem}}
+@media(max-width:640px){.mark{font-size:1.0625rem;white-space:nowrap}.mark span{display:none}.bar{padding-block:10px;gap:12px}.bar-link{white-space:nowrap}.language button{min-width:36px}.bar-link,.language button{font-size:1rem}.pin{font-size:1rem}}
 @media(max-height:620px) and (min-aspect-ratio:9/10){h2{font-size:clamp(2rem,10vh,3.4rem)}.panel p{font-size:1.125rem;margin-top:12px}.panel{padding-top:72px;padding-bottom:28px}.cycle{display:none}.nameplate{font-size:min(35vw,56vh);margin-top:-.78em}.panel-hero>*{max-width:29vw}.panel-end{padding-top:64px}.enter{margin-top:16px;min-height:52px}}
 
 /* still pages: no WebGL, or reduced motion for the sentence */

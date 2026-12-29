@@ -35,7 +35,9 @@ select{width:100%;min-height:52px;padding:0 12px;border:2px solid var(--ink);bor
 .more{display:flex;flex-wrap:wrap;gap:4px 28px;padding:0 var(--edge) 16px}
 .more a{min-height:44px;display:inline-flex;align-items:center;font-size:1.0625rem;text-underline-offset:.25em}
 @media(max-aspect-ratio:9/10){
-  main{justify-content:flex-end;gap:16px;padding-top:44svh}
+  #stage{position:absolute;height:100svh}
+  :is(.card,.find,.dock,.more){pointer-events:auto}
+  main{justify-content:flex-end;gap:14px;padding-top:40svh}
   .card,.find{width:100%}h1{font-size:clamp(2.25rem,10vw,4rem)}.card p{margin-top:10px}
   .views{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:8px}.views button,.views button:first-child,.views button:last-child{margin:0;border-radius:4px;padding:0 8px}#run{width:100%}
 }

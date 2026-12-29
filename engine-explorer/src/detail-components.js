@@ -36,7 +36,7 @@ export function detailComponents(c) {
     if(vv.kind==='ex'){
       vv.sp.children.filter(m=>m.isMesh&&!m.userData.catalogPiece).forEach(m=>{
         const h=m.geometry?.parameters?.options?.depth;
-        if(h===20)mark(m,'guide-valve-exhaust',i);
+        if(h===32)mark(m,'guide-valve-exhaust',i);
         else if(h===5||h===1.2)mark(m,'seal-valve-stem-exhaust',i);
       });
     }
