@@ -281,7 +281,7 @@ export function buildSystems() {
     const box0 = 1 - (s.solid?.gearbox ?? 0);pairs.forEach((p, i) => { const on = (s.on.gearbox ?? 0) * box0, mine = i === s.gear - 1 && on > .3;p.lit.color.copy(RED);p.lit.opacity = on;fade(p.dim, Math.max(on, (s.seen.gearbox ?? 0) * (1 - s.seat) * box0) * .42, s.night);for (const m of p.meshes) m.material = mine ? p.lit : p.dim; });
     for (const f of fans) f.rotation.x = s.run * 26;
     for (const g of glows) g.material.opacity = s.lamps;
-    panel.opacity = s.seat;veil.visible = s.seat > .01;for (const d of dials) d.material.opacity = s.seat * .55;
+    const flat = s.seat * (1 - (s.solid?.cabin ?? 0));panel.opacity = flat;veil.visible = flat > .01;for (const d of dials) d.material.opacity = flat * .55;
     needles[0].rotation.x = (130 - 200 * s.speed) * D2R;needles[1].rotation.x = (130 - 120 * s.speed) * D2R;
   }
   const mats = () => [...Object.values(systems).flatMap(s => s.materials), ...pairs.flatMap(p => [p.lit, p.dim])], widths = mats().map(m => m.linewidth);

@@ -3,13 +3,14 @@ import * as THREE from 'three';
 import workerCode from 'worker:solid-jobs';
 import {AXLES, CRANK_H, CRANK_S, SIDE, WHEEL_H} from './car-lines.js';
 import {poseAxle} from './solid-corners.js';
+import {buildDials, dialAngle} from './dials.js';
 import {finishes, rising} from './solid.js';
 import {KING_Z, poseDrive, poseSteering} from './solid-drive.js';
 import {FINAL_TEETH, TEETH} from './solid-gearbox.js';
 
-const PARTS = ['gears', 'bell', 'case', 'release', 'lines', 'drive', 'steering', 'front', 'rear', 'wheel', 'hydraulics', 'exhaust', 'fuel', 'cooling', 'climate', 'electric'];
+const PARTS = ['gears', 'bell', 'case', 'release', 'lines', 'drive', 'steering', 'front', 'rear', 'wheel', 'hydraulics', 'exhaust', 'fuel', 'cooling', 'climate', 'electric', 'dash', 'seats', 'lining'];
 // Systems that simply rise from the road: which parts belong to each, and the heights they rise between.
-const PLAIN = {fuel: {parts: ['exhaust', 'fuel'], low: -.24, high: .56}, cooling: {parts: ['cooling', 'climate'], low: -.12, high: .56}, electric: {parts: ['electric'], low: -.12, high: .74}};
+const PLAIN = {fuel: {parts: ['exhaust', 'fuel'], low: -.24, high: .56}, cooling: {parts: ['cooling', 'climate'], low: -.12, high: .56}, electric: {parts: ['electric'], low: -.12, high: .74}, cabin: {parts: ['dash', 'seats'], low: -.12, high: .95}, lining: {parts: ['lining'], low: -.06, high: 1.02}};
 const LOW = -.36, HIGH = .5; // metres: from the road to above the damper tops
 
 export function buildSolids(onReady) {
@@ -19,7 +20,7 @@ export function buildSolids(onReady) {
   root.scale.setScalar(.001);root.visible = false;
   const corners = [], wheels = [], ready = {}, small = Math.min(innerWidth, innerHeight) < 700, Q = small ? 5 : 3.2;
   const plain = Object.fromEntries(Object.entries(PLAIN).map(([id, p]) => { const at = {value: 9};return [id, {...p, at, set: finishes(at), groups: [], named: {}}]; }));
-  let hydraulics = null, drive = null, steering = null;
+  let dials = null, hydraulics = null, drive = null, steering = null;
   const unpack = (nodes, set) => {
     const made = [], named = {};
     for (const n of nodes) {
@@ -45,7 +46,8 @@ export function buildSolids(onReady) {
       const a = unpack(nodes, id === 'case' ? C : id === 'lines' ? S : B);box[id] = a;a.group.visible = false;root.add(a.group);
       if (id === 'gears') for (let i = 1; i <= 5; i++) { const lit = {steel: rising(B.steel.clone(), boxRise), gear: rising(B.gear.clone(), boxRise)};pairs.push(Object.values(lit));for (const n of ['m' + i, 'c' + i]) for (const m of a.named[n].children) if (lit[m.name]) m.material = lit[m.name]; }
     }
-    for (const p of Object.values(plain)) if (p.parts.includes(id)) { const a = unpack(nodes, p.set);p.groups.push(a.group);Object.assign(p.named, a.named);chassis.add(a.group); }
+    for (const p of Object.values(plain)) if (p.parts.includes(id)) { const a = unpack(nodes, p.set);if (small && p !== plain.cabin) a.group.traverse(m => { m.castShadow = false; }); // half the work on a phone
+      p.groups.push(a.group);Object.assign(p.named, a.named);chassis.add(a.group);if (id === 'dash') a.group.add(dials = buildDials(p.at)); }
     ready[id] = true;onReady?.(root);
   }
   let asked = false, failed = false;
@@ -84,6 +86,10 @@ export function buildSolids(onReady) {
     const rest = {};for (const [id, p] of Object.entries(plain)) { const k = rest[id] = p.parts.every(x => ready[x]) ? s.plain[id] ?? 0 : 0;p.at.value = k >= 1 ? 9 : lerp(p.low, p.high, k);for (const q of p.groups) q.visible = k > .001; }
     for (const f of ['fanR', 'fanC']) if (plain.cooling.named[f]) plain.cooling.named[f].rotation.x = s.fans;
     { const L = plain.electric.set;L.bulb.emissiveIntensity = 3 * s.lamps;L.redLens.emissiveIntensity = 1.5 * s.lamps;L.amber.emissiveIntensity = .9 * s.lamps; }
+    if (dials && rest.cabin) { // gauges and their lighting
+      const n = plain.cabin.named, L = plain.cabin.set;n.rpm.rotation.x = dialAngle('rpm', s.gauges.rpm);n.mph.rotation.x = dialAngle('mph', s.gauges.mph);n.fuel.rotation.x = -.45;n.temp.rotation.x = .1;
+      dials.material.emissiveIntensity = .12 + .75 * s.lamps;L.glow.emissiveIntensity = 1.1 * s.lamps;L.screen.emissiveIntensity = .4 + .8 * s.lamps;L.needle.emissiveIntensity = .3 + .9 * s.lamps;
+    }
     const g = gearbox(s.box);root.visible = Math.max(...Object.values(rest), c, s.wheels, g, s.box.apart, d, st) > .001;if (!root.visible) return {corners: c, hydraulics: h, gearbox: g, drive: d, steering: st, ...rest};
     rise.value = c >= 1 ? 9 : lerp(LOW, HIGH, c);rollOff.value = s.wheels >= 1 ? 9 : lerp(LOW, .02, s.wheels);
     if (drive && (drive.group.visible = d > .001)) { driveRise.value = d >= 1 ? 9 : lerp(-.12, .1, d);poseDrive(drive.named, s.bump, s.road, s.roll); }

@@ -226,6 +226,10 @@ export function finishes(build) {
     yellow: std('#e2b526', .42, 0), blue: std('#2b63b8', .42, 0), green: std('#2f8f58', .42, 0),
     lens: std('#f4f8fa', .06, 0, {transparent: true, opacity: .3, depthWrite: false}), bulb: std('#fffdf4', .2, 0, {emissive: '#fff0cf', emissiveIntensity: 0}),
     lining: std('#4a4540', .95, .05),
+    // Interior: moulded pad and panels, seat cloth, carpet, roof lining, and what lights up on the dashboard.
+    trim: std('#3a3c3f', .7, 0, {bumpMap: grain, bumpScale: .5}), panel: std('#857d73', .66, 0, {bumpMap: grain, bumpScale: .4}), lining2: std('#a29a8e', .8, 0),
+    fabric: std('#6d665e', .92, 0, {bumpMap: grain, bumpScale: 1.4}), weave: std('#938a7e', .95, 0, {bumpMap: grain, bumpScale: 2}), carpet: std('#45403b', 1, 0, {bumpMap: grain, bumpScale: 2.4}), mat: std('#5a544d', 1, 0, {bumpMap: grain, bumpScale: 2.4}), ceiling: std('#b9b1a5', .95, 0),
+    dark: std('#0c0d0e', .5, 0), mirror: std('#dfe6ea', .04, 1), glow: std('#efe6d4', .5, 0, {emissive: '#ffe2b0', emissiveIntensity: 0}), screen: std('#7be0c4', .5, 0, {emissive: '#55e8c0', emissiveIntensity: .4}), needle: std('#ff4b2e', .5, 0, {emissive: '#ff3a1c', emissiveIntensity: .3}),
     wheel: std('#dfe1e2', .3, .45),
   };
   for (const m of Object.values(F)) rising(m, build);

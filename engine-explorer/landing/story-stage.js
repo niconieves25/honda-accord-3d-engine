@@ -7,6 +7,7 @@ import {configureStudioRenderer} from '../src/studio.js';
 import {buildCar, ROAD_Y, SIDE} from './car-lines.js';
 import {buildSystems, FINAL, RATIOS} from './car-systems.js';
 import {buildCharge} from './charge.js';
+import {mphAt} from './dials.js';
 import {lighten} from './lighten.js';
 import {buildSolids} from './solids.js';
 import {softboxes} from './softboxes.js';
@@ -75,7 +76,9 @@ const CAMERA = [
   [18.64, -60, 300, -250, 304, 38, 2.7, .14, .01, 1], // battery and boxes
   [18.86, 40, 300, -210, 316, 38, 2.7, .14, .01, 1],
   [19.1, 1300, 400, 100, 400, 16, 5.2, .06, .01, 1.1], // into the driver's seat
-  [19.5, 830, 590, 300, 450, 15, .84, .13, .02, .8],
+  [19.3, 830, 590, 300, 404, 18, 2.1, .1, .02, .9], // over the driver's door, clear of the head restraint
+  [19.42, 830, 590, 300, 428, 16, 1.05, .13, .02, .8],
+  [19.55, 830, 590, 300, 450, 15, .84, .13, .02, .8],
   [20, 830, 590, 290, 450, 14, .78, .13, .02, .8],
 ].map(k => k[0] < 1.9 || k[0] > 12 ? k.map((x, i) => i === 3 ? x - SIDE : x) : k); // the car's own views aim at its centre, not the engine's
 // Crank angle against t. Cylinder 1 runs exactly one stroke per section from 5 to 9.
@@ -91,7 +94,7 @@ const SHIFTS = [[11, 1], [11.52, 2], [11.63, 3], [11.74, 4], [11.85, 5], [12, 3]
 export const gearAt = t => { let g = 1;for (const [at, n] of SHIFTS) if (t >= at) g = n;return g; };
 /** road-wheel angle: the crank's turning divided by gear and final drive, summed over the shifts */
 const wheelAt = t => { let sum = 0;for (let i = 0; i < SHIFTS.length - 1 && t > SHIFTS[i][0]; i++) sum += (crankAt(Math.min(t, SHIFTS[i + 1][0])) - crankAt(SHIFTS[i][0])) / RATIOS[SHIFTS[i][1] - 1] / FINAL;return sum; };
-const TURN = [[14.12, 0], [14.36, 1], [14.76, -1], [14.93, 0], [19.55, 0], [19.75, .22], [20, -.12]];
+const TURN = [[14.12, 0], [14.36, 1], [14.76, -1], [14.93, 0], [19.55, 0], [19.75, .05], [20, -.03]];
 const CHAPTER = {dims: 1, gearbox: 11, drive: 12, suspension: 13, steering: 14, brakes: 15, fuel: 16, cooling: 17, electric: 18, cabin: 19};
 const during = (n, t) => ease(n - .08, n + .1, t) * (1 - ease(n + .92, n + 1.04, t));
 
@@ -150,7 +153,9 @@ export function createStoryStage(canvas, onChange) {
     const [a, b, k0] = track(CAMERA, t), k = k0 * k0 * (3 - 2 * k0), portrait = size.w / size.h < .9, aspect = size.w / size.h;
     const v = a.map((x, i) => mix(x, b[i], k));
     // Beside the copy the picture has about half the width, so it needs a wider screen.
-    const need = mix(a[9], b[9], k) * (portrait ? 1 : 1 + .8 * Math.min(1, v[7] / .12)), dist = Math.exp(mix(Math.log(a[6]), Math.log(b[6]), k)) * Math.max(1, need / aspect);
+    const need = mix(a[9], b[9], k) * (portrait ? 1 : 1 + .8 * Math.min(1, v[7] / .12)), far = Math.exp(mix(Math.log(a[6]), Math.log(b[6]), k)) * Math.max(1, need / aspect);
+    // Seated, a narrow screen gets a wider lens instead of stepping back through the seat.
+    const seat = ease(19.1, 19.45, t), dist = mix(far, Math.min(far, .9), seat);
     const az = v[4] * Math.PI / 180, el = v[5] * Math.PI / 180;
     target.set(v[1], v[2], v[3]).multiplyScalar(.001);
     camera.position.set(target.x + dist * Math.sin(az) * Math.cos(el), target.y + dist * Math.sin(el), target.z + dist * Math.cos(az) * Math.cos(el));
@@ -160,11 +165,11 @@ export function createStoryStage(canvas, onChange) {
     camera.setViewOffset(size.w, size.h, -sx * size.w, -mix(sy, .2, low) * size.h, size.w, size.h);
 
     const night = ease(17.88, 18.06, t), inside = ease(2.8, 3, e) * (1 - ease(9.86, 10.04, e)), dark = Math.max(inside, night);
-    scene.environmentIntensity = mix(.95, .72, dark);
+    scene.environmentIntensity = mix(mix(.95, .72, dark), 1.5, seat);
     key.intensity = mix(2.1, 1.4, dark);rim.intensity = dark * 2.4;
     renderer.toneMappingExposure = mix(1.05, 1, dark);
 
-    const th = crankAt(t), sketch = ease(10.98, 11.2, t), seat = ease(19.1, 19.45, t);
+    const th = crankAt(t), sketch = ease(10.98, 11.2, t);
     const first = 1 - ease(1.55, 1.88, t), carOn = Math.max(first, sketch * mix(.52, .62, night));
     car.set(carOn, night);ground.material.opacity = Math.max(first, sketch * .8 * ease(3.4, 7, dist)) * (1 - night);ground.visible = ground.material.opacity > .01;
     on.dims = ease(1.02, 1.2, t) * (1 - ease(1.45, 1.6, t));
@@ -176,13 +181,13 @@ export function createStoryStage(canvas, onChange) {
     const slot = {}; // how far each gear is engaged; third comes back at the end, so keep the larger
     SHIFTS.slice(0, -1).forEach(([from, g], i) => { const next = SHIFTS[i + 1][0];slot[g] = Math.max(slot[g] ?? 0, ease(from, from + .03, t) * (next < 20 ? 1 - ease(next - .03, next, t) : 1)); });
     const apart = ease(11.06, 11.18, t) * (1 - ease(11.33, 11.42, t)), closed = ease(11.9, 12, t);
-    const stays = seat < .999 ? 1 : 0, made = solids.update({plain: {fuel: ease(16, 16.24, t) * stays, cooling: ease(17, 17.24, t) * stays, electric: ease(18, 18.24, t) * stays}, lamps: ease(18.1, 18.24, t), fans: t * 6 * 26, box: {made: ease(11.38, 11.52, t) * (seat < .999 ? 1 : 0), closed: seat < .999 ? closed : 0, controls: t > 14 && seat < .999, apart, slot, glow: ease(11.46, 11.52, t) * (1 - ease(11.86, 11.92, t)), input: th, wheel: wheelAt(t)}, drive: ease(12.04, 12.24, t) * (seat < .999 ? 1 : 0), steering: ease(14, 14.2, t) * (seat < .999 ? 1 : 0), corners: inSusp, hydraulics: inBrake, wheels: ease(14.95, 15.06, t) * (1 - ease(15.2, 15.36, t)), off: ease(15.1, 15.3, t), bump, steer, road: steer / systems.RATIO, roll: wheelAt(t) * Math.PI / 180});
-    if (sketch > 0 || first > 0) systems.update({on, seen, reveal, seat, night, solid: {gearbox: made.gearbox, drive: made.drive, steering: made.steering, suspension: made.corners, brakes: made.hydraulics, fuel: made.fuel, cooling: made.cooling, electric: made.electric}, crank: th, gear: gearAt(t), wheel: wheelAt(t), steer: follow(TURN, t) * systems.LOCK, run: t * 6,
+    const stays = seat < .999 ? 1 : 0, pull = ease(19.45, 20, t), rpm = mix(800, 4600, pull), mph = mphAt(rpm) * ease(0, .35, pull), made = solids.update({plain: {fuel: ease(16, 16.24, t) * stays, cooling: ease(17, 17.24, t) * stays, electric: ease(18, 18.24, t) * stays, cabin: ease(18.98, 19.3, t), lining: ease(19.32, 19.45, t)}, gauges: {rpm, mph}, lamps: ease(18.1, 18.24, t), fans: t * 6 * 26, box: {made: ease(11.38, 11.52, t) * (seat < .999 ? 1 : 0), closed: seat < .999 ? closed : 0, controls: t > 14, apart, slot, glow: ease(11.46, 11.52, t) * (1 - ease(11.86, 11.92, t)), input: th, wheel: wheelAt(t)}, drive: ease(12.04, 12.24, t) * (seat < .999 ? 1 : 0), steering: ease(14, 14.2, t), corners: inSusp, hydraulics: inBrake, wheels: ease(14.95, 15.06, t) * (1 - ease(15.2, 15.36, t)), off: ease(15.1, 15.3, t), bump, steer, road: steer / systems.RATIO, roll: wheelAt(t) * Math.PI / 180});
+    if (sketch > 0 || first > 0) systems.update({on, seen, reveal, seat, night, solid: {gearbox: made.gearbox, drive: made.drive, steering: made.steering, suspension: made.corners, brakes: made.hydraulics, fuel: made.fuel, cooling: made.cooling, electric: made.electric, cabin: made.cabin}, crank: th, gear: gearAt(t), wheel: wheelAt(t), steer: follow(TURN, t) * systems.LOCK, run: t * 6,
       bump,
       lamps: ease(18.1, 18.24, t) * mix(1, .12, seat), speed: ease(19.45, 20, t)}, car);
     engine.root.visible = seat < .999;
-    systems.root.visible = sketch > 0 || first > 0;
-    camera.fov = mix(30, 58, seat);camera.updateProjectionMatrix();
+    systems.root.visible = (sketch > 0 || first > 0) && !(seat >= .999 && made.cabin >= 1);
+    camera.fov = 360 / Math.PI * Math.atan(Math.tan(mix(15, 29, seat) * Math.PI / 180) * far / dist);camera.updateProjectionMatrix();
 
     // What is still bolted on.
     const lift = ease(2.86, 3.22, e), crankOnly = ease(7.98, 8.22, e) * (1 - ease(8.86, 9.06, e));
@@ -211,6 +216,7 @@ export function createStoryStage(canvas, onChange) {
     // The clutch lets go: flywheel, disc and pressure plate slide apart, then close behind the gearbox.
     if (apart > 0) { G.clutchDisc.position.z -= 95 * apart;G.clutchPressurePlate.position.z -= 210 * apart; }
     const flash = charge.update(th, ease(3.92, 4.02, e) * (1 - ease(7.9, 8, e)));
+    if (seat > 0) { charge.light.position.set(1.25, .86, -SIDE / 1000);charge.light.color.set('#ffe0b4');charge.light.intensity = 1.6 * seat; } // the map light in the roof
     renderer.render(scene, camera);
     return {dark, flash, sketch, crank: th, firing: firingNow(th), explode: explodeNow, focus: night > 0 ? project(-600, 300, 0) : project(0, 235, 0), gear: gearAt(t), steer: follow(TURN, t) * systems.LOCK, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles};
   }
