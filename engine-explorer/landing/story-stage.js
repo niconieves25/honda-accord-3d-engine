@@ -172,7 +172,7 @@ export function createStoryStage(canvas, onChange) {
     renderer.toneMappingExposure = mix(1.05, 1, dark);
 
     const th = crankAt(t), sketch = ease(10.98, 11.2, t);
-    const first = 1 - ease(1.55, 1.88, t), carOn = Math.max(first, sketch * mix(.52, .62, night));
+    const first = 1 - ease(1.55, 1.88, t), carOn = mix(first, mix(.52, .62, dark), ease(1.55, 1.88, t)); // the car's drawing surrounds every part
     ground.material.opacity = Math.max(first, sketch * .8 * ease(3.4, 7, dist)) * (1 - night);ground.visible = ground.material.opacity > .01;
     on.dims = ease(1.0, 1.1, t) * (1 - ease(1.24, 1.32, t));
     for (const [id, n] of Object.entries(CHAPTER)) if (n > 1) { on[id] = id === 'cabin' ? ease(18.98, 19.3, t) : id === 'gearbox' ? ease(11.36, 11.5, t) * (1 - ease(11.94, 12.06, t)) : during(n, t);seen[id] = t > n + .5 ? 1 : 0;reveal[id] = id === 'gearbox' ? ease(11.36, 11.56, t) : ease(n - .06, n + .26, t); }
@@ -186,7 +186,8 @@ export function createStoryStage(canvas, onChange) {
     const apart = ease(11.06, 11.18, t) * (1 - ease(11.33, 11.42, t)), closed = ease(11.9, 12, t);
     const stays = seat < .999 ? 1 : 0, pull = ease(19.45, 20, t), rpm = mix(800, 4600, pull), mph = mphAt(rpm) * ease(0, .35, pull), made = solids.update({open: parted, plain: {body: shell, lamps: Math.max(shell, ease(18, 18.24, t) * stays), fuel: ease(16, 16.24, t) * stays, cooling: ease(17, 17.24, t) * stays, electric: ease(18, 18.24, t) * stays, cabin: Math.max(parted > 0 ? shell : 0, ease(18.98, 19.3, t)), lining: ease(19.32, 19.45, t)}, gauges: {rpm, mph}, lamps: ease(18.1, 18.24, t), fans: t * 6 * 26, box: {made: ease(11.38, 11.52, t) * (seat < .999 ? 1 : 0), closed: seat < .999 ? closed : 0, controls: t > 14, apart, slot, glow: ease(11.46, 11.52, t) * (1 - ease(11.86, 11.92, t)), input: th, wheel: wheelAt(t)}, drive: ease(12.04, 12.24, t) * (seat < .999 ? 1 : 0), steering: ease(14, 14.2, t), corners: inSusp, hydraulics: inBrake, wheels: Math.max(shell, ease(14.95, 15.06, t) * (1 - ease(15.2, 15.36, t))), off: ease(15.1, 15.3, t), bump, steer, road: steer / systems.RATIO, roll: wheelAt(t) * Math.PI / 180});
     // Where the body is solid the drawing steps back, and the closed car hides its engine.
-    const solid = made.body;car.set(carOn * (1 - solid), night);
+    const solid = made.body;car.set(carOn * (1 - solid), dark);
+    car.keepClear(size.w, size.h, renderer.getPixelRatio(), ease(1.6, 1.88, t) * (1 - sketch), portrait ? -1 : Math.min(1, v[7] / .12));
     if (sketch > 0 || first > 0) systems.update({on, seen, reveal, seat, night, solid: {gearbox: made.gearbox, drive: made.drive, steering: made.steering, suspension: made.corners, brakes: made.hydraulics, fuel: made.fuel, cooling: made.cooling, electric: made.electric, cabin: t > 10 ? made.cabin : 0}, crank: th, gear: gearAt(t), wheel: wheelAt(t), steer: follow(TURN, t) * systems.LOCK, run: t * 6,
       bump,
       lamps: ease(18.1, 18.24, t) * mix(1, .12, seat), speed: ease(19.45, 20, t)}, car);
