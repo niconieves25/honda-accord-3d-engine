@@ -13,7 +13,7 @@ const scratch = await mkdtemp(path.join(tmpdir(), 'honda-geometry-'));
 try {
   const output = path.join(scratch, 'geometry.cjs');
   await build({
-    stdin: {contents: "export {buildEngine} from './src/engine.js'; export {beltTrack} from './src/detail-timing.js'; export * from './src/kin.js'; export * as THREE from 'three';", resolveDir: project},
+    stdin: {contents: "export {buildEngine} from './src/engine.js'; export {beltTrack} from './src/detail-timing.js'; export * from './src/kin.js'; export {routeBelt} from './src/belt-path.js'; export * as THREE from 'three';", resolveDir: project},
     outfile: output, bundle: true, platform: 'node', format: 'cjs',
     nodePaths: [path.join(skill, 'node_modules')], logLevel: 'silent',
   });
@@ -22,12 +22,30 @@ try {
     assert.equal(tag, 'canvas');
     return {width: 0, height: 0, getContext: () => ctx};
   }};
-  const {buildEngine, beltTrack, THREE, CYL, DECK, SPEC, TDC, CAM_LAYOUT, VALVETRAIN} = await import(pathToFileURL(output));
+  const {buildEngine, beltTrack, routeBelt, BELTS, PULLEY, THREE, CYL, DECK, SPEC, TDC, CAM_LAYOUT, VALVETRAIN} = await import(pathToFileURL(output));
   const track=beltTrack([[0,0],[10,0],[10,10],[0,10]]);
   assert.equal(track.length,40);
   assert.deepEqual(track.sample(5),{x:5,y:0,tx:1,ty:0});
   assert.deepEqual(track.sample(-5),{x:0,y:5,tx:0,ty:-1});
   assert.deepEqual(track.sample(45),track.sample(5));
+  // Belt routing: tooth counts, inward bend at both rollers and belt order.
+  const {L}=buildEngine({consolidate:false});
+  const wheel=([x,y],d,outside)=>({x,y,r:d/2,outside});
+  const loops={
+    timing:[wheel([0,0],PULLEY.crankTiming),wheel(L.tens,PULLEY.timingIdler,true),wheel(L.wp,PULLEY.waterPump),wheel([0,L.camY],PULLEY.camTiming)],
+    balance:[wheel([0,0],PULLEY.crankBalancer),wheel(L.balDrive,PULLEY.balancer),wheel(L.balAdj,PULLEY.balanceIdler,true),wheel(L.balF,PULLEY.balancer)],
+  };
+  for(const [name,wheels] of Object.entries(loops)) {
+    const loop=routeBelt(wheels,BELTS.thickness),t=beltTrack(loop);
+    assert.ok(Math.abs(t.length/BELTS.pitch-BELTS[name].drawnTeeth)<0.05,`${name} belt is ${(t.length/BELTS.pitch).toFixed(2)} teeth`);
+    const inside=(x,y)=>loop.reduce((c,[ax,ay],i)=>{const [bx,by]=loop[(i+1)%loop.length];return (ay>y)!==(by>y)&&x<(bx-ax)*(y-ay)/(by-ay)+ax?!c:c;},false);
+    for(const w of wheels) {
+      assert.equal(inside(w.x,w.y),!w.outside,`${name} belt passes the wrong side of a wheel`);
+      const gap=Math.min(...loop.map(([x,y])=>Math.hypot(x-w.x,y-w.y)));
+      assert.ok(Math.abs(gap-w.r-(w.outside?BELTS.thickness:0))<0.01,`${name} belt misses a wheel`);
+    }
+  }
+  assert.ok(L.balZ-BELTS.balance.widthMm/2>L.beltZ+BELTS.timing.widthMm/2,'Balance belt must run in front of the timing belt');
   const e = buildEngine({consolidate:false, detailedRegistry:true});
   e.root.scale.setScalar(1); // All assertions below are in model millimetres.
   const meshes = [];
@@ -147,6 +165,21 @@ try {
       }
     }
   }
+  // Cover lettering reads left to right (+z) with its top toward the intake (+x), seen from the exhaust side.
+  const roof=meshes.find(m=>m.userData.part==='valveCover'&&m.material.map&&m.geometry.attributes.uv&&m.geometry.index);
+  const rp=roof.geometry.attributes.position,ru=roof.geometry.attributes.uv,ri=roof.geometry.index;
+  for(let i=0;i<ri.count;i+=3) {
+    const [a,b,c]=[0,1,2].map(k=>ri.getX(i+k));
+    const plan=(rp.getZ(b)-rp.getZ(a))*(rp.getX(c)-rp.getX(a))-(rp.getZ(c)-rp.getZ(a))*(rp.getX(b)-rp.getX(a));
+    const tex=(ru.getX(b)-ru.getX(a))*(ru.getY(c)-ru.getY(a))-(ru.getX(c)-ru.getX(a))*(ru.getY(b)-ru.getY(a));
+    if(Math.abs(plan)>1e-3)assert.ok(plan*tex>0,'Valve cover lettering is mirrored');
+    const xs=[a,b,c].map(v=>rp.getX(v));
+    assert.ok(!(Math.min(...xs)<34.99&&Math.max(...xs)>35.01),'A roof triangle crosses the fold and bends the lettering');
+  }
+  // Rollers run on the back of the belt, so they turn against the crank.
+  const spin=th=>{e.update(th,{});return ['timingTensioner','balancerAdjuster','timingBelt'].map(id=>Math.min(...e.G[id].children.map(c=>c.rotation.z)));};
+  const s0=spin(0),s1=spin(20);
+  assert.ok(s1[0]<s0[0]&&s1[1]<s0[1],'Tensioner rollers must turn opposite to the crankshaft');
   for(const th of [0,90,180,270,360,450,540,630,720]) {
     pose(th);
     for(const m of meshes) assert.ok(m.matrixWorld.elements.every(Number.isFinite),`Non-finite transform: ${m.userData.part}`);

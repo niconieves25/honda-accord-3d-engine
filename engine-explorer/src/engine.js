@@ -7,7 +7,7 @@
 // the detail passes replace assemblies using the active A6 references.
 import * as THREE from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
-import {ASSUMED, balanceAngle, camAngle, CAM_LAYOUT, CYL, DECK, exhaustLift, iabPosition, intakeLift, LOBE, lobePeak, phase, piston, pinXY, PULLEY, R, SPEC, strokeOf, TDC} from './kin.js';
+import {ASSUMED, balanceAngle, BELTS, camAngle, CAM_LAYOUT, CYL, DECK, exhaustLift, iabPosition, intakeLift, LOBE, lobePeak, phase, piston, pinXY, PULLEY, R, SPEC, strokeOf, TDC} from './kin.js';
 import {PARTS, PART} from './parts.js';
 import {castBump, coverTop, ribs, rustShield} from './textures.js';
 import {detailCastings} from './detail-castings.js';
@@ -15,6 +15,7 @@ import {detailExterior} from './detail-exterior.js';
 import {detailInternals} from './detail-internals.js';
 import {detailTiming} from './detail-timing.js';
 import {detailComponents} from './detail-components.js';
+import {routeBelt} from './belt-path.js';
 import {consolidateStatic} from './consolidate-static.js';
 
 const V3 = THREE.Vector3;
@@ -31,18 +32,20 @@ export const L = {
   rockY: DECK + 86, // rocker-shaft axis height
   rockX: 26, // rocker shafts at ±26
   coverY: [DECK + 100, DECK + 155],
-  beltZ: 222, // timing belt plane
-  balZ: 211, // balancer belt plane
-  accZ: [256, 270], // accessory belt planes: alternator, power steering
-  crankPulleyZ: 263,
-  wp: [52, 150], // water-pump pulley centre
-  tens: [-46, 140], // timing-belt tensioner
+  beltZ: 223.5, // timing belt plane, next to the block
+  balZ: 244, // balancer belt plane, in FRONT of the timing belt (crankshaft plate calls 16, 15, 18)
+  frontShift: 14, // room for the two belt planes: covers, mount, crank pulley and accessories
+  accZ: [270, 284], // accessory belt planes: alternator, power steering
+  crankPulleyZ: 277,
+  // Pulley centres scaled from the family service-manual drawing, page 5-39 (bore deck = 219.5 mm)
+  wp: [96, 160], // water-pump pulley centre
+  tens: [24.8681, 108], // both tensioners share this centre and one adjusting nut
   balF: [-72, 92], // front balance shaft
   balR: [70, 60], // rear balance shaft; reconstructed placement
   balDrive: [106, 60], // separate belt-driven input to rear reversing gearcase
-  balAdj: [-46, -48], // balancer belt adjuster
-  alt: [-176, 186, 168], // approximate alternator centre (x, y, z)
-  psp: [-150, 305, 196], // power-steering pump centre (illustrative shared layout)
+  balAdj: [24.8681, 108], // balancer belt adjuster, on the timing tensioner's nut
+  alt: [-176, 186, 182], // approximate alternator centre (x, y, z)
+  psp: [-150, 305, 210], // power-steering pump centre (illustrative shared layout)
 };
 const zOf = (c) => CYL[c - 1].z;
 
@@ -320,7 +323,7 @@ export function buildEngine(options = {}) {
       const a = cy.pinPhase * D2R;
       pin.position.set(-R * Math.sin(a), R * Math.cos(a), cy.z);
     });
-    add('crankshaft', cylZ(19, 90), M.steel, crank).position.z = 245; // snout through the front pulleys
+    add('crankshaft', cylZ(19, 104), M.steel, crank).position.z = 252; // snout through the front pulleys
   }
   // rear flange with eight bolts (illustrative shared layout)
   const flange = new THREE.Group();
@@ -389,7 +392,7 @@ export function buildEngine(options = {}) {
   at(add('balancerRear',caseGeo,M.cast),0,0,186);
 
   // ============================================================ timing drive (front): pulleys, belts, tensioners
-  const crankTiming = add('crankTimingPulley', pulleyGeo(PULLEY.crankTiming / 2, 22, 8, 40), M.steel);
+  const crankTiming = add('crankTimingPulley', pulleyGeo(PULLEY.crankTiming / 2, 24, 8, 40), M.steel);
   crankTiming.position.z = L.beltZ;
   const camPulley = new THREE.Group();
   camPulley.position.set(0, L.camY, L.beltZ);
@@ -402,20 +405,31 @@ export function buildEngine(options = {}) {
   const wpPulley = add('waterPump', pulleyGeo(PULLEY.waterPump / 2, 20, 6, 36), M.steel);
   wpPulley.position.set(L.wp[0], L.wp[1], L.beltZ);
   at(add('waterPump', cylZ(36, 30), M.cast), L.wp[0], L.wp[1], L.beltZ - 26);
-  const tens = add('timingTensioner', pulleyGeo(26, 20), M.steel);
+  const tens = add('timingTensioner', cylZ(PULLEY.timingIdler / 2, 24, 48), M.steel);
   tens.position.set(L.tens[0], L.tens[1], L.beltZ);
   at(add('timingTensioner', new THREE.BoxGeometry(20, 50, 6), M.darkSteel), L.tens[0] - 10, L.tens[1] - 30, L.beltZ - 14);
-  add('timingBelt', beltGeo(beltPath([[0, 0, PULLEY.crankTiming / 2], [L.wp[0], L.wp[1], PULLEY.waterPump / 2], [0, L.camY, PULLEY.camTiming / 2], [L.tens[0], L.tens[1], 26]]), L.beltZ, 22, 4), M.rubber);
-  // balancer belt behind it: crank pulley twice the size of the front balance-shaft pulley (2 : 1)
+  // Shared adjusting stud and nut through both rollers.
+  at(add('timingTensioner', cylZ(6, 50, 20), M.darkSteel), L.tens[0], L.tens[1], 226);
+  at(add('timingTensioner', cylZ(9, 6, 6), M.darkSteel), L.tens[0], L.tens[1], 252);
+  const at2 = ([x, y], d, outside) => ({x, y, r: d / 2, outside});
+  const timingLoop = routeBelt([at2([0, 0], PULLEY.crankTiming), at2(L.tens, PULLEY.timingIdler, true), at2(L.wp, PULLEY.waterPump), at2([0, L.camY], PULLEY.camTiming)], BELTS.thickness);
+  const balanceLoop = routeBelt([at2([0, 0], PULLEY.crankBalancer), at2(L.balDrive, PULLEY.balancer), at2(L.balAdj, PULLEY.balanceIdler, true), at2(L.balF, PULLEY.balancer)], BELTS.thickness);
+  add('timingBelt', beltGeo(timingLoop, L.beltZ, BELTS.timing.widthMm, BELTS.thickness), M.rubber);
+  // balancer belt in front of it: crank pulley twice the size of the front balance-shaft pulley (2 : 1)
   const crankBal = add('balancerBelt', pulleyGeo(PULLEY.crankBalancer / 2, 14, 6, 40), M.steel);
   crankBal.position.z = L.balZ;
   const balFPulley = add('balancerBelt', pulleyGeo(PULLEY.balancer / 2, 14, 4, 28), M.steel);
   balFPulley.position.set(L.balF[0], L.balF[1], L.balZ);
   const balInputPulley=add('balancerBelt',pulleyGeo(PULLEY.balancer/2,14,4,28),M.steel);
   balInputPulley.position.set(...L.balDrive,L.balZ);
-  const balAdj = add('balancerAdjuster', pulleyGeo(18, 14), M.steel);
+  // shaft noses carry the pulleys forward, past the timing belt
+  at(add('balancerFront', cylZ(8, 54, 20), M.steel, balF), 0, 0, 225);
+  at(add('balancerRear', cylZ(5.8, 52, 20), M.steel), L.balDrive[0], L.balDrive[1], 226);
+  const balAdj = add('balancerAdjuster', cylZ(PULLEY.balanceIdler / 2, BELTS.balance.widthMm, 48), M.steel);
   balAdj.position.set(L.balAdj[0], L.balAdj[1], L.balZ);
-  add('balancerBelt', beltGeo(beltPath([[0, 0, PULLEY.crankBalancer / 2], [L.balF[0], L.balF[1], PULLEY.balancer / 2], [L.balDrive[0],L.balDrive[1],PULLEY.balancer/2], [L.balAdj[0], L.balAdj[1], 18]]), L.balZ, 14, 3.5), M.rubber);
+  add('balancerBelt', beltGeo(balanceLoop, L.balZ, BELTS.balance.widthMm, BELTS.thickness), M.rubber);
+  // block casting that carries the water pump outboard of the bores
+  at(add('block', new RoundedBoxGeometry(48, 74, 22, 2, 5), M.cast), 104, 158, 172);
   // oil pump: a housing round the crank snout, its gear case reaching to the rear balance shaft
   at(add('oilPump', cylZ(66, 14, 40), M.cast), 0, -8, 200);
   at(add('oilPump', new RoundedBoxGeometry(70, 46, 14, 1, 6), M.cast), 45, -30, 200);
@@ -783,8 +797,10 @@ export function buildEngine(options = {}) {
   detailCastings({G,M,add,at,tube,cylZ,cylX,bolt,L,CYL,DECK,SPEC,ASSUMED,liners,camPulley});
   const exterior = detailExterior({G,M,add,at,tube,cylZ,cylX,bolt,L,CYL,DECK}) ?? {};
   detailInternals({G,M,add,at,tube,cylZ,L,CYL,DECK,ASSUMED,SPEC,crank,pistons,rockers,valves});
-  const updateTiming = detailTiming({G,M,L,PULLEY,beltPath,crankTiming,wpPulley,crankBal,balFPulley,balInputPulley,balRGear,balInputGear,camPulley});
+  const updateTiming = detailTiming({G,M,L,PULLEY,BELTS,timingLoop,balanceLoop,crankTiming,wpPulley,crankBal,balFPulley,balInputPulley,balRGear,balInputGear,camPulley});
   const updateComponents = detailComponents({root,G,M,L,CYL,DECK,PULLEY,beltPath,pistons,valves,rockers,crank,flange,distRotor,psPulley,crankBal,balFPulley,balInputPulley,balInputGear,balRGear,wpPulley,alt});
+  // Parts drawn outboard of the old single belt plane move forward together.
+  for (const id of ['timingCoverUpper', 'timingCoverLower', 'engineMount', 'psHose']) for (const child of G[id].children) child.position.z += L.frontShift;
   if (options.consolidate !== false) consolidateStatic(G);
 
   // ============================================================ materials for isolate / see-through
@@ -889,9 +905,10 @@ export function buildEngine(options = {}) {
     balInputGear.rotation.z = balanceAngle(th, 'front') * D2R;
     balR.rotation.z = balanceAngle(th, 'rear') * D2R;
     balRGear.rotation.z = balanceAngle(th, 'rear') * D2R;
-    balAdj.rotation.z = th * D2R * (PULLEY.crankBalancer / 36);
+    // The smooth back of each belt drives its roller, so both turn against the crank.
+    balAdj.rotation.z = -th * D2R * (PULLEY.crankBalancer / PULLEY.balanceIdler);
     wpPulley.rotation.z = th * D2R * (PULLEY.crankTiming / PULLEY.waterPump);
-    tens.rotation.z = th * D2R * (PULLEY.crankTiming / 52);
+    tens.rotation.z = -th * D2R * (PULLEY.crankTiming / PULLEY.timingIdler);
     altPulley.rotation.z = th * D2R * (PULLEY.crank / PULLEY.alternator);
     psPulley.rotation.z = th * D2R * (PULLEY.crank / PULLEY.powerSteering);
     updateTiming(th);
