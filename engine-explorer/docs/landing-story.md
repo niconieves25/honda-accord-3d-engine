@@ -38,6 +38,9 @@ Each part has its own ground colour (`GROUNDS` in `story-stage.js`). A system st
 - The other systems in `car-systems.js` are still sketches: positions and shapes are approximate until each one is modelled from its drawings.
 - No Honda drawing, plate or manual page is stored here; only shapes and measurements read from them.
 - To stay smooth, systems that have stepped back use a much lighter mesh and cast no shadow, those shut inside the finished car are not drawn, phones get a coarser mesh, and engine parts sealed inside the closed engine are not drawn.
+- On tall screens (phones) the text stays fixed in place and cross-fades, `measure()` in `main.js` reports the space it leaves free, and the camera fits the subject into that space. `TALL` in `story-stage.js` holds the phone's own angles and zoom. Labels stand in the side margins with a line to their part.
+- Up to three workers build the solid parts at once. A phone that stays below 25 frames a second lowers its picture resolution in steps.
+- Check phone layouts with `tests/landing-shots.mjs OUT 393x650 TIMES safari`, which imitates Safari with its bar open.
 - Sourced figures: 4704 mm length, 2720 mm wheelbase, 1476/1481 mm track, 4.06 final drive, 16.1:1 steering and 3.13 turns. Sources disagree on gears 3 to 5, so only rounded engine turns per wheel turn are shown.
 - The body follows Honda's four-view drawing of the 1993 sedan, scaled axle to axle; a point can be off by about 10 mm. How full each panel is between the drawn lines, panel gaps, paint colour and lettering are approximate. Lamps, mouldings, badges, paint colour, gauges, heater controls and the grey interior were checked by eye against photographs of 1993 EX 5-speed sedans; no photograph is in the repository.
 - Particles and flame illustrate the four strokes. They are not a flow simulation.

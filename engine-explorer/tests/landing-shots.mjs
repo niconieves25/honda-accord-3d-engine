@@ -11,6 +11,11 @@ const browser = await chromium.launch({channel: 'chrome', args: ['--use-angle=me
 const page = await browser.newPage({viewport: {width, height}, reducedMotion: flags.includes('reduce') ? 'reduce' : 'no-preference'});
 const errors = [];
 page.on('pageerror', e => errors.push(e.message));page.on('console', m => { if (['error', 'warning'].includes(m.type())) errors.push(m.text()); });
+// `safari`: iPhone Safari with its bar open. The page is 90 px shorter than the picture behind it.
+if (flags.includes('safari')) await page.route('**/index.html', async route => {
+  const html = (await import('node:fs')).readFileSync(fileURLToPath(page0), 'utf8').replaceAll('100lvh', height + 90 + 'px').replace(/([\d.]+)svh/g, (_, n) => n * height / 100 + 'px');
+  await route.fulfill({contentType: 'text/html', body: html});
+});
 await page.goto(page0);
 await page.waitForFunction(() => window.__story?.settled(), null, {timeout: 20000});
 await page.waitForTimeout(1000); // the picture fades in once

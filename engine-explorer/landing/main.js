@@ -31,6 +31,7 @@ const STILLS = [0, 1.44, 2.3, 3.4, 4.5, 5.55, 6.6, 7.12, 8.5, 9.5, 10.5, 11.7, 1
 const layers = $('.layers'), links = $$('.layers a'), linkAt = links.map(a => sections.findIndex(s => '#' + s.id === a.hash));
 const slide = $('.slide-type'), slideText = $('span', slide), plate = $('.nameplate'), depth = $('.depth'), scrim = $('.scrim'), ember = $('.ember'), cycle = $('.cycle'), cycleName = $('span', cycle), degrees = $('b', cycle), fill = $('i', cycle), firing = $$('.firing li'), gears = $$('.gears li'), ratio = $('.ratio'), menuButton = $('.menu-button');
 const wide = matchMedia('(min-width:1101px) and (min-aspect-ratio:9/10) and (min-height:621px)');
+const tall = matchMedia('(max-aspect-ratio:9/10)'), coarse = matchMedia('(pointer:coarse)');
 const TURNS_PER_WHEEL_TURN = [13, 7, 5, 4, 3];
 
 const canvas = $('#stage'), pinWidth = {};
@@ -40,7 +41,25 @@ function placePin(id, px, call) {
   const left = call ? PIN_LEFT.has(id) && px > pinWidth[id] + 45 || px + 45 > vw - (wide.matches ? 190 : 8) : px > vw - (vw > 900 ? 360 : 190);
   p.classList.toggle('left', left);p.firstChild.style.left = call && !left ? `${Math.min(37, Math.max(room, 8 - px)).toFixed(1)}px` : '';
 }
-let painted = '', boxes = [], vh = 1, vw = 1, slideWidth = 0, stage = null, shown = -1, last = 0, frame = 0, cost = 0, info = {};
+/** On a phone the names stand in the margins, like on an anatomy plate, each with a line to its part. */
+const sideOf = {}, spotOf = {}, SPOTS = [-58, -92, 30, -126, 64, -160, 98];
+function placeInMargins(list, t) {
+  const [top, bottom] = stage.freeAt(t), H = 31, taken = [];
+  // Names that arrive together share the two margins.
+  const fresh = list.filter(p => !sideOf[p.id]).sort((a, b) => a.x - b.x);
+  fresh.forEach((p, i) => { sideOf[p.id] = fresh.length === 1 ? (p.x < vw / 2 ? 'left' : 'right') : i < fresh.length >> 1 ? 'left' : 'right'; });
+  for (const p of list.sort((a, b) => a.y - b.y)) {
+    const w = pinWidth[p.id], x = sideOf[p.id] === 'left' ? 12 : vw - 12 - w, spots = p.id === 'wheelbase' ? [30] : SPOTS;
+    const at = s => Math.min(bottom - H, Math.max(top, p.y + s));
+    const clear = s => { const y = at(s);return !taken.some(o => x < o.x + o.w + 4 && x + w + 4 > o.x && y < o.y + H + 3 && y + H + 3 > o.y) && !list.some(o => o.x > x - 10 && o.x < x + w + 10 && o.y > y - 10 && o.y < y + H + 10); };
+    const spot = spots.includes(spotOf[p.id]) && clear(spotOf[p.id]) ? spotOf[p.id] : spots.find(clear) ?? spots[0], y = at(spot);
+    spotOf[p.id] = spot;taken.push({x, y, w});
+    const el = pins[p.id], label = el.firstChild, ex = Math.min(x + w - 8, Math.max(x + 8, p.x)) - p.x, ey = (y + H / 2 < p.y ? y + H - 2 : y + 2) - p.y;
+    label.style.left = (x - p.x).toFixed(1) + 'px';label.style.top = (y - p.y).toFixed(1) + 'px';
+    el.style.setProperty('--len', Math.hypot(ex, ey).toFixed(1) + 'px');el.style.setProperty('--ang', Math.atan2(ey, ex).toFixed(3) + 'rad');
+  }
+}
+let painted = '', boxes = [], vh = 1, vw = 1, slideWidth = 0, stage = null, shown = -1, last = 0, frame = 0, cost = 0, info = {}, frames = null, slow = 0;
 function measure() {
   vh = innerHeight;vw = html.clientWidth;
   boxes = sections.map(s => ({top: s.offsetTop, height: s.offsetHeight}));
@@ -48,6 +67,14 @@ function measure() {
   for (const id of pinIds) pinWidth[id] = pins[id].firstChild.offsetWidth;
   // The canvas covers the tallest viewport, so a collapsing phone toolbar never rescales it.
   if (stage) { const c = $('#stage');stage.resize(c.clientWidth, c.clientHeight); }
+  // On tall screens the words stay put and the picture takes the space they leave free.
+  const bar = $('.bar').offsetHeight;
+  frames = tall.matches ? panels.map((p, i) => {
+    const kids = [...p.children].filter(c => getComputedStyle(c).position !== 'absolute'), a = kids[0].offsetTop, z = kids.at(-1), end = z.offsetTop + z.offsetHeight;
+    return a < p.offsetHeight * .4 ? [end + 12, p.offsetHeight - 16] : [bar + 4, a - (i > 4 && i < 9 ? 46 : 14)];
+  }) : null;
+  stage?.setFrames(frames);
+  if (!frames) for (const id of pinIds) { pins[id].firstChild.style.top = ''; }
   shown = -1;
 }
 function scrollT() {
@@ -58,6 +85,11 @@ function scrollT() {
 function text() {
   // Copy scrolls normally; it only fades as it enters and leaves, so it never crosses the next heading.
   boxes.forEach((b, i) => {
+    if (frames) { // fixed words: one text gives way to the next
+      const at = scrollY / vh, from = b.top / vh, to = (b.top + b.height) / vh;
+      const on = (i === 0 ? 1 - ease(.1, .45, at) : ease(from - .18, from - .02, at) * (i === boxes.length - 1 ? 1 : 1 - ease(to - .34, to - .2, at)));
+      panels[i].style.opacity = on.toFixed(3);panels[i].style.visibility = on < .01 ? 'hidden' : '';return;
+    }
     const enter = (scrollY - (b.top - vh)) / vh, leave = (scrollY - (b.top + b.height - vh)) / vh;
     const on = (i === 0 ? 1 : ease(.8, 1, enter)) * (i === boxes.length - 1 ? 1 : 1 - (i === 0 ? ease(-.7, -.3, leave) : ease(.02, .4, leave)));
     panels[i].style.opacity = on.toFixed(3);
@@ -91,20 +123,24 @@ function draw(t) {
   const gear = s.gear ?? 1;gears.forEach((li, j) => li.classList.toggle('on', j + 1 === gear));
   if (ratio.dataset.key !== gear + html.lang) { ratio.dataset.key = gear + html.lang;ratio.textContent = words.ratio(TURNS_PER_WHEEL_TURN[gear - 1]); }
   firing.forEach(li => li.classList.toggle('on', +li.textContent === s.firing));
-  const label = ease(.9, 1, s.explode);
+  if (frames && stage) { const [, bottom] = stage.freeAt(t);film.style.setProperty('--pb', Math.round(bottom) + 'px'); }
+  const label = ease(.9, 1, s.explode), margins = [];
   for (const id of pinIds) {
     const n = PIN_AT[id], span = PIN_SPAN[id] ?? [.12, .9], show = n === undefined ? label : stage ? ease(n + span[0], n + span[0] + .06, t) * (1 - ease(n + span[1] - .06, n + span[1], t)) : 0;
-    pins[id].classList.toggle('call', n !== undefined);
+    pins[id].classList.toggle('call', n !== undefined || !!frames);pins[id].classList.toggle('margin', !!frames);
     pins[id].style.opacity = show.toFixed(3);
-    if (show > 0) { const [px, py] = stage.anchor(id);pins[id].style.transform = `translate3d(${px.toFixed(1)}px,${py.toFixed(1)}px,0)`;placePin(id, px, n !== undefined); }
+    if (show > 0) { const [px, py] = stage.anchor(id);pins[id].style.transform = `translate3d(${px.toFixed(1)}px,${py.toFixed(1)}px,0)`;if (!frames) placePin(id, px, n !== undefined);else if (pinWidth[id]) margins.push({id, x: px, y: py}); } else { delete sideOf[id];delete spotOf[id]; }
   }
+  if (margins.length) placeInMargins(margins, t);
   let current = 0;linkAt.forEach((n, j) => { if (t >= n - .08) current = j; });
   links.forEach((a, j) => { if (j === current) a.setAttribute('aria-current', 'step');else a.removeAttribute('aria-current'); });
 }
 function tick(now) {
   frame = 0;
   const {t} = scrollT(), goal = calm.matches ? STILLS[Math.min(STILLS.length - 1, Math.floor(t + .15))] : t;
-  const dt = Math.min(.05, (now - last) / 1000 || .016);last = now;
+  const gap = now - last, dt = Math.min(.05, gap / 1000 || .016);last = now;
+  // Low Power Mode draws 30 frames a second on purpose; only slower than that means the phone is struggling.
+  if (coarse.matches && gap > 40 && gap < 250) { if (++slow > 24 && stage?.relax()) slow = -40; } else if (slow > 0) slow -= .25;
   // Follow the scroll with a little weight. Long jumps (menu links, End key) cut straight there.
   if (shown < 0 || calm.matches || Math.abs(goal - shown) > 1.6) shown = goal;
   else shown += (goal - shown) * (1 - Math.exp(-dt * 9));

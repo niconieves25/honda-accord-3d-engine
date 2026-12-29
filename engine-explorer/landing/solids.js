@@ -60,16 +60,21 @@ export function buildSolids(onReady, car) {
       p.groups.push(a.group);Object.assign(p.named, a.named);if (id === 'body' || id === 'lamps') car?.wear(a.group);chassis.add(a.group);if (id === 'dash') a.group.add(dials = buildDials(p.at)); }
     ready[id] = true;places.clear();onReady?.(root);
   }
-  const asked = new Set();let failed = false, worker = null, left = 0;
+  const asked = new Set();const queue = [], workers = new Set();let failed = false, url = null;
   /** call early: the parts take a second or two to make. `outside`: only the bodywork */
   function ask(outside = false) {
     const list = [...OUTSIDE, ...outside ? [] : PARTS].filter(id => !asked.has(id));if (!list.length || failed) return;
-    for (const id of list) asked.add(id);left += list.length;
-    if (worker) { for (const id of list) worker.postMessage({id, Q});return; }
-    const url = URL.createObjectURL(new Blob([workerCode], {type: 'text/javascript'})), w = worker = new Worker(url);
-    w.onmessage = ({data}) => { arrive(data.id, data.nodes);if (!--left) { w.terminate();worker = null;URL.revokeObjectURL(url); } };
-    w.onerror = e => { failed = true;onReady?.(root);console.warn('Solid parts unavailable, keeping the drawing.', e.message);w.terminate(); };
-    for (const id of list) w.postMessage({id, Q});
+    for (const id of list) asked.add(id);queue.push(...list);
+    url ??= URL.createObjectURL(new Blob([workerCode], {type: 'text/javascript'}));
+    // Two or three workers share the list, so a phone has each part ready before the reader reaches it.
+    const most = Math.min(3, Math.max(1, (navigator.hardwareConcurrency || 2) - 1), workers.size + queue.length);
+    while (workers.size < most) {
+      const w = new Worker(url), next = () => { const id = queue.shift();if (id) w.postMessage({id, Q});else { w.terminate();workers.delete(w); } };
+      workers.add(w);
+      w.onmessage = ({data}) => { next();arrive(data.id, data.nodes); };
+      w.onerror = e => { failed = true;queue.length = 0;for (const x of workers) x.terminate();workers.clear();onReady?.(root);console.warn('Solid parts unavailable, keeping the drawing.', e.message); };
+      next();
+    }
   }
   const rootsOf = {box: () => ['gears', 'bell', 'case', 'release'].map(id => box[id]?.group), corners: () => [...corners.map(n => n.body.parent.parent), hydraulics], wheels: () => wheels, drive: () => [drive?.group], steering: () => [steering?.group, box.lines?.group]};
   const places = new Map();

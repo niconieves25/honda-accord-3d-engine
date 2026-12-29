@@ -51,7 +51,7 @@ main{transition:opacity .7s}.intro :is(.bar,main,.layers){opacity:0!important}
 @media(max-width:1360px){.pin[data-part=heatShield]{display:none}}
 
 /* header and layer list */
-.bar{position:fixed;z-index:5;top:0;left:0;right:0;display:flex;align-items:center;gap:clamp(12px,2.4vw,32px);padding:18px var(--edge);transition:color .35s,opacity .7s}
+.bar{position:fixed;z-index:5;top:0;left:0;right:0;display:flex;align-items:center;gap:clamp(12px,2.4vw,32px);padding:max(18px,env(safe-area-inset-top)) max(var(--edge),env(safe-area-inset-right)) 18px max(var(--edge),env(safe-area-inset-left));transition:color .35s,opacity .7s}
 .mark{margin-right:auto;font:600 1.25rem/1.2 var(--condensed);text-decoration:none;letter-spacing:-.01em}
 .bar-link{min-height:44px;display:inline-flex;align-items:center;font-size:1.0625rem;font-weight:500;text-underline-offset:.25em;text-decoration-thickness:1.5px}
 .language{display:flex}
@@ -117,21 +117,25 @@ footer p{max-width:62ch}
 
 /* tall screens: picture above, copy below on a soft ground */
 @media(max-aspect-ratio:9/10){
-  .panel{justify-content:flex-end;padding-bottom:clamp(28px,6svh,72px)}
+  .panel{position:fixed;left:0;right:0;justify-content:flex-end;padding-bottom:clamp(22px,4.4svh,64px)}
   .panel>*,.panel-end>*,#parts .panel p{max-width:36rem}
-  h2{font-size:clamp(2.5rem,11.5vw,5rem)}
+  h2{font-size:clamp(2.125rem,10vw,5rem)}
+  .panel p{margin-top:12px;font-size:clamp(1.125rem,4.8vw,1.625rem);line-height:1.45}
+  .firing,.gears{margin-top:16px;font-size:clamp(2.25rem,10vw,4.5rem)}
   .nameplate{font-size:36vw;top:40%}
   .slide-type{font-size:34vh;top:40%}
-  .panel-end,.panel-top{justify-content:flex-start;padding-top:100px}
-  #steering .panel,#intake .panel,#compression .panel,#combustion .panel,#exhaust .panel{padding-bottom:calc(clamp(24px,5vh,52px) + 46px)}
-  .cycle{width:auto;right:var(--edge)}
-  #stage{mask:linear-gradient(var(--clear) 64px,#000 120px,#000 50%,var(--clear) 60%)}
+  .panel-end,.panel-top{justify-content:flex-start;padding-top:76px}
+  #steering .panel,#intake .panel,#compression .panel,#combustion .panel,#exhaust .panel{padding-bottom:calc(clamp(20px,3.4svh,52px) + 58px)}
+  .cycle{width:auto;right:var(--edge);bottom:auto;top:calc(100svh - clamp(20px,3.4svh,52px) - 41px)}
+  .margin.call::after{width:var(--len);transform:rotate(var(--ang))}
+  .margin b,.margin.call b{left:0;right:auto;top:0;white-space:nowrap}
+  #stage{mask:linear-gradient(var(--clear) 64px,#000 120px,#000 calc(var(--pb,55%) - 16px),var(--clear) calc(var(--pb,55%) + 34px))}
   .seated #stage{mask:linear-gradient(var(--clear) 42%,#000 54%)}
   .seated .scrim{display:none}
-  .scrim{display:block;top:52%;background:linear-gradient(#0000,color-mix(in srgb,var(--oil) 88%,#0000) 45%);opacity:0}
+  .scrim{display:block;top:calc(var(--pb,55%) - 24px);background:linear-gradient(#0000,color-mix(in srgb,var(--oil) 88%,#0000) 45%);opacity:0}
   .pin:is([data-part=length],[data-part=diff],[data-part=lowerArm],[data-part=caliper],[data-part=fan],[data-part=fuses],[data-part=halfshaft],[data-part=catalyst],[data-part=pistons],[data-part=heatShield],[data-part=block]){display:none}
 }
-@media(max-width:640px){.pin[data-part=rearArms]{display:none}.mark{font-size:1.0625rem;white-space:nowrap}.mark span{display:none}.bar{padding-block:10px;gap:12px}.bar-link{white-space:nowrap}.language button{min-width:36px}.bar-link,.language button{font-size:1rem}.pin{font-size:1rem}}
+@media(max-width:640px){.pin[data-part=rearArms]{display:none}.mark{font-size:1.0625rem;white-space:nowrap}.mark span{display:none}.bar{padding-top:max(8px,env(safe-area-inset-top));padding-bottom:8px;gap:12px}.bar-link{white-space:nowrap}.language button{min-width:36px}.bar-link,.language button{font-size:1rem}.pin{font-size:1rem}}
 @media(max-height:620px) and (min-aspect-ratio:9/10){h2{font-size:clamp(2rem,10vh,3.4rem)}.panel p{font-size:1.125rem;margin-top:12px}.panel{padding-top:72px;padding-bottom:28px}.cycle{display:none}.nameplate{font-size:min(35vw,56vh);margin-top:-.78em}.panel-hero>*{max-width:29vw}.panel-end{padding-top:64px}.enter{margin-top:16px;min-height:52px}}
 
 /* still pages: no WebGL, or reduced motion for the sentence */
