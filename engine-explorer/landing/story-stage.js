@@ -104,7 +104,8 @@ export function createStoryStage(canvas) {
   function pose(t) {
     const [a, b, k0] = track(CAMERA, t), k = k0 * k0 * (3 - 2 * k0), portrait = size.w / size.h < .9, aspect = size.w / size.h;
     const v = a.map((x, i) => mix(x, b[i], k));
-    const need = mix(a[9], b[9], k), dist = Math.exp(mix(Math.log(a[6]), Math.log(b[6]), k)) * Math.max(1, need / aspect);
+    // Beside the copy the picture has about half the width, so it needs a wider screen.
+    const need = mix(a[9], b[9], k) * (portrait ? 1 : 1 + .8 * Math.min(1, v[7] / .12)), dist = Math.exp(mix(Math.log(a[6]), Math.log(b[6]), k)) * Math.max(1, need / aspect);
     const az = v[4] * Math.PI / 180, el = v[5] * Math.PI / 180;
     target.set(v[1], v[2], v[3]).multiplyScalar(.001);
     camera.position.set(target.x + dist * Math.sin(az) * Math.cos(el), target.y + dist * Math.sin(el), target.z + dist * Math.cos(az) * Math.cos(el));

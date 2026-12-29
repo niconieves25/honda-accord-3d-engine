@@ -57,7 +57,7 @@ function draw(t) {
   ember.style.opacity = s.flash.toFixed(3);ember.style.setProperty('--x', x + 'px');ember.style.setProperty('--y', y + 'px');
   const out = ease(.3, .8, t);
   plate.style.opacity = (1 - out).toFixed(3);plate.style.transform = `translate3d(0,${(-out * 12).toFixed(2)}vh,0)`;
-  const menu = ease(.75, .95, t) * (1 - ease(10.05, 10.2, t));layers.style.opacity = menu.toFixed(3);layers.style.visibility = menu < .01 ? 'hidden' : '';
+  const menu = ease(.75, .95, t) * (1 - ease(10.05, 10.2, t)) * (1 - ease(1.7, 1.85, t) * (1 - ease(2.8, 2.95, t)));layers.style.opacity = menu.toFixed(3);layers.style.visibility = menu < .01 ? 'hidden' : '';
   const k = (t - 1.8) / 1;
   slide.style.visibility = k > 0 && k < 1 ? 'visible' : 'hidden';
   if (!calm.matches) slideText.style.transform = `translate3d(${(vw - k * (vw + slideWidth)).toFixed(1)}px,0,0)`;
