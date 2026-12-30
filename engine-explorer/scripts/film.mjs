@@ -9,7 +9,7 @@ import {build} from 'esbuild';
 import {project} from './presentation.mjs';
 import {solidWorker} from './solid-worker.mjs';
 import {BOX, FILM, START} from '../landing/film-steps.js';
-import {PHONE_PLANS, PLANS, planInk, planShow} from '../landing/plans.js';
+import {ease, PHONE_PLANS, PLANS, planInk, planShow} from '../landing/plans.js';
 const {chromium} = createRequire(process.env.PLAYWRIGHT_FROM || import.meta.url)('playwright-core');
 const out = path.join(project, 'assets/landing/film'), dataFile = path.join(project, 'landing/film-data.json'), asked = process.argv.slice(2);
 const code = (await build({plugins: [solidWorker], stdin: {contents: "export * from './landing/story-stage.js'", resolveDir: project}, bundle: true, format: 'iife', globalName: 'Accord', write: false, target: 'es2022'})).outputFiles[0].text;
@@ -46,9 +46,12 @@ await page.evaluate(async ([BOX, art, places]) => {
     list[n - 1] = b;return list;
   };
   // Pictures are opaque: the flat ground and the giant outline are painted in, which makes them a third of the size.
-  window.save = async (t, w, q, color, ink) => {
+  window.save = async (t, w, q, color, ink, light) => {
     const {s, h} = picture(t, w), k = w / BOX.w;g.globalCompositeOperation = 'destination-over';
     for (const [i, a] of ink) { const [pw, x, y] = places[i], ph = pw * plans[i].height / plans[i].width;g.globalAlpha = a;g.drawImage(plans[i], (x - pw / 2) * k, (y - ph / 2) * k, pw * k, ph * k); }
+    if (light > 0) { // the light behind the car at the opening; it ends inside the picture, so its edges stay flat
+      g.save();g.globalAlpha = light;g.translate(200 * k, 226 * k);g.scale(1, .86);const r = g.createRadialGradient(0, 0, 0, 0, 0, 200 * k);r.addColorStop(0, '#fffdf8');r.addColorStop(.46, '#fffdf8b0');r.addColorStop(1, '#fffdf800');g.fillStyle = r;g.fillRect(-w, -h, 2 * w, 2 * h);g.restore();
+    }
     g.globalAlpha = 1;g.fillStyle = color;g.fillRect(0, 0, w, h);g.globalCompositeOperation = 'source-over';
     const blob = await new Promise(r => flat.toBlob(r, 'image/webp', q)), bytes = new Uint8Array(await blob.arrayBuffer());
     let text = '';for (let i = 0; i < bytes.length; i += 8192) text += String.fromCharCode(...bytes.subarray(i, i + 8192));
@@ -57,7 +60,7 @@ await page.evaluate(async ([BOX, art, places]) => {
   window.state = t => { const s = stage.pose(t);return {dark: s.dark, ground: s.ground[0], crank: s.crank, gear: s.gear, firing: s.firing, flash: s.flash}; };
 }, [BOX, art, names.map(n => PHONE_PLANS[n])]);
 fs.mkdirSync(out, {recursive: true});
-const data = fs.existsSync(dataFile) ? JSON.parse(fs.readFileSync(dataFile, 'utf8')) : {}, SILVER = [205, 211, 213], rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
+const data = fs.existsSync(dataFile) ? JSON.parse(fs.readFileSync(dataFile, 'utf8')) : {}, SILVER = [233, 235, 233], rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
 let from = START.t, bytes = 0, pictures = 0;
 for (const {id, steps, talk} of FILM) {
   const list = id === 'car' ? [[START.t, 1]] : steps, made = [], files = [];
@@ -68,7 +71,7 @@ for (const {id, steps, talk} of FILM) {
       const rest = i === ts.length - 1, p = await page.evaluate(t => state(t), t);
       const mix = rgb(p.ground).map((c, j) => Math.round((SILVER[j] + (c - SILVER[j]) * p.dark) * (1 - p.flash * .8) + [143, 60, 22][j] * p.flash * .8)), color = mix.map(c => c.toString(16).padStart(2, '0')).join('');
       const ink = names.map((n, i) => [i, +(planShow(PLANS[n], t) * planInk(p.dark)).toFixed(3)]).filter(x => x[1] > .004);
-      const file = Buffer.from(await page.evaluate(x => save(...x), [t, rest ? 960 : 576, rest ? .78 : .42, '#' + color, ink]), 'base64');files.push(file);
+      const file = Buffer.from(await page.evaluate(x => save(...x), [t, rest ? 960 : 576, rest ? .78 : .42, '#' + color, ink, 1 - ease(.5, 1, t)]), 'base64');files.push(file);
       // size, ground colour, outlines behind it, crank angle, gear, cylinder firing, and where the names point on a picture that rests
       made.push([file.length, color, ink, Math.round(p.crank), p.gear, p.firing, ...(rest && labels.length ? [await page.evaluate(ns => Object.fromEntries(ns.map(n => [n, stage.anchor(n).map(Math.round)])), labels)] : [])]);
     }

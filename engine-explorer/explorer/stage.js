@@ -257,7 +257,7 @@ export function createStage(canvas, state, {still, onPick, onFrame, onBusy}) {
   let coarse = 9;
   function resize() {
     w = canvas.clientWidth;h = canvas.clientHeight;renderer.setPixelRatio(Math.min(devicePixelRatio || 1, coarse, w < 800 ? 1.6 : 2));renderer.setSize(w, h, false);car.setSize(w, h);
-    camera.aspect = w / h;camera.setViewOffset(w, h, tall() ? 0 : -.17 * w, tall() ? .225 * h : .01 * h, w, h);wake();
+    camera.aspect = w / h;camera.setViewOffset(w, h, tall() ? 0 : -.185 * w, tall() ? .225 * h : .01 * h, w, h);wake();
   }
 
   // ---- ground shadow under the whole car
