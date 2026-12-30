@@ -1,7 +1,7 @@
-/* The ground tells you where you are: paint silver outside, oil brown inside the engine, and a deep colour
+/* The ground tells you where you are: off-white outside (src/ui/palette.css), oil brown inside the engine, and a deep colour
    of its own for every other part (GROUNDS in story-stage.js), always dark enough for cream text.
    Red belongs to the nameplate and the way in. Orange appears only when the cylinder fires. */
-:root{--silver:#cdd3d5;--ink:#12181b;--ink-soft:#364046;--oil:#17110d;--cream:#fbf3e9;--cream-soft:#dccfc2;--red:#c1102d;--amber:#ffb24d;
+:root{--silver:var(--base);--ink:#23292c;--ink-soft:#495257;--oil:#17110d;--cream:var(--pale);--cream-soft:var(--pale-soft);--red:var(--accent);--amber:#ffb24d;
   --sans:'IBM Plex Sans',system-ui,sans-serif;--condensed:'IBM Plex Sans Condensed','IBM Plex Sans',sans-serif;
   --edge:clamp(22px,5vw,88px);--fg:var(--ink);--soft:var(--ink-soft)}
 :root[data-ground=deep]{--fg:var(--cream);--soft:var(--cream-soft)}
@@ -12,7 +12,7 @@ h1,h2,p,ol{margin:0;padding:0}ol{list-style:none}
 a{color:inherit}
 :focus-visible{outline:3px solid currentColor;outline-offset:4px;border-radius:2px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.skip{position:fixed;z-index:9;top:12px;left:12px;padding:14px 18px;background:var(--ink);color:#fff;font-size:1.125rem;transform:translateY(-200%)}
+.skip{position:fixed;z-index:9;top:12px;left:12px;padding:14px 18px;background:var(--coal);color:var(--pale);font-size:1.125rem;transform:translateY(-200%)}
 .skip:focus{transform:none}
 
 /* film: fixed layers behind the text */
@@ -21,6 +21,7 @@ a{color:inherit}
 .nameplate{left:0;right:0;top:50%;margin-top:-.66em;text-align:center;font:700 min(35vw,68vh)/1 var(--condensed);letter-spacing:-.055em;color:var(--red);will-change:transform,opacity}
 .slide-type{left:0;top:50%;margin-top:-.62em;font:600 min(27vw,46vh)/1.1 var(--condensed);letter-spacing:-.045em;color:var(--ink);white-space:nowrap;visibility:hidden}
 .slide-type span{display:inline-block;will-change:transform}
+.glow{inset:0;background:radial-gradient(60vmax 42vmax at 50% 52%,var(--glow) 0,color-mix(in srgb,var(--glow) 69%,#0000) 35%,#0000 75%)}
 .depth{inset:0;background:var(--g0,#2b2019);clip-path:circle(0)}
 .ember{inset:0;opacity:0;background:#8f3c16}
 #stage{inset:0;width:100%;height:100%;opacity:0;transition:opacity .9s;--m:1;--clear:rgb(0 0 0/var(--m));
@@ -55,14 +56,14 @@ main{transition:opacity .7s}.intro :is(.bar,main,.layers){opacity:0!important}
 .scrim{inset:0;display:none}
 .pins{inset:0}
 .pin{position:absolute;left:0;top:0;opacity:0;white-space:nowrap;font-size:1.0625rem;font-weight:500;line-height:1;color:var(--cream)}
-.pin b{position:absolute;left:12px;top:-15px;padding:6px 9px 7px;border-radius:4px;background:color-mix(in srgb,var(--oil) 88%,#0000);font-weight:500}
+.pin b{position:absolute;left:12px;top:-15px;padding:6px 9px 7px;border-radius:5px;background:color-mix(in srgb,var(--oil) 88%,#0000);font-weight:500;box-shadow:inset 0 1px 0 rgb(255 250 240/.16),0 3px 10px rgb(0 0 0/.22)}
 .pin::before{content:'';position:absolute;left:-5px;top:-5px;width:10px;height:10px;border-radius:50%;background:var(--amber);box-shadow:0 0 0 3px var(--oil)}
 .pin.left b{left:auto;right:12px}
 
 /* Callouts on the car: a leader line up to the name, so the point itself stays visible. */
 .pin.call{color:var(--fg)}
 .pin.call::after{content:'';position:absolute;left:0;top:0;width:52px;height:2px;background:var(--fg);transform-origin:left;transform:rotate(-45deg)}
-.pin.call::before{background:var(--red);box-shadow:0 0 0 2.5px #fff;z-index:1}
+.pin.call::before{background:var(--red);box-shadow:0 0 0 2.5px var(--on-accent);z-index:1}
 .pin.call b{left:37px;top:-53px;color:var(--cream)}
 .pin.call.left::after{transform:rotate(-135deg)}.pin.call.left b{left:auto;right:37px}
 @media(max-width:1360px){.pin[data-part=heatShield]{display:none}}
@@ -86,11 +87,11 @@ main{transition:opacity .7s}.intro :is(.bar,main,.layers){opacity:0!important}
 @media(max-width:1100px),(max-aspect-ratio:9/10),(max-height:620px){
   .menu-button{display:inline-flex;align-items:center}
   .layers{display:none}
-  .menu-open .layers{display:block;inset:0;z-index:4;transform:none;overflow:auto;padding:84px var(--edge) 32px;background:var(--ink)}
-  .menu-open .layers a{justify-content:flex-start;min-height:52px;font:600 1.5rem/1.2 var(--condensed);color:#fff}
+  .menu-open .layers{display:block;inset:0;z-index:4;transform:none;overflow:auto;padding:84px var(--edge) 32px;background:var(--coal)}
+  .menu-open .layers a{justify-content:flex-start;min-height:52px;font:600 1.5rem/1.2 var(--condensed);color:var(--pale)}
   .menu-open .layers a::after{display:none}
   .menu-open .layers a[aria-current]{color:var(--amber)}
-  .menu-open .bar{color:#fff}
+  .menu-open .bar{color:var(--pale)}
   .menu-open{overflow:hidden}
 }
 
@@ -113,10 +114,10 @@ h1{font-size:clamp(1.75rem,3vw,3rem);line-height:1.12;letter-spacing:-.02em}
 .panel-end>*{max-width:min(40rem,60vw)}
 #parts .panel p{max-width:min(24rem,25vw)}
 .text-link{margin-top:24px;min-height:48px;display:inline-flex;align-items:center;font-size:1.25rem;font-weight:500;text-underline-offset:.3em;text-decoration-thickness:2px;text-decoration-color:var(--amber)}
-.enter{margin-top:30px;min-height:64px;display:inline-flex;align-items:center;padding:0 32px;background:var(--red);color:#fff;font-size:1.375rem;font-weight:600;text-decoration:none;border-radius:4px}
-.enter:hover{background:#9f0a22}
+.enter{margin-top:30px;min-height:64px;display:inline-flex;align-items:center;padding:0 32px;background:var(--red);color:var(--on-accent);font-size:1.375rem;font-weight:600;text-decoration:none;border-radius:6px;box-shadow:inset 0 1px 0 rgb(255 250 240/.28),0 1px 2px rgb(35 41 44/.2),0 12px 28px rgb(35 41 44/.2)}
+.enter:hover{background:var(--accent-deep)}
 .order{margin-top:28px}.order span{font-size:clamp(1.125rem,1.3vw,1.375rem);font-weight:600;color:var(--fg)}.order .firing{margin-top:8px}
-.firing{display:flex;gap:clamp(18px,2.4vw,36px);margin-top:28px;font:600 clamp(3rem,5vw,5rem)/1 var(--condensed);color:#8f7f72}
+.firing{display:flex;gap:clamp(18px,2.4vw,36px);margin-top:28px;font:600 clamp(3rem,5vw,5rem)/1 var(--condensed);color:#a39384}
 .firing .on{color:var(--amber)}
 .gears{display:flex;gap:clamp(18px,2.2vw,34px);margin-top:28px;font:600 clamp(3rem,5vw,5rem)/1 var(--condensed);color:#6d797f}
 .gears .on{color:var(--red)}
@@ -130,7 +131,7 @@ h1{font-size:clamp(1.75rem,3vw,3rem);line-height:1.12;letter-spacing:-.02em}
 .plain .cycle-bar{background:#7b878c}.plain .cycle-bar i{background:var(--red)}
 [data-ground=deep] .plain .cycle-bar i{background:#ff7a6c}
 .cycle-bar i{position:absolute;inset:0;background:var(--amber);transform:scaleX(0);transform-origin:left}
-footer{position:relative;z-index:2;display:flex;flex-wrap:wrap;gap:8px 48px;justify-content:space-between;padding:32px var(--edge) 40px;background:var(--ink);color:#e6ebed;font-size:1.0625rem;line-height:1.55}
+footer{position:relative;z-index:2;display:flex;flex-wrap:wrap;gap:8px 48px;justify-content:space-between;padding:32px var(--edge) 40px;background:var(--coal);color:var(--pale-soft);box-shadow:inset 0 1px 0 rgb(255 250 240/.12);font-size:1.0625rem;line-height:1.55}
 footer p{max-width:62ch}
 
 /* tall screens: picture above, copy below on a soft ground */
@@ -160,7 +161,7 @@ footer p{max-width:62ch}
 
 /* Phones: pictures of the model instead of the model (phone-film.js). The canvas holds the ground, the outline and
    the picture; the words stay put and take turns with the movement. Only opacity changes while scrolling. */
-.filmed :is(.plan,.slide-type,.depth,.ember,.scrim,.still){display:none}
+.filmed :is(.plan,.slide-type,.glow,.depth,.ember,.scrim,.still){display:none}
 .filmed #stage{mask:none}
 .filmed .grain{z-index:1}.filmed .nameplate{z-index:2;top:var(--name,30%);will-change:auto}.filmed .pins{z-index:3}
 .filmed .panel{position:fixed;left:0;right:0;justify-content:flex-end;padding-bottom:clamp(20px,4.4svh,44px)}

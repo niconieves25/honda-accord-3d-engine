@@ -40,7 +40,7 @@ function card() {
   $('#run').textContent = state.running ? T.off : T.on;$('#run').hidden = !!SYSTEMS[state.system]?.still;$('.gears').hidden = state.system !== 'clutch';
   for (const b of $$('[data-view]')) { b.setAttribute('aria-pressed', String(b.dataset.view === state.view)); }
   const ground = SYSTEMS[state.system]?.ground;html.dataset.ground = ground ? 'deep' : 'day';html.classList.toggle('one', !!state.part);if (ground) html.style.setProperty('--ground', ground);drawing(state.system);
-  document.querySelector('meta[name=theme-color]').content = ground ?? '#cdd3d5';
+  document.querySelector('meta[name=theme-color]').content = ground ?? '#e9ebe9';
 }
 // The giant outline of what is open, behind the model, as on the landing.
 const PLAN = {body: 'car', clutch: 'box'}, plans = new Map();

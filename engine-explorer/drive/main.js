@@ -5,7 +5,7 @@ import {getLanguage, setLanguage} from '../src/i18n/locale.js';
 import {copy, HANDS, PLANS} from './story.js';
 
 const $ = (s, el = document) => el.querySelector(s), $$ = (s, el = document) => [...el.querySelectorAll(s)];
-const html = document.documentElement, film = $('.film'), canvas = $('#stage'), plate = $('.nameplate'), depth = $('.depth'), theme = $('meta[name=theme-color]');
+const html = document.documentElement, film = $('.film'), canvas = $('#stage'), plate = $('.nameplate'), depth = $('.depth'), glow = $('.glow'), theme = $('meta[name=theme-color]');
 const sections = $$('main>section'), panels = sections.map(s => $('.panel', s)), hands = Object.fromEntries($$('.hand').map(b => [b.dataset.hand, b]));
 const calm = matchMedia('(prefers-reduced-motion: reduce)'), tall = matchMedia('(max-aspect-ratio:9/10)'), coarse = matchMedia('(pointer:coarse)');
 const phone = matchMedia('(pointer:coarse) and (max-width:600px),(pointer:coarse) and (max-height:500px)').matches;
@@ -48,9 +48,10 @@ const show = (el, on, x, y) => { el.style.opacity = on.toFixed(3);el.style.visib
 function draw(t) {
   const s = info = stage?.pose(t) ?? {dark: t > 2 ? 1 : 0, focus: [vw / 2, vh / 2]}, [x, y] = s.focus, reach = Math.hypot(Math.max(x, vw - x), Math.max(y, vh - y)) + 20;
   depth.style.clipPath = s.dark >= 1 ? 'none' : `circle(${(reach * s.dark).toFixed(1)}px at ${x.toFixed(1)}px ${y.toFixed(1)}px)`;drawPlans(t, s.dark);
-  const c = s.dark > .5 && s.ground ? s.ground[0] : '#cdd3d5';if (c !== tint) theme.content = html.style.backgroundColor = tint = c;
+  const c = s.dark > .5 && s.ground ? s.ground[0] : '#e9ebe9';if (c !== tint) theme.content = html.style.backgroundColor = tint = c;
   html.dataset.ground = s.dark > .5 ? 'deep' : 'day';
   if (s.ground && s.ground[0] !== painted) { painted = s.ground[0];film.style.setProperty('--g0', painted); }
+  const lit = 1 - ease(.5, 1, t);glow.style.opacity = lit.toFixed(3);glow.style.display = lit ? '' : 'none';
   const out = ease(.3, .8, t);plate.style.opacity = (1 - out).toFixed(3);plate.style.transform = `translate3d(0,${(-out * 12).toFixed(2)}vh,0)`;
   if (stage) for (const [id, h] of Object.entries(HANDS)) show(hands[id], ease(h.from - .1, h.from - .02, t) * (held === id ? 1 : 1 - ease(h.from + .1, h.from + .2, t)), ...stage.anchor(id));
 }

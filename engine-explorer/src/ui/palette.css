@@ -1,0 +1,16 @@
+/* The colours of the landing and the car explorer. Three levels of light: the ground, a card on it, a button on the card.
+   By day an off-white; on the menu and the footer, charcoal. Each part of the car keeps its own matte ground (--ground)
+   and its card and buttons are that same colour with a little cream in it. Nothing is pure white or pure black. */
+:root{
+  --base:#e9ebe9;--surface-1:#f3f4f1;--surface-2:#fafaf7;--text:#23292c;--text-soft:#495257;
+  --coal:#1c2022;--coal-1:#272c2f;--coal-2:#32383b;--pale:#ece7df;--pale-soft:#d2ccc2;
+  --accent:#b5162f;--accent-deep:#96102a;--on-accent:#faf5ef;--glow:#fffdf8;
+  --edge-light:#fffffff0;--hairline:color-mix(in srgb,var(--text) 16%,#0000);
+  --lift-1:inset 0 1px 0 var(--edge-light),0 1px 2px rgb(35 41 44/.07),0 18px 40px rgb(35 41 44/.12);
+  --lift-2:inset 0 1px 0 var(--edge-light),0 0 0 1px var(--hairline),0 2px 7px rgb(35 41 44/.1)}
+[data-ground=deep]{
+  --text:var(--pale);--text-soft:var(--pale-soft);
+  --surface-1:color-mix(in srgb,var(--ground) 91%,var(--pale));--surface-2:color-mix(in srgb,var(--ground) 83%,var(--pale));
+  --edge-light:rgb(255 250 240/.15);--hairline:color-mix(in srgb,var(--pale) 20%,#0000);
+  --lift-1:inset 0 1px 0 var(--edge-light),0 1px 2px rgb(0 0 0/.25),0 18px 40px rgb(0 0 0/.28);
+  --lift-2:inset 0 1px 0 var(--edge-light),0 0 0 1px var(--hairline),0 2px 8px rgb(0 0 0/.25)}
