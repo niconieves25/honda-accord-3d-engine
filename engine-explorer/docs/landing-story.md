@@ -61,16 +61,17 @@ Each part has its own ground colour (`GROUNDS` in `story-stage.js`). A system st
 
 `explorer/` builds `engine-explorer/index.html`. It uses the landing's own parts and has two levels: the whole car, and any of the eleven systems (`?system=clutch`). Both offer the same four views: whole, cut open, inside and taken apart.
 
-- `systems.js` says which parts each system uses, its ground colour and which views it has. `full: true` marks a system whose separate pieces are ready: engine and clutch/gearbox so far.
-- `gearbox-pieces.js` is the pattern for the rest: one bilingual sheet per piece, the named groups it is made of and how far it moves when taken apart. A fact the sources do not give is `null` and shows as not available.
-- `stage.js` holds the scene. A system's parts are made the first time it is opened.
+- `systems.js` says which parts each system uses, its ground colour and its views.
+- `pieces/` holds one bilingual sheet per piece (`sheet.js` explains the fields); clutch and gearbox keep theirs in `gearbox-pieces.js`, the engine in `src/parts.js`. A fact the sources do not give is `null` and shows as not available. Materials show as approximate.
+- The `landing/solid-*.js` files name each piece while they build it (`Kit.part(name)`). The explorer draws those pieces separately only when a system is apart, seen inside or has a piece chosen.
+- `stage.js` holds the scene. A system's parts are made the first time it is opened. Phones get no cast shadows, lighter wheels in the whole car, and a wider touch area.
 - Check it with `node tests/engine-shots.mjs OUT 1440x900` and `393x740`.
 
 ## Phones
 
-A phone never runs the 3D scene. It shows 807 pictures of it, made in advance from the same models, and the scroll chooses which one. The scene draws one to four million triangles a frame, which made real phones stutter; copying one picture costs almost nothing.
+A phone never runs the 3D scene. It shows about 1300 pictures of it, made in advance from the same models. The scroll says which move comes next and the move plays by itself in about a second, forwards or backwards, so it never stops with the car half built. The scene draws one to four million triangles a frame, which made real phones stutter; copying one picture costs almost nothing.
 
 - `landing/film-steps.js` is the phone's story: each step moves the picture, then rests while the words and names are shown. Change distances and pauses there.
-- `landing/phone-film.js` plays it. It fetches one file per section, a little ahead, and decodes a few pictures at a time in a worker.
+- `landing/phone-film.js` plays it, mixing each picture with the next. `film/sketch.bin` holds tiny versions for flicks that outrun the download. It fetches one file per section, a little ahead, and decodes a few pictures at a time in a worker.
 - `scripts/film.mjs` makes the pictures (`assets/landing/film/*.bin`, `landing/film-data.json`). **Run it after changing a model, the camera, a ground colour or the steps**; `npm run build` does not. It takes section ids to redo only some.
 - `assets/landing/stage.js` is the 3D scene for computers and tablets, built by `npm run build` and never downloaded by phones.

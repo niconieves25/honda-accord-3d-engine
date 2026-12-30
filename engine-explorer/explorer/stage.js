@@ -33,7 +33,8 @@ const LOOK = {full: [[0, 130, 0], -50, 20, 1.95, 1.05], cut: [[0, 172, CYL[0].z]
 
 export function createStage(canvas, state, {still, onPick, onFrame, onBusy}) {
   const renderer = new THREE.WebGLRenderer({canvas, alpha: true, antialias: true, stencil: true, powerPreference: 'high-performance'});
-  configureStudioRenderer(renderer);if (matchMedia('(pointer: coarse)').matches) renderer.shadowMap.enabled = false; // half the drawing on a phone
+  const phone = matchMedia('(pointer: coarse)').matches;
+  configureStudioRenderer(renderer);if (phone) renderer.shadowMap.enabled = false; // half the drawing on a phone
   renderer.setClearColor(0, 0);renderer.localClippingEnabled = true;
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(30, 1, .04, 60), key = softboxes(renderer, scene);
   const rim = new THREE.DirectionalLight('#ffdcae', 0);rim.position.set(1.6, .9, -2);scene.add(rim);
@@ -176,7 +177,7 @@ export function createStage(canvas, state, {still, onPick, onFrame, onBusy}) {
       const clear = system === 'clutch' && part ? m.userData.piece !== part : show.xray.has(k);
       m.material = clear ? xray(rises[k]) : m.userData.own;m.castShadow = m.userData.shade && !clear;m.renderOrder = clear ? 5 : 0;
       const parted = m.userData.ranges && show.split.has(k);m.visible = !parted;if (parted) piecesOf(m);
-      if (m.userData.far) { const close = system || k === 'body' || k === 'lamps' || k === 'wheels';if (close) m.geometry.setDrawRange(0, m.userData.far[0]);else m.geometry.setDrawRange(...m.userData.far); }
+      if (m.userData.far) { const close = system || k === 'body' || k === 'lamps' || k === 'wheels' && !phone;if (close) m.geometry.setDrawRange(0, m.userData.far[0]);else m.geometry.setDrawRange(...m.userData.far); }
     }
     const cover = state.view === 'inside' ? COVER[system] : null;
     for (const p of pieces) {
@@ -295,7 +296,7 @@ export function createStage(canvas, state, {still, onPick, onFrame, onBusy}) {
     if (engine) {
       const e = smooth(now.explode), id = sys === 'engine' ? state.part : null;engine.root.visible = L.engine > .001;rises.engine.value = L.engine >= 1 ? 9 : mix(-.2, .5 + e, L.engine);
       if (engine.root.visible) {
-        engine.setExplode(e);engine.update(th, {explode: e, charge: false, hidden: sys === 'engine' && !id ? HIDE[state.view] ?? none : none, ghost: id ? others[id] : none});
+        engine.setExplode(e);engine.update(th, {explode: e, charge: false, hidden: sys === 'engine' && !id ? HIDE[state.view] ?? none : phone && !sys && state.view !== 'cut' ? LOWER : none, ghost: id ? others[id] : none});
         for (const g of loose) g.visible = e < .02 && (!!id || sys !== 'engine' || state.view === 'full');
       }
     }
@@ -336,11 +337,13 @@ export function createStage(canvas, state, {still, onPick, onFrame, onBusy}) {
   canvas.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
   canvas.addEventListener('pointerup', e => {
     if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return;
-    ray.setFromCamera(new THREE.Vector2(e.offsetX / w * 2 - 1, 1 - e.offsetY / h * 2), camera);
     const seen = m => { if (level[m.userData.set] < .5) return false;for (let o = m; o; o = o.parent) if (!o.visible) return false;return true; };
-    const clear = m => m.material.isShaderMaterial, hits = ray.intersectObjects([...meshes, ...pieces].filter(m => seen(m) && !(clear(m) && !state.part && !state.hint)), false).filter(x => cut.distanceToPoint(x.point) >= 0 && (!['bell', 'case'].includes(x.object.userData.set) || shellCut.distanceToPoint(x.point) >= 0));
+    const clear = m => m.material.isShaderMaterial, solid = [...meshes, ...pieces].filter(m => seen(m) && !(clear(m) && !state.part && !state.hint));
+    const at = (x, y) => { ray.setFromCamera(new THREE.Vector2(x / w * 2 - 1, 1 - y / h * 2), camera);return ray.intersectObjects(solid, false).filter(x => cut.distanceToPoint(x.point) >= 0 && (!['bell', 'case'].includes(x.object.userData.set) || shellCut.distanceToPoint(x.point) >= 0)); };
+    // A thumb is wider than a rod: when it lands beside a thin piece, the nearest one around it counts.
+    let hits = at(e.offsetX, e.offsetY);if (e.pointerType !== 'mouse') for (const [d, n] of [[8, 6], [16, 8]]) for (let i = 0; i < n && !hits.length; i++) hits = at(e.offsetX + d * Math.cos(i / n * 2 * Math.PI), e.offsetY + d * Math.sin(i / n * 2 * Math.PI));
     const hit = hits.find(x => !clear(x.object)) ?? hits[0];
-    if (!hit) return onPick(null, null);const {set, ranges} = hit.object.userData, at = hit.faceIndex * 3, piece = hit.object.userData.piece ?? ranges?.find(([, first, count]) => at >= first && at < first + count)?.[0];
+    if (!hit) return onPick(null, null);const {set, ranges} = hit.object.userData, face = hit.faceIndex * 3, piece = hit.object.userData.piece ?? ranges?.find(([, first, count]) => face >= first && face < first + count)?.[0];
     onPick(OWNER[piece] ?? SYSTEM_OF[set] ?? set, piece);
   });
   canvas.addEventListener('keydown', e => {
@@ -351,5 +354,5 @@ export function createStage(canvas, state, {still, onPick, onFrame, onBusy}) {
   });
   addEventListener('resize', () => { resize();aim(true); });
   resize();plan();aim(true);
-  return {show(instant) { touched = false;plan();paint();aim(instant);wake(); }, wake, info: () => ({calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, idle: !frame, made: ready.size, level: {...level}}), lost: f => canvas.addEventListener('webglcontextlost', f)};
+  return {show(instant) { touched = false;plan();paint();aim(instant);wake(); }, wake, info: () => ({by: (() => { const c = {};for (const m of [...meshes, ...pieces]) { let on = true;for (let o = m; o; o = o.parent) on &&= o.visible;if (!on) continue;const e = c[m.userData.set] ??= [0, 0], n = m.geometry.index?.count ?? m.geometry.attributes.position.count, d = m.geometry.drawRange.count;e[0]++;e[1] += Math.min(n, d) / 3 * (m.isInstancedMesh ? m.count : 1) | 0; }return c; })(), calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, idle: !frame, made: ready.size, level: {...level}}), lost: f => canvas.addEventListener('webglcontextlost', f)};
 }
