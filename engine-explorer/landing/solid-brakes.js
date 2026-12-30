@@ -18,20 +18,20 @@ export function buildWheel(Q) {
   // The face: a shallow dome, slots cut through near the rim, and a flat cap with the H over the nuts.
   const dome = r => 57 + 20 * Math.cos(r / 183 * Math.PI / 2);
   const disc = (x, y, z) => { const r = Math.hypot(x, y), q = Math.min(1, Math.max(0, (r - 72) / 16)), m = 53 + (dome(r) - 53) * q, d = (Math.abs(z - m) - 7) * .72;return Math.max(d, r - 183); };
-  const cuts = (x, y, z) => { const a = Math.atan2(y, x), s = TAU / SLOTS, b = a - Math.round(a / s) * s, r = Math.hypot(x, y), u = r * Math.cos(b) - 154, v = Math.abs(r * Math.sin(b)) - 21 - u * .12, q = Math.abs(u) - 15;return Math.hypot(Math.max(v + 7, 0), Math.max(q + 7, 0)) + Math.min(Math.max(v, q) + 7, 0) - 7; };
-  k.part('wheel');k.add('wheel', cast(carve(5, fuse(5, disc, (x, y, z) => Math.hypot(Math.max(0, Math.abs(z - 50) - 6), Math.max(0, Math.abs(Math.hypot(x, y) - 178) - 5)) - 3), cuts, boss(P(0, 0, 50), Z, 32, 60, 1), ...[0, 1, 2, 3].map(i => { const a = i * TAU / 4 + TAU / 8;return boss(P(57.15 * Math.cos(a), 57.15 * Math.sin(a), 50), Z, 6.8, 60, 1); })), P(-188, -188, 36), P(188, 188, 82), Q));
+  const cuts = (x, y, z) => { const a = Math.atan2(y, x), s = TAU / SLOTS, b = a - Math.round(a / s) * s, r = Math.hypot(x, y), u = r * Math.cos(b) - 149, v = Math.abs(r * Math.sin(b)) - 24 - u * .2, q = Math.abs(u) - 18;return Math.hypot(Math.max(v + 10, 0), Math.max(q + 10, 0)) + Math.min(Math.max(v, q) + 10, 0) - 10; };
+  k.part('wheel');k.add('wheel', cast(carve(9, fuse(5, disc, (x, y, z) => Math.hypot(Math.max(0, Math.abs(z - 50) - 6), Math.max(0, Math.abs(Math.hypot(x, y) - 178) - 5)) - 3), cuts, boss(P(0, 0, 50), Z, 32, 60, 1), ...[0, 1, 2, 3].map(i => { const a = i * TAU / 4 + TAU / 8;return boss(P(57.15 * Math.cos(a), 57.15 * Math.sin(a), 50), Z, 6.8, 60, 1); })), P(-188, -188, 36), P(188, 188, 82), Q));
   k.add('wheel', turned(P(0, 0, 0), Z, [[-76, 192], [-78, 200], [-74, 203], [-71, 200], [-69, 190], [-40, 188], [-30, 176], [20, 174], [34, 187], [69, 190], [71, 200], [74, 203], [78, 200], [76, 192], [66, 183], [44, 181], [30, 169], [-32, 170], [-44, 182], [-66, 185], [-76, 192]], 96));
   k.add('wheel', turned(P(0, 0, 0), Z, [[dome(84) + 3, 84], [dome(84) + 7.6, 84], ...[82, 70, 55, 40, 25, 12, 0].map(r => [dome(r) + 8.2, r])], 80));
-  k.add('dark', new THREE.TorusGeometry(85.4, .9, 6, 90).translate(0, 0, dome(85) + 7.2));
+  k.add('dark', new THREE.TorusGeometry(85.4, 1.1, 6, 90).translate(0, 0, dome(85) + 7.2), new THREE.CircleGeometry(172, 48).translate(0, 0, 22));
   const mark = (x, y) => P(x, y, dome(Math.hypot(x, y)) + 8);k.add('dark', ...[-1, 1].map(s => bent([mark(s * 15, 18), mark(s * 9.5, 0), mark(s * 12, -18)], 2.6, {seg: 8, n: 10})), bent([mark(-9, 0), mark(9, 0)], 2.6, {seg: 8, n: 3}));
   k.part('wheelNuts');for (let i = 0; i < 4; i++) { const a = i * TAU / 4 + TAU / 8, at = P(57.15 * Math.cos(a), 57.15 * Math.sin(a), 57);k.add('chrome', turned(at, Z, [[-2, 6], [-2, 7], [4, 10.5], [5, 10.5]], 24), new THREE.CylinderGeometry(10.9, 10.9, 11, 6).rotateX(Math.PI / 2).translate(at.x, at.y, at.z + 9), spun(at.clone().add(P(0, 0, 14)), Z, [[0, 9.4], [3, 8.4], [5.5, 4], [6, 0]], 18, 3)); }
   k.part('wheel');k.add('black', turned(P(178 * Math.cos(.4), 178 * Math.sin(.4), 66), P(-.3, -.12, 1), [[0, 5.5], [10, 5], [12, 3.6], [34, 3.6], [36, 4], [44, 4], [45, 0]], 14));
   // Tyre: 195 wide, 60 per cent section on a 15 inch rim.
-  k.part('tyre');k.add('rubber', spun(P(0, 0, 0), Z, [[-66, 192], [-74, 196], [-84, 208], [-94, 228], [-97.5, 248], [-95, 268], [-88, 284], [-80, 294], [-68, 299], [-30, 301], [30, 301], [68, 299], [80, 294], [88, 284], [95, 268], [97.5, 248], [94, 228], [84, 208], [74, 196], [66, 192]], 120, 4));
-  for (const z of [1, -1]) for (const [r, w] of [[214, 1.4], [272, 1.2], [277, 1.2]]) k.add('rubber', new THREE.TorusGeometry(r, w, 6, 100).translate(0, 0, z * (r < 220 ? 87.6 : r < 274 ? 94 : 92)));
+  k.part('tyre');k.add('tyre', spun(P(0, 0, 0), Z, [[-66, 192], [-74, 196], [-84, 208], [-94, 228], [-97.5, 248], [-95, 268], [-88, 284], [-80, 294], [-68, 299], [-30, 301], [30, 301], [68, 299], [80, 294], [88, 284], [95, 268], [97.5, 248], [94, 228], [84, 208], [74, 196], [66, 192]], 120, 4));
+  for (const z of [1, -1]) for (const [r, w] of [[214, 1.4], [272, 1.2], [277, 1.2]]) k.add('tyre', new THREE.TorusGeometry(r, w, 6, 100).translate(0, 0, z * (r < 220 ? 87.6 : r < 274 ? 94 : 92)));
   const blocks = [], ribs = [[-66, 26, 1.7], [-33, 25, 1.1], [0, 24, 0], [33, 25, -1.1], [66, 26, -1.7]], N = Q > 4 ? 48 : 68;
   for (let i = 0; i < N; i++) for (const [z, w, lean] of ribs) { const a = (i + (z ? .25 * Math.sign(z) : 0)) / N * TAU, b = new THREE.BoxGeometry(7.2, TAU * 304 / N - (z ? 4.4 : 2), w);const p = b.attributes.position;for (let j = 0; j < p.count; j++) { p.setY(j, p.getY(j) + p.getZ(j) * lean * .22);if (Math.abs(z) > 60 && p.getZ(j) * z > 0) p.setX(j, p.getX(j) - 3.4); }b.computeVertexNormals();blocks.push(b.translate(303.9 - (Math.abs(z) > 60 ? .8 : 0), 0, z).rotateZ(a)); }
-  k.add('rubber', blocks);
+  k.add('tyre', blocks);
   k.into(g);return g;
 }
 
@@ -64,11 +64,11 @@ export function buildHydraulics(Q) {
   k.part('master');k.add('alloy', cast(carve(2, fuse(7, drum(at(1186), at(1040), 21, 4), bar(at(1186, 0, -34), at(1186, 0, 34), 46, 12, 5, X), boss(at(1186, 0, 36), X, 15, 12, 3), boss(at(1186, 0, -36), X, 15, 12, 3), boss(at(1118, 28), Y, 25, 34, 3), ...[1072, 1122].map(s => boss(at(s, -6, -20), Z, 11, 24, 2)), bar(at(1165, 18), at(1080, 18), 14, 14, 4)), boss(at(1186, 0, 37), X, 5, 40, .5), boss(at(1186, 0, -37), X, 5, 40, .5)), at(1028, -40, -58), at(1200, 52, 58), Math.min(Q, 4) * .7));
   for (const z of [37, -37]) k.add('zinc', nut(at(1180, 0, z), FRONT, 8, {stud: 4}));
   for (const s of [1072, 1122]) k.add('zinc', new THREE.CylinderGeometry(7, 7, 12, 6).rotateX(Math.PI / 2).translate(...at(s, -6, -38).toArray()));
-  k.part('brakeTank');k.add('plastic', turned(at(1118, 42), Y, [[0, 20], [6, 22], [10, 36], [14, 38], [62, 38], [62, 40], [67, 40], [67, 38], [74, 38]], 56));
+  k.part('brakeTank');k.add('plastic', turned(at(1118, 34), Y, [[0, 20], [4, 22], [7, 36], [10, 38], [26, 38], [26, 40], [31, 40], [31, 38], [34, 38]], 56));
   k.add('zinc', turned(at(1118, 44), Y, [[0, 25], [0, 27], [7, 27], [7, 25]], 36), block(at(1118, 48, -30), 8, 8, 12, 1));
-  k.add('black', turned(at(1118, 114), Y, [[0, 36], [0, 42], [3, 44], [18, 44], [22, 41], [23, 18], [27, 17], [27, 0]], 56));
-  for (let i = 0; i < 28; i++) { const a = i / 28 * TAU;k.add('black', block(P(0, 0, 0), 3.4, 15, 4, 1).translate(44, 0, 0).rotateY(a).translate(...at(1118, 125).toArray())); }
-  k.add('black', bent([at(1150, 128, 20), at(1172, 126, 34), at(1190, 104, 50), at(1204, 60, 66)], 2.6, {seg: 8}), bent([at(1148, 126, 24), at(1170, 118, 42), at(1186, 96, 56), at(1200, 54, 72)], 2.6, {seg: 8}));
+  k.add('black', turned(at(1118, 66), Y, [[0, 36], [0, 42], [2, 44], [12, 44], [14, 41], [15, 18], [17, 17], [17, 0]], 56));
+  for (let i = 0; i < 28; i++) { const a = i / 28 * TAU;k.add('black', block(P(0, 0, 0), 3.4, 9, 4, 1).translate(44, 0, 0).rotateY(a).translate(...at(1118, 73).toArray())); }
+  k.add('black', bent([at(1150, 78, 20), at(1172, 76, 34), at(1190, 66, 50), at(1204, 40, 66)], 2.6, {seg: 8}), bent([at(1148, 76, 24), at(1170, 70, 42), at(1186, 60, 56), at(1200, 36, 72)], 2.6, {seg: 8}));
 
   // Anti-lock modulator: cast block, four solenoid towers, its own reservoir.
   const m = (x, y, z) => MOD.clone().add(P(x, y, z));

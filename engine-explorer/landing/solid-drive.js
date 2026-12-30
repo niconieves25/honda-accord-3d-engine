@@ -89,6 +89,8 @@ const frame = (at, dir, up = Y) => { const x = up.clone().cross(dir).normalize()
 /** universal joint yoke pair around a cross */
 const uj = (k, at, w) => { const x = Math.abs(w.y) > .9 ? X : Y.clone().cross(w).normalize(), y = w.clone().cross(x);for (const [s, u] of [[1, x], [-1, y]]) { for (const e of [1, -1]) k.add('steel', block(O, 5, 20, 34, 2).applyQuaternion(new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(u, w.clone().cross(u), w))).translate(...at.clone().addScaledVector(u, e * 16).addScaledVector(w, s * 9).toArray()));k.add('steel', turned(at.clone().addScaledVector(u, -21), u, [[0, 0], [0, 7], [42, 7], [42, 0]], 24), turned(at.clone().addScaledVector(w, s * 22), w.clone().multiplyScalar(s), [[0, 0], [0, 17], [6, 17], [10, 14], [30, 14], [30, 0]], 32)); } };
 
+const CRUISE = 1; // the side of the wheel with the cruise control keys: the driver's right
+const soften = (at, r, deep) => { const f = boss(at, Z, r, deep, 12);return f; };
 export function buildSteering(Q) {
   const root = new THREE.Group(), k = new Kit(), step = Math.min(Q, 2.8);
   // Rack housing with pinion tower, valve body and mounting ears; long steel cylinder to the right.
@@ -139,17 +141,25 @@ export function buildSteering(Q) {
 
   const wheel = node(col, 'wheel');k.part('steerShaft').add('steel', turned(O, Z, [[0, 0], [0, 9], [h - 40, 9]], 24), splines(9, h - 40, h - 6, 30));
   const w = z => h + z;
-  // Rim with moulded grips, four spokes, airbag cover.
+  // One moulding: the rim, and a web cut by four openings, so the pad runs into four broad spokes. In the wheel's own
+  // plane x is across and y up. Openings, pad outline and buttons were judged by eye from photographs of a 1993 EX.
+  const soft = (a, b, r) => Math.hypot(Math.max(a + r, 0), Math.max(b + r, 0)) + Math.min(Math.max(a + r, b + r), 0) - r;
+  const outline = pts => { const c = new THREE.CatmullRomCurve3(pts.map(([x, y]) => P(x, y, 0)), true, 'centripetal').getPoints(pts.length * 6).slice(0, -1);return (x, y) => { let d = Infinity, inside = false;for (let i = 0, j = c.length - 1; i < c.length; j = i++) { const a = c[i], b = c[j], ex = b.x - a.x, ey = b.y - a.y, wx = x - a.x, wy = y - a.y, q = Math.min(1, Math.max(0, (wx * ex + wy * ey) / (ex * ex + ey * ey || 1)));d = Math.min(d, Math.hypot(wx - ex * q, wy - ey * q));if (a.y > y !== b.y > y && x < ex * (y - a.y) / ey + a.x) inside = !inside; }return inside ? -d : d; }; };
   const ring = (x, y, z) => { const r = Math.hypot(x, y), t = Math.atan2(y, x);return Math.hypot(r - 184, (z - w(0)) * .94) - 14.5 - 1.6 * Math.max(0, Math.cos(2 * t - .35)) ** 4; };
-  const spoke = (t, wide) => limb([[P(62 * Math.cos(t), 62 * Math.sin(t) - 6, w(-22)), wide], [P(120 * Math.cos(t), 120 * Math.sin(t) - 3, w(-16)), wide * .8], [P(178 * Math.cos(t), 178 * Math.sin(t), w(-3)), wide * .7]]);
-  const flat = f => (x, y, z) => Math.max(f(x, y, z), Math.abs(z - w(-14)) - 15);
-  k.part('steerWheel');k.add('black', cast(fuse(9, ring, ...[.1, Math.PI - .1].map(t => flat(spoke(t, 24))), ...[-.95, Math.PI + .95].map(t => flat(spoke(t, 19))), bar(P(-54, -6, w(-26)), P(54, -6, w(-26)), 104, 36, 14, Z)), P(-206, -206, w(-52)), P(206, 206, w(22)), Math.min(Q, 3)));
-  const pad = (x, y, z) => { const top = Math.abs(x) - 86 + Math.max(0, -y) * .22, q = Math.max(top, y - 52, -y - 74);return Math.max(q + 14, 0, 0) > 0 && q > -14 ? Math.hypot(q + 14, Math.max(z - w(14) + (x * x + y * y) * .0011, 0)) - 14 : Math.max(q, z - w(28) + (x * x + y * y) * .0011); };
-  k.part('airbag');k.add('leather', cast(both(pad, (x, y, z) => w(-10) - z), P(-104, -92, w(-13)), P(104, 70, w(34)), 2.6));
-  const face = (x, y) => w(28.4) - (x * x + y * y) * .0011;
-  for (const [x, y, l, d] of [[-9, 4, 5, 26], [9, 4, 5, 26], [0, 4, 16, 5]]) k.add('chrome', block(P(x, y, face(x, y)), l, d, 2.4, .8)); // the H on the pad
-  k.add('chrome', bent([P(-17, 20, face(17, 20)), P(17, 20, face(17, 20)), P(13, -13, face(13, 13)), P(-13, -13, face(13, 13))], 1.5, {closed: true, tension: .1, n: 60, seg: 8}));
-  k.part('hornButtons');for (const s of [1, -1]) k.add('enamel', block(P(s * 112, 6, w(4)), 26, 34, 8, 3));
+  const above = (x, y) => 58 - 26 * (Math.abs(x) / 170) ** 1.7 - y, side = outline([[190, -20], [128, -19], [98, -22], [84, -40], [77, -70], [85, -100], [112, -132], [150, -140], [190, -90]]), low = outline([[-84, -190], [-66, -146], [-40, -120], [0, -110], [40, -120], [66, -146], [84, -190], [0, -215]]);
+  const inRim = (x, y) => Math.hypot(x, y) - 171, web = (x, y) => Math.max(Math.hypot(x, y) - 178, -soft(inRim(x, y), above(x, y), 16), -soft(inRim(x, y), side(Math.abs(x), y), 10), -soft(inRim(x, y), low(x, y), 8));
+  const rise = r => { const q = Math.min(1, Math.max(0, (r - 66) / 104));return 7 - 9 * q * q * (3 - 2 * q); }; // the web dishes away from the driver towards the rim
+  k.part('steerWheel');k.add('leather', cast(fuse(12, ring, (x, y, z) => soft(web(x, y), Math.abs(z - w(rise(Math.hypot(x, y)) - 9)) - 13, 8)), P(-206, -206, w(-40)), P(206, 206, w(22)), Math.min(Q, 2.6)));
+  k.add('black', cast(soften(P(0, -20, w(-34)), 78, 34), P(-86, -106, w(-56)), P(86, 66, w(-10)), 4));
+  const pad = outline([[-84, 34], [-72, 53], [-40, 60], [0, 62], [40, 60], [72, 53], [84, 34], [83, -10], [74, -58], [62, -88], [36, -99], [0, -102], [-36, -99], [-62, -88], [-74, -58], [-83, -10]]), face = (x, y) => w(24 - .0013 * x * x - .0009 * (y + 14) ** 2);
+  k.part('airbag');k.add('leather', cast((x, y, z) => Math.max(soft(pad(x, y), z - face(x, y), 9), w(-8) - z), P(-94, -112, w(-12)), P(94, 72, w(32)), 2.4));
+  k.add('dark', cast((x, y, z) => Math.max(Math.abs(pad(x, y) - 1.2) - 1.3, Math.abs(z - w(4)) - 7), P(-94, -112, w(-6)), P(94, 72, w(14)), 1.8)); // the gap round the pad
+  const on = (x, y, up = 0) => P(x, y, face(x, y) + up);
+  k.add('steel', ...[-1, 1].map(s => bent([on(s * 13, 26, .6), on(s * 8.5, 11, .8), on(s * 10.5, -5, .6)], 2.9, {seg: 8, n: 10})), bent([on(-8, 11, .8), on(8, 11, .8)], 2.9, {seg: 8, n: 3}));
+  k.add('resin', bent([on(-20, 29, 0), on(20, 29, 0), on(17, -9, 0), on(-17, -9, 0)], 1.8, {closed: true, tension: .12, n: 60, seg: 8}));
+  k.part('hornButtons');const press = (x, y, a, b, tilt = 0) => block(P(0, 0, 0), a, b, 7, 3).rotateZ(tilt).translate(x, y, w(rise(Math.hypot(x, y)) + 4.6));
+  for (const s of [1, -1]) k.add('dark', press(s * 116, 15, 19, 27).translate(0, 0, -1.4)).add('trim', press(s * 116, 15, 16, 24)).add('glow', bent([P(s * 116 - 3, 15, w(rise(117) + 8.2)), P(s * 116 + 3, 18, w(rise(117) + 8.2)), P(s * 116 + 3, 12, w(rise(117) + 8.2))], .5, {closed: true, tension: 0, n: 18, seg: 5}));
+  for (const [x, y] of [[100, -30], [95, -56]]) k.add('trim', press(CRUISE * x, y, 21, 22, -.12 * CRUISE)).add('glow', block(P(CRUISE * x, y + 3, w(rise(104) + 8.4)), 10, 1.4, .6, .2), block(P(CRUISE * x, y - 2, w(rise(104) + 8.4)), 8, 1.2, .6, .2));
   k.into(wheel, O);return root;
 }
 const p1 = P(), p2 = P(), d = P();

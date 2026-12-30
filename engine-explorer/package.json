@@ -7,7 +7,7 @@
     "node": ">=22"
   },
   "scripts": {
-    "build": "node scripts/trace-car.mjs && node scripts/build-engine.mjs && node scripts/build-anatomy.mjs && node scripts/build-landing.mjs && node scripts/package-site.mjs",
+    "build": "node scripts/trace-car.mjs && node scripts/build-engine.mjs && node scripts/build-anatomy.mjs && node scripts/build-landing.mjs && node scripts/build-real.mjs && node scripts/package-site.mjs",
     "build:engine": "node scripts/build-engine.mjs",
     "build:anatomy": "node scripts/build-anatomy.mjs",
     "test": "node tests/timing.mjs && node tests/i18n.mjs && node tests/anatomy.mjs && node tests/assembly.mjs && node tests/framing.mjs && node tests/annotations.mjs"

@@ -24,9 +24,9 @@ export function curve(points) {
 
 export const FRONT_AXLE = 925, REAR_AXLE = 3645, AXLE_H = 304, ARCH = 378;
 /** silhouette along the centre line: bonnet, windscreen, roof, rear window, boot */
-export const top = curve([[106, 640], [135, 675], [200, 702], [384, 762], [670, 813], [955, 846], [1173, 877], [1236, 889], [1262, 902], [1985, 1317], [2010, 1329], [2127, 1350], [2318, 1374], [2808, 1391], [3135, 1386], [3462, 1363], [3515, 1342], [3540, 1328], [4105, 1016], [4135, 1002], [4580, 968], [4606, 950], [4615, 915]]);
+export const top = curve([[106, 654], [135, 689], [200, 714], [384, 767], [670, 814], [955, 846], [1173, 877], [1236, 889], [1262, 902], [1985, 1317], [2010, 1329], [2127, 1350], [2318, 1374], [2808, 1391], [3135, 1386], [3462, 1363], [3515, 1342], [3540, 1328], [4105, 1016], [4135, 1002], [4580, 968], [4606, 950], [4615, 915]]);
 /** upper edge of the lower body: bonnet shut line, belt line, boot shut line, with its distance from the centre */
-export const edgeH = curve([[150, 640], [255, 667], [384, 722], [700, 790], [1100, 838], [1500, 858], [2550, 884], [3490, 913], [3800, 940], [4560, 946], [4612, 940]]);
+export const edgeH = curve([[150, 657], [255, 683], [384, 731], [700, 791], [1100, 838], [1500, 858], [2550, 884], [3490, 913], [3800, 940], [4560, 946], [4612, 940]]);
 export const edgeZ = curve([[106, 330], [150, 560], [206, 676], [262, 712], [400, 722], [1300, 722], [1490, 764], [3490, 768], [3800, 706], [4540, 668], [4612, 640]]);
 const creaseAt = curve([[270, 640], [400, 690], [955, 746], [1480, 772], [2550, 813], [3490, 831], [3820, 844], [4610, 849]]);
 /** the pressed line along the flank */
@@ -107,4 +107,4 @@ export const noseAt = (z, h) => { const n = h > 575 ? 'lamps' : 'bumperF';return
 export const tailAt = (z, h) => { const n = h > 616 ? 'tail' : 'bumperR';return wrap(n, along(n, z), h); };
 export {along};
 /** top edge of the headlamps: it drops towards the grille */
-export const lampTop = z => 660 - 30 * (1 - clamp((Math.abs(z) - 342) / 170)) ** 2;
+export const lampTop = z => 677 - 21 * (1 - clamp((Math.abs(z) - 342) / 190)) ** 2 - 5 * clamp((Math.abs(z) - 690) / 110);

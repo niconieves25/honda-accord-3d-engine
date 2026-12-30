@@ -14,7 +14,7 @@ const PARTS = ['gears', 'bell', 'case', 'release', 'lines', 'drive', 'steering',
 const PLAIN = {body: {parts: ['body'], low: -.38, high: 1.12}, lamps: {parts: ['lamps'], low: -.12, high: .74}, fuel: {parts: ['exhaust', 'fuel'], low: -.24, high: .56}, cooling: {parts: ['cooling', 'climate'], low: -.12, high: .56}, electric: {parts: ['electric'], low: -.12, high: .74}, cabin: {parts: ['dash', 'seats'], low: -.12, high: .95}, lining: {parts: ['lining'], low: -.06, high: 1.02}};
 // How the body comes apart: each panel's way out, in mm (back, up, left).
 const AWAY = {bonnet: [-260, 620, 0], cowl: [0, 420, 0], glassfront: [-120, 820, 0], roof: [0, 980, 0], glassrear: [260, 800, 0], boot: [520, 480, 0], tailpanel: [560, 0, 0], bumperF: [-760, 0, 0], grille: [-560, 120, 0], bumperR: [880, 0, 0], lampsF: [-440, 60, 0], lampsR: [700, 60, 0], wipers: [-60, 600, 0], floor: [0, 0, 0], core: [0, 0, 0]};
-for (const [q, z] of [['L', 1], ['R', -1]]) Object.assign(AWAY, {['fender' + q]: [-260, 60, 520 * z], ['side' + q]: [160, 80, 420 * z], ['doorF' + q]: [-60, 60, 880 * z], ['doorR' + q]: [100, 60, 880 * z], ['liner' + q]: [0, 0, 240 * z]});
+for (const [q, z] of [['L', 1], ['R', -1]]) Object.assign(AWAY, {['fender' + q]: [-260, 60, 520 * z], ['side' + q]: [160, 80, 420 * z], ['doorF' + q]: [-60, 60, 880 * z], ['doorR' + q]: [100, 60, 880 * z], ['liner' + q]: [0, 0, 240 * z], ['flaps' + q]: [0, 0, 240 * z]});
 const LOW = -.36, HIGH = .5; // metres: from the road to above the damper tops
 
 /** 'front': the system being shown, drawn first and marking its pixels; 'back': an earlier one, which never covers those pixels; 'free': no order */
@@ -39,7 +39,7 @@ export function buildSolids(onReady, car, {split = false} = {}) {
       const g = new THREE.Group();g.name = n.name;g.position.fromArray(n.at);g.quaternion.fromArray(n.turn);g.scale.fromArray(n.size);made.push(g);if (n.name) named[n.name] = g;if (n.parent >= 0) made[n.parent].add(g);
       for (const m of n.meshes) {
         const geo = new THREE.BufferGeometry();for (const [k, s] of [['position', 3], ['normal', 3], ['uv', 2]]) geo.setAttribute(k, new THREE.BufferAttribute(m[k], s));geo.setIndex(new THREE.BufferAttribute(m.index, 1));geo.userData.near = m.near;geo.userData.pieces = m.pieces;geo.setDrawRange(0, m.near);
-        const mesh = new THREE.Mesh(geo, set[m.finish]);mesh.name = m.finish;mesh.castShadow = mesh.receiveShadow = m.finish !== 'lens';g.add(mesh);
+        const mesh = new THREE.Mesh(geo, set[m.finish]);mesh.name = m.finish;mesh.receiveShadow = m.finish !== 'lens';mesh.castShadow = m.finish !== 'lens' && m.finish !== 'glass';g.add(mesh);
       }
     }
     return {group: made[0], named};

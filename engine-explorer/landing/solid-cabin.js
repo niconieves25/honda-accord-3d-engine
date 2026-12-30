@@ -52,17 +52,17 @@ function figures(text, w, place) {
 export function buildDash(Q) {
   const root = new THREE.Group(), k = new Kit(), step = Math.max(Q * 1.25, 4);
   // One moulding: pad, driver's hood and centre stack, cut in two along the break line.
-  const face = [[1398, 900], [1480, 928], [1640, 942], [1742, 932], [1772, 908], [1776, 868], [1764, 846], [1764, 806], [1730, 640], [1690, 612], [1600, 612], [1560, 760], [1420, 800]];
+  const face = [[1398, 900], [1480, 928], [1620, 944], [1700, 940], [1752, 922], [1782, 888], [1790, 850], [1784, 812], [1766, 776], [1730, 640], [1690, 612], [1600, 612], [1560, 760], [1420, 800]];
   const arch = (a, b, h0, s0, s1) => (x, y, z) => { const t = Math.min(1, Math.max(0, (x + CRANK_S - 1500) / 300)), up = y + CRANK_H - h0, tall = b * (s1 > 1900 ? 1 : .34 + .66 * t * t * (3 - 2 * t)), q = (Math.hypot(Math.abs((z - CLUSTER.z) / a) ** 1.3, Math.abs(up / tall) ** 1.3)) ** (1 / 1.3) - 1;return soft(q * Math.min(a, tall), Math.max(s0 - CRANK_S - x, x + CRANK_S - s1, -up - 16), 7); };
-  const vents = [[648, 884, 90], [-648, 884, 90]];
-  const body = carve(4, fuse(22, prism(face, -704, 704, 9, bow), arch(228, 178, 872, 1500, 1812), bar(stack(0, -160, -70), stack(0, 158, -70), 262, 140, 12, X)),
-    arch(204, 156, 868, CLUSTER.s + 2, 2000), ...vents.map(([z, h, w]) => bar(V(1790 + bow(z), h, z - w / 2), V(1790 + bow(z), h, z + w / 2), 76, 48, 8)),
+  const vents = [[640, 862, 104], [-640, 868, 104]];
+  const body = carve(4, fuse(12, fuse(46, prism(face, -704, 704, 20, bow), arch(232, 176, 872, 1480, 1812)), bar(stack(0, -160, -74), stack(0, 156, -74), 258, 146, 22, X)),
+    arch(204, 156, 868, CLUSTER.s + 2, 2000), ...vents.map(([z, h, w]) => bar(V(1790 + bow(z), h, z - w / 2), V(1790 + bow(z), h, z + w / 2), 84, 66, 13)),
     ...[56, -56].map(z => bar(stack(z - 50, 118, 0), stack(z + 50, 118, 0), 70, 52, 7)), bar(stack(-92, -118, 0), stack(92, -118, 0), 90, 44, 6));
-  const lo = V(1330, 590, -716), hi = V(1836, 1062, 716), line = 852;
+  const lo = V(1330, 590, -716), hi = V(1836, 1062, 716), line = 803;
   k.part('dash');k.add('trim', cast(clip(body, above(line)), P(lo.x, line - CRANK_H - 8, lo.z), hi, step));
   k.add('panel', cast(clip(body, below(line - 2.5)), lo, P(hi.x, line - CRANK_H + 6, hi.z), step));
   // Vents: slats that aim down, a thumb wheel and an upright vane.
-  k.part('vents');for (const [z, h, w] of vents) { const s = 1768 + bow(z);k.add('black', block(V(s - 24, h, z), 4, 46, w - 4, 1), ...[-16, -5.5, 5, 15.5].map(y => block(O, 22, 2.6, w - 8, 1).rotateZ(.3).translate(s - CRANK_S - 4, h + y - CRANK_H, z)), ...[-30, -10, 10, 30].map(q => block(V(s - 17, h, z + q), 9, 42, 2, .6))).add('resin', block(V(s + 3, h - 1, z + 6), 10, 9, 12, 2)); }
+  k.part('vents');for (const [z, h, w] of vents) { const s = 1782 + bow(z);k.add('dark', block(V(s - 24, h, z), 4, 64, w - 4, 1));k.add('black', ...[-24, -14.5, -5, 4.5, 14, 23.5].map(y => block(O, 22, 2.6, w - 8, 1).rotateZ(.3).translate(s - CRANK_S - 4, h + y - CRANK_H, z)), ...[-30, -10, 10, 30].map(q => block(V(s - 17, h, z + q), 9, 60, 2, .6))).add('resin', block(V(s + 3, h - 1, z + 6), 10, 9, 12, 2)); }
   for (const z of [56, -56]) k.add('black', chip(z, 118, 98, 50, -30, 4, 1), ...[-17, -6, 5, 16].map(y => chip(z, 118 + y, 92, 2.8, -8, 20, 1)), ...[-30, -10, 10, 30].map(q => chip(z + q, 118, 2, 44, -20, 9, .6))).add('resin', chip(z, 118, 13, 9, 3, 9, 2));
   k.part('dash');k.add('black', chip(0, -118, 180, 40, -44, 4, 1));
   // Hazard, rear defogger and blank switches under the vents.
@@ -81,12 +81,12 @@ export function buildDash(Q) {
   for (let i = 0; i < 6; i++) k.add('resin', chip(56 - i * 19, -66, 16, 9, 7, 5, 1)).add('glow', chip(56 - i * 19, -66, 2, 4, 9.8, .8, .3));
   for (const z of [84, -84]) k.add('resin', turned(stack(z, -64, 4), P(Math.cos(LEAN), Math.sin(LEAN), 0), [[0, 0], [0, 9.5], [13, 8.5], [14, 0]], 28));
   // Clock on top of the pad.
-  k.part('clock');k.add('trim', cast(fuse(10, bar(V(1650, 950, -62), V(1650, 950, 62), 92, 42, 14)), V(1596, 922, -70), V(1704, 978, 70), 3.2)).add('dark', block(V(1696, 953, 0), 3, 24, 96, 1)).add('screen', ...figures('10:08', 13, (u, y, w, h) => block(V(1698, 953 + y, -u), .9, h, w, .2)));
+  k.part('clock');k.add('trim', cast(carve(4, fuse(16, bar(V(1690, 944, -58), V(1690, 944, 58), 96, 46, 16)), bar(V(1748, 955, -45), V(1748, 955, 45), 36, 24, 4)), V(1630, 912, -74), V(1750, 976, 74), 2.6)).add('dark', block(V(1732, 955, 0), 3, 26, 92, 1)).add('screen', ...figures('10:08', 11, (u, y, w, h) => block(V(1734, 955 + y, -u), .9, h, w, .2)));
   // Glove box, knee panel, coin box: separate doors standing just proud of the moulding.
   const lid = (z, h, w, tall) => { const edge = (x, y, q) => soft(Math.abs(q - z) - w / 2, Math.abs(y + CRANK_H - h) - tall / 2, 12);k.add('panel', cast(clip((x, y, q) => Math.max(body(x, y, q) - 6, 1690 - CRANK_S - x), edge, 4), V(1684, h - tall / 2 - 8, z - w / 2 - 8), V(1792, h + tall / 2 + 8, z + w / 2 + 8), step * .8)); };
   const door = (z, h, w, tall, thick, finish) => k.add(finish, block(O, thick, tall, w, 5).rotateZ(-.2).translate(1766 - (806 - h) * .205 + bow(z) - CRANK_S, h - CRANK_H, z));
-  k.part('gloveBox');lid(-398, 726, 452, 138);door(-398, 768, 90, 30, 17, 'black');door(-398, 766, 64, 13, 22, 'resin');k.part('kneePanel');lid(372, 700, 330, 104);lid(608, 716, 98, 60);door(608, 730, 40, 10, 18, 'resin');
-  k.part('switches');for (const [z, w] of [[628, 30], [590, 30]]) k.add('black', block(V(1774 + bow(608), 826, z), 9, 20, w, 2)).add('glow', block(V(1779 + bow(608), 826, z), .8, 2, 8, .3));
+  k.part('gloveBox');lid(-398, 726, 452, 138);door(-398, 768, 96, 34, 17, 'trim');door(-398, 764, 74, 15, 22, 'black');k.part('kneePanel');lid(372, 700, 330, 104);lid(608, 716, 98, 60);door(608, 730, 40, 10, 18, 'trim');for (const s of [1, -1]) k.add('panel', sheet((u, v) => V(mix(1300, 1600, s > 0 ? u : 1 - u), mix(262, 870, v), s * (706 - 10 * Math.sin(v * 3))), 10, 10, 4));
+  k.part('switches');for (const [z, w] of [[628, 30], [590, 30]]) k.add('black', block(V(1772 + bow(608), 806, z), 9, 18, w, 2)).add('glow', block(V(1777 + bow(608), 806, z), .8, 2, 8, .3));
   // Demister slots along the windscreen.
   k.part('vents');for (let i = -42; i <= 42; i++) if (Math.abs(i) > 1) k.add('black', block(V(1470 + bow(i * 14), 930, i * 14), 40, 4, 8, 1));
   // Gauge housing: dark throat, needles on hubs.
@@ -148,6 +148,7 @@ export function buildSeats(Q) {
   k.part('carpet');const floor = (s, z) => { const toe = Math.max(0, 1580 - s), heel = Math.min(1, Math.max(0, (s - 2930) / 90)), side = Math.max(0, Math.abs(z) - 640) / 60;return 250 + toe * 1.7 + 104 * Math.exp(-((z / 150) ** 4)) * (1 - toe / 400) + 90 * heel * heel * (3 - 2 * heel) + 60 * side * side; };
   k.add('carpet', sheet((u, v) => { const s = mix(1400, 3060, u), z = mix(700, -700, v);return V(s, floor(s, z), z); }, 60, 48, 8));
   k.add('carpet', sheet((u, v) => V(1404, mix(520, 890, v), mix(690, -690, u)), 4, 2, 6)); // bulkhead
+  for (const s of [1, -1]) k.add('panel', sheet((u, v) => V(mix(1400, 3060, s > 0 ? v : 1 - v), 300 + 24 * Math.sin(u * 2.4), s * mix(684, 768, u)), 6, 24, 4)); // sill covers
   k.part('mats');for (const s of [1, -1]) for (const [a, b] of [[1610, 2080], [2660, 2930]]) k.add('mat', sheet((u, v) => { const q = mix(a, b, u), z = s > 0 ? mix(590, 180, v) : mix(-180, -590, v);return V(q, floor(q, z) + 8, z); }, 8, 8, 6));
   k.into(root, O);return root;
 }
@@ -170,8 +171,8 @@ export function buildLining(Q) {
     }
     // Pillar covers follow the inside of the body.
     k.part('pillars');const inner = (q, n, d) => { const [z, h] = skin(q, n), [z1, h1] = skin(q, Math.min(.99, n + .01)), l = Math.hypot(z1 - z, h1 - h) || 1;return V(q, h - Math.abs(z1 - z) / l * d, s * (z - Math.abs(h1 - h) / l * d)); };
-    const cover = (f, nu = 24, nv = 6) => sheet(s > 0 ? f : (u, v) => f(u, 1 - v), nu, nv, 5), glass = q => q < 1560 ? .62 : mix(.6, .455, (q - 1560) / 515);
-    k.add('lining2', cover((u, v) => { const q = mix(1450, 2060, u);return inner(q, mix(.425, glass(q) - .004, v), 34 + 10 * Math.sin(v * Math.PI)); }), cover((u, v) => inner(mix(2404, 2500, u) + 14 * v, mix(.455, .65, v), 34 + 14 * Math.sin(u * Math.PI)), 8, 12), cover((u, v) => { const q = mix(3040, 3700, u), g = q < 3390 ? mix(.455, .56, (q - 3040) / 350) : Math.min(.655, mix(.56, .655, (q - 3390) / 90));return inner(q, mix(.428, g, v), 34 + 8 * Math.sin(v * Math.PI)); }, 24, 8));
+    const cover = (f, nu = 24, nv = 6) => sheet(s > 0 ? f : (u, v) => f(u, 1 - v), nu, nv, 5), glass = q => q < 1560 ? .62 : mix(.6, .455, Math.min(1, (q - 1560) / 515));
+    k.add('lining2', cover((u, v) => { const q = mix(1450, 3060, u);return inner(q, mix(.395, glass(q) + .004, v), 3 + 19 * Math.sin(v * Math.PI) ** .6); }, 64, 14), cover((u, v) => inner(mix(2404, 2500, u) + 14 * v, mix(.455, .65, v), 34 + 14 * Math.sin(u * Math.PI)), 8, 12), cover((u, v) => { const q = mix(3040, 3700, u), g = q < 3390 ? mix(.455, .56, (q - 3040) / 350) : Math.min(.655, mix(.56, .655, (q - 3390) / 90));return inner(q, mix(.428, g, v), 34 + 8 * Math.sin(v * Math.PI)); }, 24, 8));
     k.add('panel', block(V(2452, 580, s * 742), 92, 620, 22, 8));
     // Sun visors, grab handles.
     k.part('visors');k.add('ceiling', cast(bar(V(2108, 1304, s * 205), V(2108, 1282, s * 505), 158, 16, 7, P(-.12, 1, 0)), V(2016, 1258, Math.min(s * 195, s * 515)), V(2200, 1326, Math.max(s * 195, s * 515)), 3.4)).add('chrome', bent([V(2040, 1296, s * 196), V(2040, 1274, s * 518), V(2030, 1278, s * 536)], 4));
@@ -179,9 +180,9 @@ export function buildLining(Q) {
   }
   // Headliner with the sunroof shade in its frame, map light and mirror.
   k.part('headliner');const roof = (q, z, d) => { let a = 0, b = .45;for (let i = 0; i < 16; i++) { const m = (a + b) / 2;if (skin(q, m)[0] < Math.abs(z)) a = m;else b = m; }return V(q, skin(q, a)[1] - d, z); };
-  k.add('ceiling', sheet((u, v) => { const q = mix(1996, 3300, u);return roof(q, mix(-1, 1, v) * (skin(q, .43)[0] - 26), 40); }, 40, 28, 8));
+  k.add('ceiling', sheet((u, v) => { const q = mix(1996, 3480, u);const e = Math.abs(v * 2 - 1);return roof(q, mix(-1, 1, v) * (skin(q, .43)[0] - 8), 6 + 34 * Math.min(1, (1 - e) * 9, u * 14, (1 - u) * 14) ** .5); }, 60, 48, 8));
   k.add('ceiling', sheet((u, v) => roof(mix(2150, 2500, u), mix(-380, 380, v), 50), 10, 14, 5)).add('black', bent([[2140, -390], [2510, -390], [2510, 390], [2140, 390]].map(([q, z]) => roof(q, z, 50)), 6, {closed: true, tension: .08, n: 120, seg: 8}));
-  k.part('mapLight');k.add('ceiling', block(roof(2030, 0, 56), 110, 26, 150, 8)).add('lens', block(roof(2036, 0, 70), 56, 6, 110, 2)).add('black', block(roof(1990, 0, 72), 14, 9, 40, 2));
+  k.part('mapLight');k.add('ceiling', block(roof(2050, 0, 50), 104, 20, 150, 9)).add('milk', block(roof(2056, 0, 60), 50, 5, 104, 2)).add('black', block(roof(2012, 0, 60), 12, 6, 40, 2));
   k.part('mirrorIn');k.add('black', cast(fuse(8, bar(V(1980, 1226, -118), V(1980, 1226, 118), 34, 66, 14), limb([[V(1966, 1234, 0), 11], [V(1954, 1262, 0), 9], [V(1996, 1304, 0), 16]])), V(1930, 1186, -128), V(2016, 1326, 128), 3)).add('mirror', plate([[-106, -24], [106, -24], [112, -14], [112, 14], [106, 24], [-106, 24], [-112, 14], [-112, -14]], [], 2, {at: V(1998.5, 1226, 0), u: P(0, 0, -1), v: Y}));
   k.into(root, O);return root;
 }

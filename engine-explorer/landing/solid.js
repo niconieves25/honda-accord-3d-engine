@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {mergeGeometries, mergeVertices, toCreasedNormals} from 'three/addons/utils/BufferGeometryUtils.js';
 import {castBump} from '../src/textures.js';
+import {surface} from './surface.js';
 
 export const P = (x, y, z) => new THREE.Vector3(x, y, z);
 const TAU = Math.PI * 2, UP = P(0, 1, 0);
@@ -205,6 +206,7 @@ export function rising(m, build, back = NEAR) {
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vAt;uniform float uRise;')
       .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nfloat edge = uRise - vAt.y;if (edge < 0.) discard;')
       .replace('#include <opaque_fragment>', 'outgoingLight += vec3(1., .16, .1) * 1.6 * smoothstep(.03, 0., edge);\n#include <opaque_fragment>');
+    surface(s);
   };
   m.customProgramCacheKey = () => 'rise';return m;
 }
@@ -212,6 +214,7 @@ export function rising(m, build, back = NEAR) {
 export function finishes(build, back) {
   const grain = castBump();grain.repeat.set(2, 2);
   const std = (color, roughness, metalness, more = {}) => new THREE.MeshStandardMaterial({color, roughness, metalness, ...more});
+  const lacquered = (color, roughness, metalness, more = {}) => new THREE.MeshPhysicalMaterial({color, roughness, metalness, clearcoat: 1, clearcoatRoughness: .03, ...more}), close = (GRAIN, GRAIN_DEEP) => ({defines: {STANDARD: '', GRAIN: GRAIN.toFixed(2), GRAIN_DEEP: GRAIN_DEEP.toFixed(2)}}), does = (name, value = '') => ({STANDARD: '', [name]: value});
   const F = {
     iron: std('#a3a6a6', .62, .5, {bumpMap: grain, bumpScale: 1.6}), // cast and forged steel, bare
     enamel: std('#565b60', .38, .25, {bumpMap: grain, bumpScale: .25}), // black-painted arms and beams
@@ -228,21 +231,23 @@ export function finishes(build, back) {
     tank: std('#8b8f93', .44, .55, {bumpMap: grain, bumpScale: .3}), // painted sheet steel
     rubber: std('#34373a', .78, 0),
     plastic: std('#dcd6c4', .5, 0),
-    leather: std('#26282a', .72, 0),
+    leather: std('#27282b', .5, 0, close(1.7, .11)),
+    tyre: std('#1a1b1c', .86, 0, {defines: does('TREAD')}),
     resin: std('#6c7073', .56, .04), // moulded boxes and ducts
     black: std('#1d1f21', .55, .1),
-    signal: std('#b5121f', .4, 0), amber: std('#f08a1c', .22, 0, {emissive: '#ff7a10', emissiveIntensity: 0}), redLens: std('#a80f18', .18, 0, {emissive: '#ff1a10', emissiveIntensity: 0}),
+    signal: std('#b5121f', .4, 0), amber: lacquered('#e0560a', .30, .25, {emissive: '#ff7a10', emissiveIntensity: 0, defines: {STANDARD: '', PHYSICAL: '', PRISMS: '7.0'}}), redLens: lacquered('#9c0a14', .30, .25, {emissive: '#ff1a10', emissiveIntensity: 0, defines: {STANDARD: '', PHYSICAL: '', PRISMS: '7.0'}}),
     yellow: std('#e2b526', .42, 0), blue: std('#2b63b8', .42, 0), green: std('#2f8f58', .42, 0),
-    lens: std('#f4f8fa', .06, 0, {transparent: true, opacity: .3, depthWrite: false}), bulb: std('#fffdf4', .2, 0, {emissive: '#fff0cf', emissiveIntensity: 0}),
+    lens: std('#0b0d0e', .05, 0, {transparent: true, opacity: .10, depthWrite: false, premultipliedAlpha: true, defines: {STANDARD: '', CLEAR: '', FLUTES: '9.0'}}), milk: std('#dcdcd8', .42, 0), reflector: std('#cfd4d7', .12, 1, {defines: does('FACETS', 'vec2(17., 29.)')}), bulb: std('#fffdf4', .2, 0, {emissive: '#fff0cf', emissiveIntensity: 0}),
     lining: std('#4a4540', .95, .05),
     // Interior: moulded pad and panels, seat cloth, carpet, roof lining, and what lights up on the dashboard.
-    trim: std('#3a3c3f', .7, 0, {bumpMap: grain, bumpScale: .5}), panel: std('#46484c', .66, 0, {bumpMap: grain, bumpScale: .4}), lining2: std('#8f9194', .8, 0),
-    fabric: std('#66686d', .92, 0, {bumpMap: grain, bumpScale: 1.4}), weave: std('#8d8f94', .95, 0, {bumpMap: grain, bumpScale: 2}), carpet: std('#37393c', 1, 0, {bumpMap: grain, bumpScale: 2.4}), mat: std('#46484b', 1, 0, {bumpMap: grain, bumpScale: 2.4}), ceiling: std('#b3b4b5', .95, 0),
-    dark: std('#0c0d0e', .5, 0), mirror: std('#dfe6ea', .04, 1), glow: std('#efe6d4', .5, 0, {emissive: '#ffe2b0', emissiveIntensity: 0}), screen: std('#7be0c4', .5, 0, {emissive: '#55e8c0', emissiveIntensity: .4}), needle: std('#ff4b2e', .5, 0, {emissive: '#ff3a1c', emissiveIntensity: .3}),
-    wheel: std('#dedcd6', .3, .45),
-    // Bodywork: metallic base under clear lacquer, and tinted glass dark enough to hide an empty cabin.
-    paint: new THREE.MeshPhysicalMaterial({color: '#610f27', roughness: .42, metalness: .55, clearcoat: 1, clearcoatRoughness: .04, side: THREE.DoubleSide}),
-    glass: std('#10171a', .04, .1, {transparent: true, opacity: .84}),
+    trim: std('#414346', .66, 0, close(1.9, .12)), panel: std('#484a4e', .64, 0, close(1.9, .11)), lining2: std('#85878a', .8, 0, close(1.9, .08)),
+    fabric: std('#6d7077', .96, 0, {defines: does('WEAVE', '3.4')}), weave: std('#82858c', .97, 0, {defines: does('WEAVE', '3.4')}), carpet: std('#2c2e31', 1, 0, {defines: does('PILE')}), mat: std('#35373a', 1, 0, {defines: does('PILE')}), ceiling: std('#a9aaab', .95, 0, close(1.9, .08)),
+    dark: std('#0c0d0e', .5, 0, {side: THREE.DoubleSide}), mirror: std('#aeb8bd', .04, 1), glow: std('#efe6d4', .5, 0, {emissive: '#ffe2b0', emissiveIntensity: 0}), screen: std('#7be0c4', .5, 0, {emissive: '#55e8c0', emissiveIntensity: .4}), needle: std('#f3efe4', .5, 0, {emissive: '#fff3dc', emissiveIntensity: .3}),
+    wheel: std('#c9c4ba', .34, .78),
+    // Bodywork: flakes under clear lacquer, and lightly tinted glass that shows the cabin behind its reflections.
+    paint: lacquered('#62081f', .34, .80, {side: THREE.DoubleSide, defines: {STANDARD: '', PHYSICAL: '', FLAKES: '', OUTSIDE: ''}}),
+    glass: std('#06100d', .02, 0, {envMapIntensity: .7, transparent: true, opacity: .24, depthWrite: false, premultipliedAlpha: true, defines: {STANDARD: '', CLEAR: '', OUTSIDE: ''}}),
+    sunroof: lacquered('#0b0d0e', .4, .1, {defines: {STANDARD: '', PHYSICAL: '', OUTSIDE: ''}}),
   };
   for (const m of Object.values(F)) rising(m, build, back);
   return F;

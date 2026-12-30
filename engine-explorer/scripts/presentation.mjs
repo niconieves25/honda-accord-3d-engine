@@ -15,6 +15,6 @@ export function presentationCss(page){
     fonts.push(`@font-face{font-family:'IBM Plex Sans Condensed';font-style:normal;font-weight:700;font-display:swap;src:url(data:font/woff2;base64,${data}) format('woff2');}`);
   }
   // The landing and the car explorer share the fonts and nothing else.
-  if(page==='landing'||page==='explorer')return fonts.join('\n')+'\n'+fs.readFileSync(path.join(project,'src/ui/palette.css'),'utf8')+'\n'+fs.readFileSync(path.join(project,page,'style.css'),'utf8');
+  if(page==='landing'||page==='explorer'||page==='real')return fonts.join('\n')+'\n'+fs.readFileSync(path.join(project,'src/ui/palette.css'),'utf8')+'\n'+fs.readFileSync(path.join(project,page,'style.css'),'utf8');
   return fonts.join('\n')+'\n'+fs.readFileSync(path.join(project,'src/ui/presentation.css'),'utf8')+'\n'+fs.readFileSync(path.join(project,'src/ui/theme.css'),'utf8')+'\n'+fs.readFileSync(path.join(project,page,'style.css'),'utf8')+'\n'+fs.readFileSync(path.join(project,'src/ui/surfaces.css'),'utf8')+(page==='app'?'\n'+fs.readFileSync(path.join(project,'app/immersive.css'),'utf8'):'')+'\n'+fs.readFileSync(path.join(project,'src/ui/controls.css'),'utf8');
 }

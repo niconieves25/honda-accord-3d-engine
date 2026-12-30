@@ -7,8 +7,8 @@ const destination=path.join(project,'dist');
 fs.rmSync(destination,{recursive:true,force:true});
 fs.mkdirSync(path.join(destination,'engine-explorer'),{recursive:true});
 fs.copyFileSync(path.join(project,'../index.html'),path.join(destination,'index.html'));
-for(const name of ['index.html','completo.html','assets']){
+for(const name of ['index.html','completo.html','realista.html','assets']){
   fs.cpSync(path.join(project,name),path.join(destination,'engine-explorer',name),{recursive:true});
 }
 // The anatomy pages and their videos are internal source material: they stay in the repository and are not published.
-console.log('Packaged landing, engine page and full explorer into dist/');
+console.log('Packaged landing, engine page full explorer and the car in daylight into dist/');
