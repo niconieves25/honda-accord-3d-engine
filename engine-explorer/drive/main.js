@@ -2,6 +2,7 @@ import {grain} from '../landing/grain.js';
 import {playFilm} from '../landing/phone-film.js';
 import {ease, planInk, planShow} from '../landing/plans.js';
 import {getLanguage, setLanguage} from '../src/i18n/locale.js';
+import {hand, WAYS} from './hand.js';
 import {copy, HANDS, PLANS} from './story.js';
 
 const $ = (s, el = document) => el.querySelector(s), $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -10,7 +11,7 @@ const sections = $$('main>section'), panels = sections.map(s => $('.panel', s)),
 const calm = matchMedia('(prefers-reduced-motion: reduce)'), tall = matchMedia('(max-aspect-ratio:9/10)'), coarse = matchMedia('(pointer:coarse)');
 const phone = matchMedia('(pointer:coarse) and (max-width:600px),(pointer:coarse) and (max-height:500px)').matches;
 const STILLS = [0, 1.02, 2, 3.3, 4.7, 5.2, 7]; // with reduced motion, one picture for each moment
-let stage = null, film3d = null, boxes = [], vh = 1, vw = 1, frames = null, shown = -1, last = 0, frame = 0, slow = 0, info = {}, tint = '', painted = '';
+let leaves = [], stage = null, film3d = null, boxes = [], vh = 1, vw = 1, frames = null, shown = -1, last = 0, frame = 0, slow = 0, info = {}, tint = '', painted = '';
 if (phone) html.classList.add('filmed');
 
 function translate(language) {
@@ -34,6 +35,7 @@ function drawPlans(t, dark) {
 }
 function measure() {
   vh = innerHeight;vw = html.clientWidth;boxes = sections.map(s => ({top: s.offsetTop, height: s.offsetHeight}));
+  leaves = boxes.map(b => 1 - vh / b.height); // the words go when their panel starts to leave
   if (phone) return film3d?.measure();
   if (stage) stage.resize(canvas.clientWidth, canvas.clientHeight);
   const bar = $('.bar').offsetHeight;frames = tall.matches ? panels.map(p => [bar + 4, p.firstElementChild.offsetTop - 14]) : null;stage?.setFrames(frames);shown = -1;
@@ -42,7 +44,7 @@ const lengthOf = i => boxes[i].height - (i === boxes.length - 1 ? vh : 0);
 const yOf = t => { const i = Math.min(boxes.length - 1, Math.floor(t));return boxes[i].top + lengthOf(i) * (t - i); };
 function scrollT() { const y = scrollY;let i = boxes.length - 1;while (i > 0 && y < boxes[i].top) i--;return i + Math.min(1, Math.max(0, (y - boxes[i].top) / lengthOf(i))); }
 function words(t) {
-  panels.forEach((p, i) => { const on = (i ? ease(i + .02, i + .16, t) : 1) * (i === panels.length - 1 ? 1 : 1 - ease(i ? i + .84 : .3, i ? i + .97 : .6, t));p.style.opacity = on.toFixed(3);p.style.visibility = on < .01 ? 'hidden' : ''; });
+  panels.forEach((p, i) => { const on = (i ? ease(i + .02, i + .16, t) : 1) * (i === panels.length - 1 ? 1 : 1 - ease(i ? i + leaves[i] - .03 : .3, i ? i + leaves[i] + .1 : .6, t));p.style.opacity = on.toFixed(3);p.style.visibility = on < .01 ? 'hidden' : ''; });
 }
 const show = (el, on, x, y) => { el.style.opacity = on.toFixed(3);el.style.visibility = on < .02 ? 'hidden' : 'visible';if (on > 0) el.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`; };
 function draw(t) {
@@ -53,7 +55,7 @@ function draw(t) {
   if (s.ground && s.ground[0] !== painted) { painted = s.ground[0];film.style.setProperty('--g0', painted); }
   const lit = 1 - ease(.5, 1, t);glow.style.opacity = lit.toFixed(3);glow.style.display = lit ? '' : 'none';
   const out = ease(.3, .8, t);plate.style.opacity = (1 - out).toFixed(3);plate.style.transform = `translate3d(0,${(-out * 12).toFixed(2)}vh,0)`;
-  if (stage) for (const [id, h] of Object.entries(HANDS)) show(hands[id], ease(h.from - .1, h.from - .02, t) * (held === id ? 1 : 1 - ease(h.from + .1, h.from + .2, t)), ...stage.anchor(id));
+  if (stage) for (const [id, h] of Object.entries(HANDS)) show(hands[id], stage.has(id) * ease(h.from - .1, h.from - .02, t) * (held === id ? 1 : 1 - ease(h.from + .1, h.from + .2, t)), ...stage.anchor(id));
 }
 function tick(now) {
   frame = 0;const t = scrollT(), goal = calm.matches ? STILLS[Math.min(STILLS.length - 1, Math.floor(t + .15))] : t, gap = now - last, dt = Math.min(.05, gap / 1000 || .016);last = now;
@@ -73,26 +75,15 @@ function travel(y, ms) {
 }
 for (const e of ['wheel', 'touchstart']) addEventListener(e, () => cancelAnimationFrame(glide), {passive: true});
 for (const [id, b] of Object.entries(hands)) {
-  const h = HANDS[id];let from = null, k = 0, far = 0, leg = null, late = 0;
-  const legOf = () => { const {legs} = film3d.story, i = legs.findIndex(l => l.names?.[id]);return legs[i + 1]; };
-  const set = v => { k = v;if (phone) film3d.drag(k, leg);else scrollTo(0, yOf(h.from + (h.to - h.from) * k)); };
-  const finish = go => {
-    held = null;b.classList.remove('held');if (!phone) return travel(yOf(go ? h.to : h.from), go ? 1500 * (1 - k) + 300 : 350);
-    if (go) film3d.story.goTo(leg.y1 + .08);film3d.drag(null);wake();
-  };
-  b.addEventListener('pointerdown', e => {
-    if (e.button) return;cancelAnimationFrame(glide);b.setPointerCapture(e.pointerId);const r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
-    from = {x: e.clientX, y: e.clientY, a: Math.atan2(e.clientY - y, e.clientX - x), cx: x, cy: y};k = far = 0;held = id;if (phone) leg = legOf();b.classList.add('held');e.preventDefault();
+  const h = HANDS[id];let leg = null, after = null;
+  hand(b, id === 'key' ? WAYS.turn : WAYS.up, {
+    grab() { cancelAnimationFrame(glide);held = id;if (phone) { const {legs} = film3d.story;[leg, after] = legs.slice(legs.findIndex(l => l.names?.[id]) + 1); } },
+    move(k) { if (phone) film3d.drag(k, leg);else scrollTo(0, yOf(h.from + (h.by - h.from) * k)); },
+    release(done, k) {
+      held = null;if (!phone) return travel(yOf(done ? h.to : h.from), done ? 1500 * (1 - k) + 300 : 350);
+      if (done) film3d.story.goTo(after.y1 + .08);film3d.drag(null);wake();
+    },
   });
-  b.addEventListener('pointermove', e => {
-    if (!from) return;const dx = e.clientX - from.x, dy = e.clientY - from.y;far = Math.max(far, Math.hypot(dx, dy));if (far < 6) return;
-    // The key follows the finger round its lock; a plain drag to the right or down turns it too. The lever goes up.
-    let way;if (id === 'key') { let a = Math.atan2(e.clientY - from.cy, e.clientX - from.cx) - from.a;a = Math.atan2(Math.sin(a), Math.cos(a));way = Math.max(Math.hypot(from.x - from.cx, from.y - from.cy) > 24 ? a / 1.5 : 0, (dx + Math.max(0, dy)) / 150); } else way = -dy / 110;
-    set(Math.min(1, Math.max(0, way)));
-  });
-  const up = e => { if (!from) return;from = null;late = performance.now();finish(far < 6 && e.type === 'pointerup' || k > .45); };
-  b.addEventListener('pointerup', up);b.addEventListener('pointercancel', up);
-  b.addEventListener('click', () => { if (performance.now() - late < 500) return;k = 0;if (phone) leg = legOf();finish(true); }); // keyboard and screen readers
 }
 
 translate(getLanguage());measure();wake();

@@ -14,8 +14,16 @@ export function buildKey() {
   part(new THREE.ExtrudeGeometry(s, {depth: 5, bevelEnabled: true, bevelSize: 1.4, bevelThickness: 1.4, bevelSegments: 3, curveSegments: 24}).translate(0, 0, -2.5).rotateX(Math.PI / 2).rotateZ(Math.PI / 2), steel, spin);
   for (const m of spin.children) m.material.side = THREE.DoubleSide;
   const loop = part(new THREE.TorusGeometry(13, 1.1, 10, 48), steel, spin);loop.position.set(0, -10, 41);loop.rotation.set(0, Math.PI / 2, 0);
+  // a small tag in the car's own colour, hanging from the ring whichever way the key is turned
+  const tag = new THREE.Shape();tag.moveTo(-6, 0);tag.lineTo(6, 0);tag.quadraticCurveTo(9, -14, 8, -30);tag.quadraticCurveTo(0, -37, -8, -30);tag.quadraticCurveTo(-9, -14, -6, 0);
+  const leather = new THREE.MeshStandardMaterial({color: '#7a1026', roughness: .62, metalness: 0, side: THREE.DoubleSide}), fob = part(new THREE.ExtrudeGeometry(tag, {depth: 2.6, bevelEnabled: true, bevelSize: .9, bevelThickness: .9, bevelSegments: 2, curveSegments: 16}).translate(0, 2, -1.3), leather, root);
+  const tip = new THREE.Vector3(), lean = new THREE.Quaternion();
   spin.position.z = 1;root.add(spin);root.position.copy(at).add(new THREE.Vector3(0, 0, -SIDE_Z));
   root.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), up.clone().add(new THREE.Vector3(0, .1, -.35)).normalize());
-  return {root, at: at.clone().addScaledVector(up, 34), /** 0 off, .45 dash on, 1 starting */ set(k) { spin.rotation.z = -k * 1.9; }};
+  return {root, at: at.clone().addScaledVector(up, 34), /** 0 off, .45 dash on, 1 starting */ set(k) {
+    spin.rotation.z = -k * 1.9;tip.set(0, -23, 44).applyAxisAngle(AXLE, spin.rotation.z);tip.z += 1;fob.position.copy(tip);
+    fob.quaternion.copy(lean.copy(root.quaternion).invert());fob.rotateY(.5 - k * .3);
+  }};
 }
+const AXLE = new THREE.Vector3(0, 0, 1);
 const SIDE_Z = 130;

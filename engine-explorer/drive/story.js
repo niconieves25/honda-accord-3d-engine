@@ -3,7 +3,8 @@
 export const SECTIONS = ['car', 'meet', 'inside', 'key', 'engine', 'first', 'go'];
 export const END = SECTIONS.length;
 // The moments the reader can do by hand: turning the key and moving the lever. Scrolling does the same.
-export const HANDS = {key: {part: 3, from: 3.3, to: 3.86}, first: {part: 5, from: 5.2, to: 5.6}};
+// The hand moves it from `from` to `by`; letting go plays on to `to`.
+export const HANDS = {key: {part: 3, from: 3.3, by: 3.6, to: 3.86}, first: {part: 5, from: 5.2, by: 5.42, to: 5.6}};
 export const copy = {
   es: {title: 'Honda Accord 1993, la primera vuelta', skip: 'Ir directo al auto en 3D', explorer: 'Explorar en 3D',
     car: 'Vamos a dar una vuelta.', meet: 'Accord EX, 1993', inside: 'Súbete.', key: 'Gira la llave.', engine: 'Despertó.', first: 'Mete primera.', go: 'Y se va.',

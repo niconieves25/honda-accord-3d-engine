@@ -71,7 +71,7 @@ for (const {id, steps, talk} of FILM) {
     for (const [i, t] of ts.entries()) {
       const rest = i === ts.length - 1, p = await page.evaluate(t => state(t), t);
       const mix = rgb(p.ground).map((c, j) => Math.round((SILVER[j] + (c - SILVER[j]) * p.dark) * (1 - p.flash * .8) + [143, 60, 22][j] * p.flash * .8)), color = mix.map(c => c.toString(16).padStart(2, '0')).join('');
-      const ink = names.map((n, i) => [i, +(PLANS[n] && planShow(PLANS[n], t) * planInk(p.dark)).toFixed(3)]).filter(x => x[1] > .004);
+      const ink = names.map((n, i) => [i, +(PLANS[n] ? planShow(PLANS[n], t) * planInk(p.dark) : 0).toFixed(3)]).filter(x => x[1] > .004);
       const file = Buffer.from(await page.evaluate(x => save(...x), [t, rest ? 960 : 576, rest ? .78 : .42, '#' + color, ink, 1 - ease(.5, 1, t)]), 'base64');files.push(file);
       // size, ground colour, outlines behind it, crank angle, gear, cylinder firing, and where the names point on a picture that rests
       made.push([file.length, color, ink, Math.round(p.crank), p.gear, p.firing, ...(rest && labels.length ? [await page.evaluate(ns => Object.fromEntries(ns.map(n => [n, stage.anchor(n).map(Math.round)])), labels)] : [])]);
