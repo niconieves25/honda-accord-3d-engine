@@ -156,6 +156,26 @@ footer p{max-width:62ch}
 @media(max-width:640px){.pin[data-part=rearArms]{display:none}.mark{font-size:1.0625rem;white-space:nowrap}.mark span{display:none}.bar{padding-top:max(8px,env(safe-area-inset-top));padding-bottom:8px;gap:12px}.bar-link{white-space:nowrap}.language button{min-width:36px}.bar-link,.language button{font-size:1rem}.pin{font-size:1rem}}
 @media(max-height:620px) and (min-aspect-ratio:9/10){h2{font-size:clamp(2rem,10vh,3.4rem)}.panel p{font-size:1.125rem;margin-top:12px}.panel{padding-top:72px;padding-bottom:28px}.cycle{display:none}.nameplate{font-size:min(35vw,56vh);margin-top:-.78em}.panel-hero>*{max-width:29vw}.panel-end{padding-top:64px}.enter{margin-top:16px;min-height:52px}}
 
+/* Phones: pictures of the model instead of the model (phone-film.js). The canvas holds the ground, the outline and
+   the picture; the words stay put and take turns with the movement. Only opacity changes while scrolling. */
+.filmed :is(.plan,.slide-type,.depth,.ember,.scrim,.still){display:none}
+.filmed #stage{mask:none}
+.filmed .grain{z-index:1}.filmed .nameplate{z-index:2;top:var(--name,30%);will-change:auto}.filmed .pins{z-index:3}
+.filmed .panel{position:fixed;left:0;right:0;justify-content:flex-end;padding-bottom:clamp(20px,4.4svh,44px)}
+.filmed :is(.panel,.pin){opacity:0;visibility:hidden}.filmed .panel-hero{opacity:1;visibility:visible}
+.filmed h2{font-size:clamp(1.875rem,8.6vw,2.75rem);line-height:1.02}
+.filmed .panel p{margin-top:10px;font-size:clamp(1.0625rem,4.5vw,1.3125rem);line-height:1.42}
+.filmed :is(.firing,.gears){margin-top:12px;font-size:2.375rem}
+.filmed .text-link{margin-top:8px}.filmed .enter{margin-top:16px;min-height:56px}
+.filmed #size h2{position:static;width:auto;height:auto;overflow:visible;clip-path:none;white-space:normal}
+.filmed :is(#intake,#compression,#combustion,#exhaust) .panel{padding-bottom:calc(clamp(20px,4.4svh,44px) + 60px)}
+.filmed #steering .panel{padding-bottom:clamp(20px,4.4svh,44px)}
+.filmed .cycle{transition:opacity .3s;top:auto;bottom:auto;top:calc(100svh - clamp(20px,4.4svh,44px) - 42px)}
+.filmed .pin:is([data-part=catalyst],[data-part=fan]){display:block}
+@media(orientation:landscape){.filmed .panel{justify-content:center;padding-block:56px 16px}.filmed .panel>*{max-width:42vw}.filmed h2{font-size:1.75rem}.filmed .panel p{font-size:1.0625rem}.filmed .nameplate{left:44vw;font-size:15vw}.filmed .cycle,.filmed .pins{display:none}}
+
+@media(max-width:389px){.filmed .bar{--edge:16px;gap:9px}.filmed .bar-link,.filmed .menu-button,.filmed .language button{font-size:.9375rem}.filmed .language button{min-width:32px}}
+
 /* still pages: no WebGL, or reduced motion for the sentence */
 .no-3d #stage,.no-3d .cycle,.no-3d .pins,.no-3d:not(.menu-open) .layers{display:none}
 .no-3d .still{display:block;right:4vw;top:50%;width:min(52vw,900px);height:auto;transform:translateY(-50%);mix-blend-mode:multiply}

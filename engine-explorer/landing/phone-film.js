@@ -1,0 +1,141 @@
+// The landing on a phone. No 3D runs here: the scroll chooses one of the pictures made by scripts/film.mjs and one
+// canvas shows it. Pictures are decoded in a worker, a few ahead of the reader, so scrolling only ever copies one.
+import {BOX, FILM, START} from './film-steps.js';
+import data from './film-data.json';
+import {ease, PHONE_PLANS} from './plans.js';
+
+const BASE = 'engine-explorer/assets/landing/', PLAN_IDS = Object.keys(PHONE_PLANS);
+const AHEAD = 14, BEHIND = 6, KEEP = 24, BUSY = 3;
+
+/** every picture in order, and where in the scroll each one belongs, in screens */
+export function plot() {
+  const shots = [], legs = [], parts = [];let y = 0;
+  FILM.forEach(({id, steps, talk}, part) => {
+    let at = 0;const from = y, first = shots.length;
+    for (const [bytes, color, ink, crank, gear, firing, names] of data[id]) { shots.push({part, at, bytes, color, ink, crank, gear, firing, names});at += bytes; }
+    let shot = first;if (!steps.length) { legs.push({y0: y, y1: y, a: first, b: first, end: y + START.rest});y += START.rest; }
+    steps.forEach(([, count, run, rest]) => { const a = Math.max(0, shot - 1), b = shot + count - 1;legs.push({y0: y, y1: y + run, a, b, end: y + run + rest, names: shots[b].names});y += run + rest;shot += count; });
+    const run = steps[0]?.[2] ?? 0, words = !steps.length ? -9 : talk && steps.length === 1 ? from + .05 : from + run - .15;
+    parts.push({id, from, to: y, size: y - from, first, count: shots.length - first, words, lands: steps.length ? run + .12 : 0});
+  });
+  return {shots, legs, parts};
+}
+
+/** decodes off the main thread where the browser allows it */
+function decoder() {
+  const code = 'onmessage=async e=>{const{n,blob}=e.data;try{const p=await createImageBitmap(blob);postMessage({n,p},[p])}catch(x){postMessage({n})}}', waiting = new Map();
+  const here = async (n, blob) => {
+    if (self.createImageBitmap) return createImageBitmap(blob);
+    const i = new Image(), url = URL.createObjectURL(blob);i.src = url;await i.decode();URL.revokeObjectURL(url);return i;
+  };
+  let worker = null;
+  try {
+    worker = new Worker(URL.createObjectURL(new Blob([code], {type: 'text/javascript'})));
+    const giveUp = () => { worker = null;for (const [n, w] of waiting) here(n, w.blob).then(w.done, () => w.done(null));waiting.clear(); };
+    worker.onerror = giveUp;
+    worker.onmessage = ({data: {n, p}}) => { const w = waiting.get(n);if (!w) return;if (!p) return giveUp();waiting.delete(n);w.done(p); };
+  } catch { worker = null; }
+  return (n, blob) => worker ? new Promise(done => { waiting.set(n, {done, blob});worker.postMessage({n, blob}); }) : here(n, blob).catch(() => null);
+}
+
+export function playFilm({canvas, film, sections, panels, pins, calm, placeNames, showState, onPart, ready}) {
+  const {shots, legs, parts} = plot(), g = canvas.getContext('2d', {alpha: false}), decode = decoder(), html = document.documentElement, theme = document.querySelector('meta[name=theme-color]');
+  const packs = {}, plans = {}, cache = new Map(), busy = new Set();
+  let boxes = [], frame = 0, last = 0, shown = -1, goal = 0, way = 1, drawn = '', views = [], view = {k: 1, x: 0, y: 0, room: [0, 1]}, size = {w: 1, h: 1, dpr: 1}, started = false, worst = 0;
+  sections.forEach((s, i) => { s.style.setProperty('--h', (parts[i].size * 100 + (i === parts.length - 1 ? 100 : 0)).toFixed(1));s.style.scrollMarginTop = `${-parts[i].lands * 100}svh`; });
+
+  // --- loading
+  async function pack(i, tries = 0) {
+    const p = parts[i];if (!p || packs[i] && !tries) return;packs[i] = 'loading';
+    try { const r = await fetch(`${BASE}film/${p.id}.bin`);if (!r.ok) throw Error(r.status);packs[i] = await r.blob();wake(); }
+    catch { if (tries < 6) setTimeout(() => pack(i, tries + 1), 600 * 2 ** tries);else delete packs[i]; }
+  }
+  function plan(i) {
+    const id = PLAN_IDS[i];if (plans[id]) return plans[id].ready ? plans[id].img : null;
+    const p = plans[id] = {img: new Image()};p.img.src = `${BASE}plans/${id}.webp`;p.img.decode().then(() => { p.ready = true;drawn = '';wake(); }, () => {});return null;
+  }
+  function fetchAhead() {
+    const now = shots[goal].part;for (const i of [now, now + way, now + 1, now + 2]) pack(i);
+    const f = Math.round(shown), want = [goal];
+    for (let d = 0; d <= AHEAD; d++) { want.push(f + d * way);if (d <= BEHIND) want.push(f - d * way); }
+    for (const n of want) {
+      if (busy.size >= BUSY) break;const s = shots[n];
+      if (!s || cache.has(n) || busy.has(n) || !(packs[s.part] instanceof Blob)) continue;
+      busy.add(n);decode(n, packs[s.part].slice(s.at, s.at + s.bytes, 'image/webp')).then(p => { busy.delete(n);if (p) { cache.set(n, p);wake(); } });
+    }
+    for (const [n, p] of cache) if (Math.abs(n - f) > KEEP && Math.abs(n - goal) > KEEP) { p.close?.();cache.delete(n); }
+  }
+
+  // --- drawing
+  function nearest(n) { for (let d = 0; d <= KEEP; d++) for (const m of [n - d * way, n + d * way]) if (cache.has(m)) return m;return -1; }
+  function draw(n) {
+    const s = shots[n], pic = nearest(n), key = `${n}:${pic}:${view.y.toFixed(1)}`;if (key === drawn) return;drawn = key;
+    const from = shots[pic < 0 ? n : pic], {k, x, y} = view, {w, h, dpr} = size;
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);g.globalAlpha = 1;g.fillStyle = '#' + from.color;g.fillRect(0, 0, w, h);
+    for (const [i, a] of from.ink) { const img = plan(i);if (!img) continue;const [pw, px, py] = PHONE_PLANS[PLAN_IDS[i]], W = pw * k, H = W * img.naturalHeight / img.naturalWidth;g.globalAlpha = a;g.drawImage(img, x + px * k - W / 2, y + py * k - H / 2, W, H); }
+    g.globalAlpha = 1;if (pic >= 0) g.drawImage(cache.get(pic), x, y, BOX.w * k, BOX.h * k);
+    if (pic >= 0 && x > 1) for (const [a, b] of [[x - 1, x + 34], [x + BOX.w * k + 1, x + BOX.w * k - 34]]) { // a picture narrower than the screen melts into the ground
+      const f = g.createLinearGradient(a, 0, b, 0);f.addColorStop(0, '#' + from.color);f.addColorStop(1, '#' + from.color + '00');g.fillStyle = f;g.fillRect(Math.min(a, b), y, 35, BOX.h * k);
+    }
+    if (pic >= 0 && !started) { started = true;ready(); }
+    if (shots[n + 1]?.color === s.color || shots[n - 1]?.color === s.color || n === shots.length - 1) paint(s.color);
+    const c = [0, 2, 4].reduce((t, i) => t + parseInt(from.color.slice(i, i + 2), 16), 0);set(html.dataset, 'ground', c < 400 ? 'deep' : 'day');
+    showState(s);
+  }
+  let tint = '';const paint = c => { if (c !== tint) { tint = c;theme.content = html.style.backgroundColor = film.style.backgroundColor = '#' + c; } };
+  const set = (o, key, v) => { if (o[key] !== v) o[key] = v; };
+  const fade = (el, v) => { v = v.toFixed(2);if (el.fade === v) return;el.fade = v;el.style.opacity = v;el.style.visibility = v === '0.00' ? 'hidden' : 'visible'; };
+
+  // Between two parts the picture glides from one place to the other while it moves.
+  function aim(part, y) {
+    const a = views[Math.max(0, part - 1)], b = views[part], p = parts[part], q = ease(0, 1, (y - p.from) / (FILM[part].steps[0]?.[2] ?? 1)), mix = key => a[key] + (b[key] - a[key]) * q;
+    view = {k: mix('k'), x: mix('x'), y: mix('y'), room: b.room};
+  }
+
+  // --- scroll
+  function screens() {
+    const y = scrollY;let i = boxes.length - 1;while (i > 0 && y < boxes[i].top) i--;
+    const b = boxes[i], unit = b.height / (parts[i].size + (i === boxes.length - 1 ? 1 : 0));
+    return Math.max(0, parts[i].from + (y - b.top) / unit);
+  }
+  const plate = film.querySelector('.nameplate');let named = null;
+  function words(y) {
+    parts.forEach((p, i) => fade(panels[i], ease(p.words, p.words + .18, y) * (i === parts.length - 1 ? 1 : i ? 1 - ease(p.to - .24, p.to - .06, y) : 1 - ease(.05, .4, y))));
+    fade(plate, 1 - ease(.1, .55, y));
+    const leg = legs.findLast(l => y >= l.y0) ?? legs[0], on = leg.names && Math.round(shown) === leg.b ? ease(leg.y1 - .02, leg.y1 + .14, y) * (1 - ease(leg.end - .26, leg.end - .1, y)) : 0;
+    if (on > 0 && named !== leg) { hide();named = leg;placeNames(Object.entries(leg.names).map(([id, [px, py]]) => ({id, x: view.x + px * view.k, y: view.y + py * view.k})), view.room); }
+    if (named) { for (const id in named.names) fade(pins[id], named === leg ? on : 0);if (named !== leg || !on) named = null; }
+    onPart(parts.findLastIndex(p => y >= p.from + (p.lands ? p.lands * .5 : 0)));
+    return leg;
+  }
+  const hide = () => { if (named) for (const id in named.names) fade(pins[id], 0); };
+  function tick(now) {
+    frame = 0;const gap = now - last, dt = Math.min(.05, Math.max(.004, gap / 1000));last = now;if (gap < 500) worst = Math.max(worst, gap);
+    const y = screens(), leg = legs.findLast(l => y >= l.y0) ?? legs[0], k = leg.y1 > leg.y0 ? Math.min(1, (y - leg.y0) / (leg.y1 - leg.y0)) : 1;
+    const to = calm.matches ? (k > .5 ? leg.b : leg.a) : leg.a + (leg.b - leg.a) * k;
+    if (Math.round(to) !== goal) way = to >= shown ? 1 : -1;goal = Math.round(to);
+    // Follow the finger with a little weight; long jumps (menu, a hard fling) cut most of the way.
+    if (shown < 0 || calm.matches || Math.abs(to - shown) > 60) shown = to;else shown += (to - shown) * (1 - Math.exp(-dt * 13));
+    if (Math.abs(to - shown) < .04) shown = to;
+    aim(shots[goal].part, y);draw(Math.round(shown));words(y);fetchAhead();
+    if (shown !== to) frame = requestAnimationFrame(tick);
+  }
+  function wake() { if (!frame) { last = performance.now();frame = requestAnimationFrame(tick); } }
+  function measure() {
+    const w = html.clientWidth, h = canvas.clientHeight, dpr = Math.min(devicePixelRatio || 1, 2), wide = w > innerHeight;
+    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) { canvas.width = Math.round(w * dpr);canvas.height = Math.round(h * dpr); }
+    boxes = sections.map(s => ({top: s.offsetTop, height: s.offsetHeight}));
+    // Each part's picture fills the space above its own words, or beside them on a phone lying down.
+    const bar = document.querySelector('.bar').offsetHeight, free = BOX.free[1] - BOX.free[0];size = {w, h, dpr};
+    views = panels.map(p => {
+      const room = [bar + 2, wide ? innerHeight - 12 : Math.max(bar + 150, p.firstElementChild.offsetTop - 14)], k = Math.min(wide ? w * .56 / BOX.w : w / BOX.w, (room[1] - room[0]) / free);
+      // Short words leave a lot of space: the picture then stays near the others instead of sinking to the middle.
+      const mid = Math.min((room[0] + room[1]) / 2, room[0] + free * k / 2 + 44);
+      return {k, room, x: (wide ? w * .72 : w / 2) - BOX.w * k / 2, y: mid - (BOX.free[0] + BOX.free[1]) / 2 * k};
+    });
+    film.style.setProperty('--name', `${Math.max(bar + film.querySelector('.nameplate').offsetHeight * .5, views[0].y + 112 * views[0].k).toFixed(0)}px`);
+    hide();named = null;drawn = '';wake();
+  }
+  addEventListener('scroll', wake, {passive: true});
+  return {measure, wake, story: {settled: () => started && !frame && Math.abs(goal - shown) < .5 && cache.has(goal) && !busy.size, at: () => goal, info: () => { const r = {worst, held: cache.size};worst = 0;return r; }, legs, parts, goTo: y => { let i = parts.length - 1;while (i > 0 && y < parts[i].from) i--;scrollTo(0, boxes[i].top + (y - parts[i].from) * boxes[i].height / (parts[i].size + (i === parts.length - 1 ? 1 : 0))); }}};
+}

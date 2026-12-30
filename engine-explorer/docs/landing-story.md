@@ -65,3 +65,12 @@ Each part has its own ground colour (`GROUNDS` in `story-stage.js`). A system st
 - `gearbox-pieces.js` is the pattern for the rest: one bilingual sheet per piece, the named groups it is made of and how far it moves when taken apart. A fact the sources do not give is `null` and shows as not available.
 - `stage.js` holds the scene. A system's parts are made the first time it is opened.
 - Check it with `node tests/engine-shots.mjs OUT 1440x900` and `393x740`.
+
+## Phones
+
+A phone never runs the 3D scene. It shows 807 pictures of it, made in advance from the same models, and the scroll chooses which one. The scene draws one to four million triangles a frame, which made real phones stutter; copying one picture costs almost nothing.
+
+- `landing/film-steps.js` is the phone's story: each step moves the picture, then rests while the words and names are shown. Change distances and pauses there.
+- `landing/phone-film.js` plays it. It fetches one file per section, a little ahead, and decodes a few pictures at a time in a worker.
+- `scripts/film.mjs` makes the pictures (`assets/landing/film/*.bin`, `landing/film-data.json`). **Run it after changing a model, the camera, a ground colour or the steps**; `npm run build` does not. It takes section ids to redo only some.
+- `assets/landing/stage.js` is the 3D scene for computers and tablets, built by `npm run build` and never downloaded by phones.
