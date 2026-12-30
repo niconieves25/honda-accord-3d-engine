@@ -1,0 +1,38 @@
+/* The road at dusk fills the screen; the controls sit on it like the car's own: charcoal, warm white, red only for what is on. */
+:root{--night:#1c2022;--card:#272c2f;--raised:#32383b;--ink:#ece7df;--soft:#d2ccc2;--red:#b5162f;--edge:clamp(16px,2.4vw,40px);--sans:'IBM Plex Sans',system-ui,sans-serif;--condensed:'IBM Plex Sans Condensed','IBM Plex Sans',sans-serif}
+:root[data-size="1"]{font-size:125%}:root[data-size="2"]{font-size:150%}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{overflow:hidden;background:var(--night);color:var(--ink);font:500 1.0625rem/1.4 var(--sans);-webkit-font-smoothing:antialiased}
+h1,p{margin:0}a{color:inherit}button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+#stage{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;outline:0}.tabbing #stage:focus-visible{outline:3px solid var(--ink);outline-offset:-6px}#stage[data-over]{cursor:pointer}#stage.held{cursor:grabbing}
+header{position:fixed;z-index:3;inset:0 0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:14px var(--edge);pointer-events:none}header>*{pointer-events:auto}
+.back{margin-right:auto;min-height:48px;display:inline-flex;align-items:center;padding:0 16px;border-radius:4px;background:rgb(28 32 34/.82);font:600 1.125rem/1 var(--condensed);text-decoration-thickness:1.5px;text-underline-offset:.25em}
+.tools{display:flex;flex-wrap:wrap;gap:6px}
+header button{min-width:48px;min-height:48px;padding:0 14px;display:inline-flex;align-items:center;gap:10px;border:0;border-radius:4px;background:rgb(39 44 47/.9);box-shadow:inset 0 1px #ffffff24}
+header button[aria-pressed=true]{background:var(--ink);color:var(--night)}
+kbd{font:600 .9375rem var(--condensed);min-width:1.5em;padding:.15em .4em;text-align:center;border:1.5px solid currentColor;border-radius:4px}
+.language{display:flex}.language button{border-radius:0;justify-content:center;padding:0 8px}.language button:first-child{border-radius:4px 0 0 4px}.language button:last-child{border-radius:0 4px 4px 0}
+#hint{position:fixed;z-index:3;left:50%;bottom:clamp(20px,4vh,44px);transform:translateX(-50%);max-width:min(46rem,46vw);padding:16px 24px;border-radius:6px;background:rgb(28 32 34/.92);box-shadow:inset 0 1px #ffffff24,0 12px 32px rgb(10 8 12/.35);font:600 1.5rem/1.35 var(--condensed);text-align:center;text-wrap:balance;transition:opacity .3s}
+#hint:empty{opacity:0}#hint kbd{font-size:1.25rem;margin:0 .15em;background:var(--ink);color:var(--night);border-color:var(--ink)}#hint.bad{background:var(--red)}
+.feet,.gate{position:fixed;z-index:3;bottom:clamp(20px,4vh,44px)}
+.feet{left:var(--edge);display:flex;align-items:flex-end;gap:10px}
+.feet button{position:relative;width:76px;height:104px;padding:0;border:0;border-radius:6px;overflow:hidden;background:rgb(39 44 47/.9);box-shadow:inset 0 1px #ffffff24;touch-action:none}.feet [data-pedal=gas]{width:62px;height:132px}
+:root[data-size="1"] .feet button{width:96px}:root[data-size="2"] .feet button{width:112px}
+.feet .key{width:76px;height:76px}.key svg{width:34px;position:absolute;left:50%;top:8px;margin-left:-17px;fill:var(--ink);fill-rule:evenodd;transition:transform .15s}.key[data-at=on] svg{transform:rotate(28deg)}.key[data-at=start] svg{transform:rotate(62deg)}.key[data-at=start]{background:var(--red)}
+.feet i{position:absolute;inset:0;background:var(--ink);transform-origin:bottom;transform:scaleY(var(--down,0))}
+.feet span{position:absolute;inset:auto 0 10px;font:600 1.0625rem/1 var(--condensed);color:var(--ink);mix-blend-mode:difference}
+.gate{right:var(--edge);width:228px;height:156px;display:grid;grid-template:1fr 1fr/repeat(3,1fr);border-radius:6px;background:rgb(39 44 47/.9);box-shadow:inset 0 1px #ffffff24}
+.gate svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.gate path{fill:none;stroke:#8d9599;stroke-width:3;stroke-linecap:round}.gate circle{fill:var(--red);stroke:var(--ink);stroke-width:2}
+.gate button{position:relative;text-align:center;border:0;background:none;font:600 1.5rem/1 var(--condensed);padding:0 0 0 38px}.gate button[aria-pressed=true]{color:#fff;text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:.25em}
+.door{position:fixed;z-index:5;inset:0;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:20px;padding:clamp(24px,6vw,96px);background:var(--night);transition:opacity .9s,visibility .9s}
+.in .door{opacity:0;visibility:hidden}
+.door h1{font:600 clamp(3.5rem,11vw,11rem)/.9 var(--condensed);letter-spacing:-.04em;max-width:9ch;text-wrap:balance}
+.door p{font-size:1.25rem;color:var(--soft)}
+#enter{min-height:64px;padding:0 36px;border:0;border-radius:4px;background:var(--red);color:#fff;font:600 1.5rem var(--condensed);box-shadow:inset 0 1px #ffffff40}#enter:disabled{background:var(--raised);color:var(--soft);cursor:default}
+.only,.other{display:none}.phone .only{display:block}.phone .other{display:inline-flex;align-items:center;min-height:56px;font-size:1.25rem}.phone #enter,.phone #wait{display:none}
+.waiting :is(header,.feet,.gate,#hint){visibility:hidden}
+@media(max-width:1180px){.tools kbd{display:none}#hint{bottom:clamp(180px,24vh,230px);max-width:80vw}}
+@media(max-height:560px){.feet button{height:72px}.feet [data-pedal=gas]{height:92px}.gate{height:116px;width:170px}.gate button{padding-left:28px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}

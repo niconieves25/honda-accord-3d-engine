@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#1c2022">
+  <meta name="description" content="Súbete al Honda Accord EX 1993, gira la llave y mete primera. / Get in the 1993 Honda Accord EX, turn the key and shift into first.">
+  <title>Maneja el Accord 1993</title>
+  <style>/* STYLES */</style>
+</head>
+<body class="waiting">
+  <canvas id="stage" tabindex="0" role="application" data-i18n-aria="canvas"></canvas>
+  <header>
+    <a class="back" href="./index.html" data-i18n="back"></a>
+    <div class="tools" role="group" data-i18n-aria="tools">
+      <button type="button" id="glass" aria-pressed="false"><span data-i18n="glass"></span><kbd>G</kbd></button>
+      <button type="button" id="view" aria-pressed="false"><span data-i18n="view"></span><kbd>V</kbd></button>
+      <button type="button" id="lights" aria-pressed="false"><span data-i18n="lights"></span><kbd>L</kbd></button>
+      <button type="button" id="auto" aria-pressed="false"><span data-i18n="auto"></span><kbd>C</kbd></button>
+      <button type="button" id="sound" aria-pressed="true"><span data-i18n="sound"></span><kbd>M</kbd></button>
+      <button type="button" id="full"><span data-i18n="full"></span><kbd>F</kbd></button>
+    </div>
+    <button type="button" id="size" data-i18n-aria="size"><span aria-hidden="true">A+</span></button>
+    <div class="language" role="group" aria-label="Idioma / Language"><button type="button" data-language="es" lang="es" aria-label="Español">ES</button><button type="button" data-language="en" lang="en" aria-label="English">EN</button></div>
+  </header>
+  <p id="hint" aria-live="polite"></p>
+  <div class="feet" role="group" data-i18n-aria="pedals">
+    <button type="button" id="key" class="key"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 6a10 10 0 0 0-4 19v17l4 3 4-3v-4l-3-3 3-3v-7a10 10 0 0 0-4-19Zm0 6a3 3 0 1 1 0 6 3 3 0 0 1 0-6Z"/></svg><span data-i18n="key"></span></button>
+    <button type="button" data-pedal="clutch"><i></i><span data-i18n="clutch"></span></button>
+    <button type="button" data-pedal="brake"><i></i><span data-i18n="brake"></span></button>
+    <button type="button" data-pedal="gas"><i></i><span data-i18n="gas"></span></button>
+  </div>
+  <div class="gate" role="group" data-i18n-aria="gate">
+    <svg viewBox="0 0 120 80" aria-hidden="true"><path d="M15 12V68M55 12V68M95 12V68M15 40H95"/><circle id="knob" r="9" cx="55" cy="40"/></svg>
+    <button type="button" data-gear="1">1</button><button type="button" data-gear="3">3</button><button type="button" data-gear="5">5</button>
+    <button type="button" data-gear="2">2</button><button type="button" data-gear="4">4</button><button type="button" data-gear="-1">R</button>
+  </div>
+  <div class="door" id="door">
+    <h1 data-i18n="title"></h1>
+    <p id="wait" role="status"></p>
+    <button type="button" id="enter" data-i18n="enter" disabled></button>
+    <p class="only" data-i18n="only"></p>
+    <a class="other" href="./index.html" data-i18n="other"></a>
+  </div>
+  <script type="module">/* SCRIPT */</script>
+</body>
+</html>

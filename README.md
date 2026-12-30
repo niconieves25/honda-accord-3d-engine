@@ -76,6 +76,7 @@ The model is written in JavaScript with [Three.js](https://threejs.org). All its
 | [`engine-explorer/src/assembly/`](engine-explorer/src/assembly) | The guided assembly |
 | [`engine-explorer/landing/`](engine-explorer/landing) | The scroll through the car, and every part outside the engine |
 | [`engine-explorer/explorer/`](engine-explorer/explorer) | The whole-car explorer |
+| [`engine-explorer/drive/`](engine-explorer/drive) | The drivable car: one simulation behind the key, pedals, gears and sound (`manejar.html`) |
 | [`engine-explorer/tests/`](engine-explorer/tests) | Checks on timing, geometry, translations and layout |
 
 The [technical README](engine-explorer/README.md) covers the controls, sources and build in detail.
