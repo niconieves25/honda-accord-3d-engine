@@ -39,7 +39,7 @@ vec2 reach(vec3 p, vec3 n, vec3 r) {
   float h = p.y + .33, z = abs(p.z + .13), s = p.x;vec2 k = vec2(1.);
   // the cabin: light comes in through the windows and falls away towards the floor
   float wide = h < .88 ? .74 : mix(.735, .50, clamp((h - .88) / .45, 0., 1.)), in1 = smoothstep(wide + .012, wide - .02, z) * smoothstep(.215, .24, h) * smoothstep(1.375, 1.35, h) * smoothstep(.50, .56, s) * smoothstep(3.32, 3.2, s) * uInside;
-  float low = smoothstep(.18, 1.02, h), near = smoothstep(.45, .72, z) * smoothstep(.6, .95, h), front = smoothstep(1.35, .8, s) * smoothstep(.82, .95, h), v = mix(.24, .92, low * low * (3. - 2. * low)) + .16 * near + .34 * front;
+  float low = smoothstep(.18, 1.02, h), near = smoothstep(.45, .72, z) * smoothstep(.6, .95, h), front = smoothstep(1.35, .8, s) * smoothstep(.82, .95, h), v = mix(.42, .95, low * low * (3. - 2. * low)) + .16 * near + .34 * front;
   v *= mix(1., .55 + .45 * smoothstep(-.6, .5, n.y), .7);
   float out1 = smoothstep(-.12, .22, r.y) * mix(1., .25, smoothstep(.75, .95, r.y));
   k = mix(k, vec2(v, clamp(v * mix(.28, 1.25, out1), 0., 1.)), in1);
@@ -58,7 +58,7 @@ float mirrored(vec3 p, vec3 r) {
 const DETAIL = `
 { vec3 q = vMade;float px = length(fwidth(q));mat3 turn = vTurn;
   #ifdef FLAKES
-  { float far = smoothstep(2.2, .5, px);vec3 c = floor(q * 1.4), f = hash33(c) - .5;normal = tilt(normal, f * (.34 * far + .03), turn); }
+  { float far = smoothstep(2.2, .5, px);vec3 c = floor(q * 1.4), f = hash33(c) - .5;normal = tilt(normal, f * (.17 * far + .02), turn); }
   #endif
   #ifdef GRAIN
   { float a = smoothstep(1.1, .25, px / GRAIN);vec4 g = bumps(q / GRAIN), w = bumps(q / GRAIN * .47 + 9.);normal = tilt(normal, (g.yzw * smoothstep(.75, .35, g.x) + w.yzw * .8) * GRAIN_DEEP * a, turn);

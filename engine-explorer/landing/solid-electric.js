@@ -118,12 +118,12 @@ export function buildLamps(Q) {
     k = ahead.part('headlamp');
     // Headlamp: two bowls in one housing under a fluted lens; the corner lamp wraps round the wing.
     pane3('lens', nose, s, 342, 690, 582, lampTop, -1);tub('reflector', nose, s, 338, 694, 579, z => lampTop(z) + 3, 116);
-    for (const [z, rad] of [[428, 41], [590, 41]]) { const b = nose(s * z, 621);b.x += 96;k.add('chrome', spun(b, FRONT, [[0, 9], [3, 18], [16, 31], [42, rad - 4], [66, rad - 2]], 48, 4)).add('bulb', turned(b.clone().add(P(-2, 0, 0)), FRONT, [[0, 5], [30, 5], [33, 3], [33, 0]], 16)).add('black', turned(b.clone().add(P(28, 0, 0)), FRONT, [[0, 0], [0, 17], [10, 17], [12, 26], [22, 26], [24, 12]], 32));plug(k, b.clone().add(P(44, 0, 0)), X, 24); }
-    k.add('reflector', sheet(face(nose, s > 0 ? 348 : 684, s > 0 ? 684 : 348, z => lampTop(z) - 4, 586, s, 74), 20, 4, 2));
-    for (let i = 0; i <= 18; i++) { const z = 352 + i * 18.2, a = nose(s * z, 586), b = nose(s * z, lampTop(z) - 4);a.x += 3;b.x += 3;k.add('lens', bent([a, b], 1.6, {seg: 5, n: 2})); }
-    k.part('cornerLamp');pane3('lens', nose, s, 696, 804, 582, lampTop, 0);tub('reflector', nose, s, 694, 800, 579, z => lampTop(z) + 2, 40);pane3('amber', nose, s, 738, 798, 592, 662, 14);
+    for (const [z, rad] of [[428, 41], [590, 41]]) { const b = nose(s * z, 621);b.x += 96;k.add('bulb', turned(b.clone().add(P(-2, 0, 0)), FRONT, [[0, 5], [30, 5], [33, 3], [33, 0]], 16)).add('chrome', turned(b.clone().add(P(-34, 0, 0)), FRONT, [[0, 0], [0, 9], [9, 9], [11, 0]], 28)).add('black', turned(b.clone().add(P(28, 0, 0)), FRONT, [[0, 0], [0, 17], [10, 17], [12, 26], [22, 26], [24, 12]], 32));plug(k, b.clone().add(P(44, 0, 0)), X, 24); }
+    // one mirror pressed into two bowls
+    { const z0 = s > 0 ? 343 : 689, z1 = s > 0 ? 689 : 343, flat = face(nose, z0, z1, z => lampTop(z) - 1, 583, s);k.add('reflector', sheet((u, v) => { const p = flat(u, v), z = z0 + (z1 - z0) * u, r = Math.min(...[428, 590].map(c => Math.hypot(z - c, (p.y + CRANK_H - 621) * .62) / 92));p.x += 14 + 82 * Math.sqrt(Math.max(0, 1 - r * r));return p; }, 72, 16, 2)); }
+    k.part('cornerLamp');pane3('lens', nose, s, 696, 804, 582, lampTop, 0);tub('reflector', nose, s, 694, 800, 579, z => lampTop(z) + 2, 40);pane3('amber', nose, s, 726, 790, 590, 662, 12);
     // Turn signal in the bumper.
-    k.part('turnLamp');pane3('amber', nose, s, 545, 737, 401, 445, -1);tub('resin', nose, s, 541, 741, 397, 449, 40);k.add('black', turned(nose(s * 640, 424).add(P(44, 0, 0)), X, [[0, 0], [0, 17], [16, 17], [20, 12], [20, 0]], 28));plug(k, nose(s * 640, 424).add(P(72, 0, 0)), X, 20);
+    k.part('turnLamp');pane3('amber', nose, s, 448, 682, 395, 439, 3);tub('resin', nose, s, 445, 685, 392, 442, 40);k.add('black', turned(nose(s * 565, 417).add(P(44, 0, 0)), X, [[0, 0], [0, 17], [16, 17], [20, 12], [20, 0]], 28));plug(k, nose(s * 565, 417).add(P(72, 0, 0)), X, 20);
     k = back.part('tailLamp');
     // Tail lamps: one on the wing, one on the lid, ribbed, red over amber, with a clear square for reverse.
     pane3('redLens', tail, s, 566, 794, 738, 844, 1, 4);pane3('amber', tail, s, 566, 794, 686, 735, 1, 4);pane3('redLens', tail, s, 310, 554, 738, 844, 1, 4);pane3('amber', tail, s, 436, 554, 686, 735, 1, 4);pane3('lens', tail, s, 310, 432, 686, 735, 1, 4);pane3('milk', tail, s, 314, 430, 689, 733, -7, 2);

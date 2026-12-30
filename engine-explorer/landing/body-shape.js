@@ -63,7 +63,7 @@ export function roof(u, v) {
 /** height of bonnet or boot lid */
 export function lid(s, z) {
   const k = Math.min(1, Math.abs(z) / edgeZ(s)), e = edgeH(s), centre = s > 3000 ? mix(1024, 968, clamp((s - 3790) / 790)) - 18 * clamp((s - 4580) / 26) : top(Math.min(s, 1236));
-  const fold = mix(390, 596, (s - 178) / 1062), rise = s < 1500 ? 7 * (1 - clamp((Math.abs(z) - fold + 14) / 28) ** 2 * (3 - 2 * clamp((Math.abs(z) - fold + 14) / 28))) * clamp((s - 150) / 200) : 0;
+  const fold = mix(390, 596, (s - 178) / 1062), rise = s < 1500 ? 6 * (1 - clamp((Math.abs(z) - fold + 24) / 48) ** 2 * (3 - 2 * clamp((Math.abs(z) - fold + 24) / 48))) * clamp((s - 150) / 200) : 0;
   return e + (centre - e) * (1 - k ** 2.4) + rise * (1 - k ** 8);
 }
 export const bonnetFront = z => 118 + 150 * (Math.abs(z) / 712) ** 2.6, bonnetRear = z => 1165 + 180 * (Math.abs(z) / 722) ** 2;
@@ -82,7 +82,7 @@ export function skin(s, k) {
 }
 
 // Ends of the car, seen from above: half outlines as [s, z], front to back.
-const smooth = pts => { const n = pts.length, d = [0];for (let i = 1; i < n; i++) d.push(d[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));const L = d[n - 1], s = curve(pts.map((p, i) => [d[i] / L, p[0]])), z = curve(pts.map((p, i) => [d[i] / L, p[1]]));return Array.from({length: 161}, (_, i) => [s(i / 160), z(i / 160)]); };
+const smooth = pts => { const n = pts.length, d = [0];for (let i = 1; i < n; i++) d.push(d[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));const L = d[n - 1], s = curve(pts.map((p, i) => [d[i] / L, p[0]])), z = curve(pts.map((p, i) => [d[i] / L, p[1]]));return Array.from({length: 1601}, (_, i) => [s(i / 1600), z(i / 1600)]); };
 export const PLAN = {
   bumperF: smooth([[0, 0], [8, 160], [22, 290], [50, 430], [95, 580], [150, 694], [212, 764], [300, 803], [430, 822], [640, 836]]),
   lamps: smooth([[106, 0], [112, 180], [124, 334], [156, 520], [202, 650], [262, 738], [330, 784], [417, 808]]),
