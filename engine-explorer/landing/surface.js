@@ -92,6 +92,9 @@ if (uOn > 0.) { vec3 wn = inverseTransformDirection(normal, viewMatrix), wr = re
   vec2 k = vec2(1.);
   #else
   vec2 k = reach(vAt, wn, wr);
+  #ifdef RECESS
+  k *= vec2(.22, .05); // the gauges sit deep under their hood
+  #endif
   #endif
   #ifdef USE_CLEARCOAT
   vec3 cr = reflect(-inverseTransformDirection(normalize(vViewPosition), viewMatrix), inverseTransformDirection(clearcoatNormal, viewMatrix));clearcoatSpecularIndirect *= mix(1., k.y * mirrored(vAt, cr), uOn);

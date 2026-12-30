@@ -5,6 +5,7 @@ import {CRANK_H, CRANK_S, SIDE} from '../landing/car-lines.js';
 import {daylight} from '../landing/daylight.js';
 import {buildSolids} from '../landing/solids.js';
 import {configureStudioRenderer} from '../src/studio.js';
+import {mirrors} from './mirrors.js';
 import crosswalk from './place/crosswalk.webp'; // Poly Haven, CC0: https://polyhaven.com/a/crosswalk
 
 const COPY = {
@@ -42,7 +43,9 @@ async function start() {
     if (seat) { look.yaw = 0;look.pitch = camera.aspect < 1 ? -.32 : -.22; }c.position.copy(to.p);c.lookAt(seat ? aim(to.p) : orbit.target);to.q = c.quaternion.clone();orbit.maxDistance = Math.max(14, to.p.distanceTo(orbit.target) * 1.1);
     move = {t: now ? 1 : 0, from, to, cut: !now && (seat || from.p.distanceTo(EYE) < .2)};dirty = 3;
   }
-  let faced = TURN.out;const face = v => { if (v !== faced) { faced = v;day.turn(v); } };
+  let faced = TURN.out, glass = null;const sunlight = day.lamp.intensity;
+  /** the place for a view; the driver also gets a softer sun and live mirrors */
+  const face = v => { if (v === faced) return;faced = v;const inside = v === TURN.seat;day.turn(v);day.lamp.intensity = sunlight * (inside ? .6 : 1);if (opened) { glass ??= mirrors(renderer, scene, solids, EYE);if (inside) glass.draw(LIGHT.seat);glass.wear(inside); } };
   const aim = p => new THREE.Vector3(-Math.cos(look.yaw) * Math.cos(look.pitch), Math.sin(look.pitch), Math.sin(look.yaw) * Math.cos(look.pitch)).add(p);
   function resize() { const w = canvas.clientWidth, h = canvas.clientHeight;renderer.setPixelRatio(Math.min(devicePixelRatio || 1, ratio));renderer.setSize(w, h, false);camera.aspect = w / h;camera.updateProjectionMatrix();dirty = 3; }
   addEventListener('resize', resize);resize();show('front', true);
@@ -55,7 +58,7 @@ async function start() {
   canvas.addEventListener('keydown', e => { const k = {ArrowLeft: [1, 0], ArrowRight: [-1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1]}[e.key];if (move) return;if (k) { e.preventDefault();if (seat) turn(k[0] * .08, k[1] * .06);else { const s = new THREE.Spherical().setFromVector3(camera.position.clone().sub(orbit.target));s.theta += k[0] * .1;s.phi = clamp(s.phi - k[1] * .06, .2, orbit.maxPolarAngle);camera.position.setFromSpherical(s).add(orbit.target);dirty = 3; } } else if (e.key === '+' || e.key === '=') closer(.92);else if (e.key === '-') closer(1.08); });
   let last = 0, slow = 0;const smooth = k => k * k * (3 - 2 * k), times = [];
   function draw(now) {
-    requestAnimationFrame(draw);const dt = Math.min(.1, (now - last) / 1000);last = now;if (failed) return;if (!opened) { if (!PARTS.every(p => solids.ready[p])) return;opened = true;pose();day.lamp.shadow.needsUpdate = true;document.body.classList.remove('waiting');window.carReady = true; }
+    requestAnimationFrame(draw);const dt = Math.min(.1, (now - last) / 1000);last = now;if (failed) return;if (!opened) { if (!PARTS.every(p => solids.ready[p])) return;opened = true;pose();{ const now = faced;faced = null;face(now); }day.lamp.shadow.needsUpdate = true;document.body.classList.remove('waiting');window.carReady = true; }
     if (move) { // into and out of the car the view fades through the doors instead of flying through them
       move.t = Math.min(1, move.t + dt / 1.2);const k = smooth(move.t), {from, to} = move;
       if (move.cut) { const second = move.t >= .4, a = second ? to : from;canvas.style.opacity = second ? Math.min(1, (move.t - .4) / .4) : 1 - move.t / .4;camera.position.copy(a.p);camera.quaternion.copy(a.q);camera.fov = a.fov;renderer.toneMappingExposure = a.ex;if (second || move.t === 1) face(to.turn); }

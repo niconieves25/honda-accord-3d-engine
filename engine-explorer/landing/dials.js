@@ -36,6 +36,6 @@ export function buildDials(rise) {
   // Trimmed to the opening of the hood, so no corner shows outside it.
   const lip = CLUSTER.h - 868, shape = new THREE.Shape(Array.from({length: 65}, (_, i) => { const [x, y] = throat(i / 64 * Math.PI);return new THREE.Vector2(Math.min(CLUSTER.wide / 2, Math.max(-CLUSTER.wide / 2, x)), Math.min(CLUSTER.tall / 2, y - lip)); }).concat(new THREE.Vector2(-CLUSTER.wide / 2, -CLUSTER.tall / 2), new THREE.Vector2(CLUSTER.wide / 2, -CLUSTER.tall / 2)));
   const face = new THREE.ShapeGeometry(shape), p = face.attributes.position, uv = face.attributes.uv;for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / CLUSTER.wide + .5, p.getY(i) / CLUSTER.tall + .5);
-  const m = new THREE.Mesh(face.rotateY(Math.PI / 2), rising(new THREE.MeshStandardMaterial({map, emissiveMap: map, emissive: '#ffffff', emissiveIntensity: .1, roughness: .8}), rise));
+  const m = new THREE.Mesh(face.rotateY(Math.PI / 2), rising(new THREE.MeshStandardMaterial({map, emissiveMap: map, emissive: '#ffffff', emissiveIntensity: .1, roughness: .8, defines: {STANDARD: '', RECESS: ''}}), rise));
   m.position.set(CLUSTER.s + 6 - CRANK_S, CLUSTER.h - CRANK_H, CLUSTER.z);return m;
 }

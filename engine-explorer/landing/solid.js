@@ -237,7 +237,7 @@ export function finishes(build, back) {
     black: std('#202225', .5, 0, {side: THREE.DoubleSide}),
     signal: std('#b5121f', .4, 0), amber: lacquered('#e0560a', .30, .25, {emissive: '#ff7a10', emissiveIntensity: 0, defines: {STANDARD: '', PHYSICAL: '', PRISMS: '7.0'}}), redLens: lacquered('#9c0a14', .30, .25, {emissive: '#ff1a10', emissiveIntensity: 0, defines: {STANDARD: '', PHYSICAL: '', PRISMS: '7.0'}}),
     yellow: std('#e2b526', .42, 0), blue: std('#2b63b8', .42, 0), green: std('#2f8f58', .42, 0),
-    lens: std('#0b0d0e', .05, 0, {transparent: true, opacity: .10, depthWrite: false, premultipliedAlpha: true, defines: {STANDARD: '', CLEAR: '', FLUTES: '15.0'}}), milk: std('#dcdcd8', .42, 0), reflector: std('#dfe3e5', .1, 1, {side: THREE.DoubleSide, defines: does('FLUTES', '26.0')}), bulb: std('#fffdf4', .2, 0, {emissive: '#fff0cf', emissiveIntensity: 0}),
+    lens: std('#0b0d0e', .05, 0, {transparent: true, opacity: .10, depthWrite: false, premultipliedAlpha: true, defines: {STANDARD: '', CLEAR: '', FLUTES: '15.0'}}), milk: std('#dcdcd8', .42, 0), reflector: std('#dfe3e5', .2, 1, {side: THREE.DoubleSide}), bulb: std('#fffdf4', .2, 0, {emissive: '#fff0cf', emissiveIntensity: 0}),
     lining: std('#4a4540', .95, .05),
     // Interior: moulded pad and panels, seat cloth, carpet, roof lining, and what lights up on the dashboard.
     trim: std('#414346', .66, 0, close(1.3, .07)), panel: std('#484a4e', .64, 0, close(1.3, .07)), lining2: std('#74767a', .8, 0, close(1.3, .05)),

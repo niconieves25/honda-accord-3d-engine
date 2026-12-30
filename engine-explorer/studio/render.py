@@ -10,8 +10,8 @@ opt = dict(a.split('=', 1) for a in A[4:])
 num = lambda k, d: float(opt.get(k, d))
 VIEWS = {
     'lampclose': dict(at=(-900, 800, -1500), to=(230, 600, -560), fov=22, u=.10, stop=16, focus=(230, 600, -560)),
-    'mirrors': dict(at=(2470, 1168, 370), to=(1850, 1130, 420), fov=62, u=.13, stop=16, focus=(1750, 940, 370), ev=2.7, look='AgX - Base Contrast'),
-    'pillar': dict(at=(2470, 1168, 370), to=(1650, 1150, 830), fov=50, u=.0, stop=16, focus=(1750, 1000, 700), ev=2.7, look='AgX - Base Contrast'),
+    'mirrors': dict(at=(2470, 1168, 370), to=(1850, 1130, 420), fov=62, u=.13, stop=16, focus=(1750, 940, 370), sun=.4, ev=3.2, look='AgX - Base Contrast'),
+    'pillar': dict(at=(2470, 1168, 370), to=(1650, 1150, 830), fov=50, u=.0, stop=16, focus=(1750, 1000, 700), sun=.4, ev=3.2, look='AgX - Base Contrast'),
     'cowl': dict(at=(500, 1300, -2000), to=(1420, 850, -740), fov=20, u=.10, stop=16, focus=(1420, 850, -740)),
     'flank': dict(at=(1100, 800, -2600), to=(1700, 600, -830), fov=26, u=.10, stop=16, focus=(1700, 600, -830)),
     'seam': dict(at=(500, 900, -3500), to=(1500, 650, -800), fov=16, u=.10, stop=16, focus=(1400, 650, -800)),
@@ -19,8 +19,8 @@ VIEWS = {
     'front': dict(at=(-3000, 1080, 3300), to=(2050, 600, -100), fov=25, u=.155, ev=1.1, stop=5.6, focus=(600, 500, 800)),
     'back': dict(at=(7600, 1050, 3600), to=(2650, 600, 0), fov=26, u=.845, ev=1.3, stop=5.6, focus=(4300, 600, 700)),
     'f34': dict(at=(-3300, 1150, 3700), to=(2050, 560, -150), fov=30, u=.86, stop=5.6, focus=(600, 500, 800)),
-    'driver': dict(at=(2470, 1168, 370), to=(1300, 830, 340), fov=66, u=.13, stop=16, focus=(1750, 940, 370), ev=2.7, look='AgX - Base Contrast'),
-    'cabin': dict(at=(2700, 1230, 40), to=(1500, 860, 150), fov=60, u=.13, stop=16, focus=(1750, 900, 100), ev=2.7, look='AgX - Base Contrast'),
+    'driver': dict(at=(2470, 1168, 370), to=(1300, 830, 340), fov=66, u=.13, stop=16, focus=(1750, 940, 370), sun=.4, ev=3.2, look='AgX - Base Contrast'),
+    'cabin': dict(at=(2700, 1230, 40), to=(1500, 860, 150), fov=60, u=.13, stop=16, focus=(1750, 900, 100), sun=.4, ev=3.2, look='AgX - Base Contrast'),
     'rearclose': dict(at=(6300, 950, -2300), to=(4450, 650, -350), fov=22, u=.10, stop=11, focus=(4500, 650, -500)),
     'profile': dict(at=(2350, 950, -9500), to=(2350, 660, 0), fov=20, u=.2, stop=5.6, focus=(2350, 660, -840)),
     'corner': dict(at=(-300, 900, 1500), to=(330, 640, 700), fov=24, u=.86, stop=16, focus=(300, 640, 700)),
@@ -110,6 +110,8 @@ for m in list(bpy.data.materials):
 # ---------------------------------------------------------------- the place
 img = bpy.data.images.load(hdr); w, h = img.size
 px = np.empty(w * h * 4, np.float32); img.pixels.foreach_get(px); lum = px.reshape(h, w, 4)[:, :, :3].mean(2); j, i = np.unravel_index(lum.argmax(), lum.shape)
+haze = num('sun', V.get('sun', 1))
+if haze < 1: hot = lum > 40; px.reshape(h, w, 4)[hot, :3] *= haze; img.pixels.foreach_set(px); img.update()
 print('SUN u %.3f elevation %.1f peak %.0f' % (i / w, (j / h - .5) * 180, lum.max()))
 cam_at, cam_to = P(*V['at']), P(*V['to']); fwd = (cam_to - cam_at).normalized()
 u = num('u', V['u']); turn = -(u - .5) * 2 * math.pi - math.atan2(fwd.y, fwd.x)
