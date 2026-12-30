@@ -9,13 +9,13 @@ import {buildSystems, FINAL, RATIOS} from './car-systems.js';
 import {buildCharge} from './charge.js';
 import {mphAt} from './dials.js';
 import {lighten} from './lighten.js';
+import {ease} from './plans.js';
 import {backdrop, stepBack} from './solid.js';
 import {buildSolids, stand} from './solids.js';
 import {softboxes} from './softboxes.js';
 
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const mix = (a, b, k) => a + (b - a) * k;
-export const ease = (a, b, x) => { const t = clamp((x - a) / (b - a));return t * t * (3 - 2 * t); };
 const Z1 = CYL[0].z, END = 21;
 
 // t, target x y z (mm), azimuth, elevation, distance (m), picture shift x y, width the shot needs
@@ -139,7 +139,8 @@ const LOWER = new Set(['crankshaft', 'crankFlange', 'pistons', 'rings', 'wristPi
 const INSIDE = ['pistons', 'rings', 'wristPins', 'rods', 'balancerFront', 'balancerRear', 'camshaft', 'intakeValves', 'exhaustValves', 'exhaustRockers', 'intakeRockers', 'rockerShafts', 'oilPump', 'oilStrainer', 'headGasket', 'timingBelt', 'balancerBelt', 'camPulley', 'crankTimingPulley', 'timingTensioner', 'iabButterflies', 'iabShaft'];
 const LEAVE = {valveCover: [0, 1, 0], oilCap: [0, 1.15, 0], plugLeads: [0, 1.3, 0]};
 
-export function createStoryStage(canvas, onChange) {
+// `still`: for scripts/film.mjs, which always holds the picture in the same place, whatever the section.
+export function createStoryStage(canvas, onChange, {still = false} = {}) {
   const renderer = new THREE.WebGLRenderer({canvas, alpha: true, antialias: true, stencil: true, powerPreference: 'high-performance'});
   configureStudioRenderer(renderer);
   renderer.setClearColor(0, 0);
@@ -196,9 +197,9 @@ export function createStoryStage(canvas, onChange) {
     const e = t - 1; // the engine's own story starts one section later than the page
     const [a, b, k0] = track(size.w / size.h < .9 ? CAMERA_TALL : CAMERA, t), k = k0 * k0 * (3 - 2 * k0), portrait = size.w / size.h < .9, aspect = size.w / size.h;
     const v = a.map((x, i) => mix(x, b[i], k));
-    const free = portrait ? freeAt(t) : null, held = free ? ease(.8, 1.05, t) : 0, room = free ? free[1] - free[0] : 1;
+    const free = portrait ? freeAt(t) : null, held = free ? still ? 1 : ease(.8, 1.05, t) : 0, room = free ? free[1] - free[0] : 1;
     // Beside the copy the picture has about half the width, so it needs a wider screen.
-    const need = mix(a[9], b[9], k) * (portrait ? 1 : 1 + .8 * Math.min(1, v[7] / .12)), far = Math.exp(mix(Math.log(a[6]), Math.log(b[6]), k)) * Math.max(1, need / aspect) * (portrait ? v[10] * mix(1, Math.min(2.4, Math.max(1, v[11] * size.w / room)), held) : 1);
+    const need = mix(a[9], b[9], k) * (portrait ? 1 : 1 + .8 * Math.min(1, v[7] / .12)), far = Math.exp(mix(Math.log(a[6]), Math.log(b[6]), k)) * Math.max(1, need / aspect) * (still ? 1 - .2 * ease(4.6, 5.02, t) * (1 - ease(8.9, 9.1, t)) : 1) * (portrait ? v[10] * mix(1, Math.min(2.4, Math.max(1, v[11] * size.w / room)), held) : 1);
     // Seated, a narrow screen gets a wider lens instead of stepping back through the seat.
     const seat = ease(19.1, 19.45, t) * (1 - ease(20.02, 20.16, t)), dist = mix(far, Math.min(far, .9), seat);
     const az = v[4] * Math.PI / 180, el = v[5] * Math.PI / 180;
@@ -206,7 +207,7 @@ export function createStoryStage(canvas, onChange) {
     camera.position.set(target.x + dist * Math.sin(az) * Math.cos(el), target.y + dist * Math.sin(el), target.z + dist * Math.cos(az) * Math.cos(el));
     camera.lookAt(target);camera.aspect = aspect;
     // Copy sits beside the engine on wide screens and below it on tall ones.
-    const sx = portrait ? 0 : v[7], sy = portrait ? (v[7] > .07 ? -.17 * Math.min(1, v[7] / .12) : v[8] * .7) : v[8], low = portrait ? ease(19.05, 19.5, t) * (1 - ease(20.02, 20.2, t)) : 0;
+    const sx = portrait ? 0 : v[7], sy = portrait ? (v[7] > .07 ? -.17 * Math.min(1, v[7] / .12) : v[8] * .7) : v[8], low = portrait && !still ? ease(19.05, 19.5, t) * (1 - ease(20.02, 20.2, t)) : 0;
     camera.setViewOffset(size.w, size.h, -sx * size.w, -mix(free ? mix(sy, (free[0] + free[1]) / 2 / size.h - .5, held) : sy, .2, low) * size.h, size.w, size.h);
 
     const dusk = 1 - ease(20.5, 20.7, t), night = ease(17.88, 18.06, t) * dusk, dark = ease(2.8, 3, e) * dusk;

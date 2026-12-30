@@ -1,6 +1,8 @@
+import {grain} from './grain.js';
 import {getLanguage, setLanguage} from '../src/i18n/locale.js';
 import {copy} from './copy.js';
-import {createStoryStage, ease} from './story-stage.js';
+import {playFilm} from './phone-film.js';
+import {ease, PLANS, planInk, planShow} from './plans.js';
 
 const $ = (s, el = document) => el.querySelector(s), $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const html = document.documentElement, film = $('.film'), sections = $$('main>section'), panels = sections.map(s => $('.panel', s));
@@ -34,6 +36,10 @@ const wide = matchMedia('(min-width:1101px) and (min-aspect-ratio:9/10) and (min
 const tall = matchMedia('(max-aspect-ratio:9/10)'), coarse = matchMedia('(pointer:coarse)');
 const TURNS_PER_WHEEL_TURN = [13, 7, 5, 4, 3];
 
+// A phone shows pictures of the model instead of drawing it (see phone-film.js).
+const phone = matchMedia('(pointer:coarse) and (max-width:600px),(pointer:coarse) and (max-height:500px)').matches;
+let film3d = null;if (phone) html.classList.add('filmed');
+
 const canvas = $('#stage'), pinWidth = {};
 /** Names sit up and to the right of their point; near the edge they slide back along the leader line, and flip only if they must. */
 function placePin(id, px, call) {
@@ -43,8 +49,8 @@ function placePin(id, px, call) {
 }
 /** On a phone the names stand in the margins, like on an anatomy plate, each with a line to its part. */
 const sideOf = {}, spotOf = {}, SPOTS = [-58, -92, 30, -126, 64, -160, 98];
-function placeInMargins(list, t) {
-  const [top, bottom] = stage.freeAt(t), H = 31, taken = [];
+function placeInMargins(list, [top, bottom]) {
+  const H = 31, taken = [];
   // Names that arrive together share the two margins.
   const fresh = list.filter(p => !sideOf[p.id]).sort((a, b) => a.x - b.x);
   fresh.forEach((p, i) => { sideOf[p.id] = fresh.length === 1 ? (p.x < vw / 2 ? 'left' : 'right') : i < fresh.length >> 1 ? 'left' : 'right'; });
@@ -59,24 +65,17 @@ function placeInMargins(list, t) {
     el.style.setProperty('--len', Math.hypot(ex, ey).toFixed(1) + 'px');el.style.setProperty('--ang', Math.atan2(ey, ex).toFixed(3) + 'rad');
   }
 }
-// Behind everything, the outline of the part itself, far larger than the screen. It drifts more slowly than the
-// model, which gives the ground its depth. [from, to] in sections, and how far it turns, in degrees.
-const PLANS = {car: [-.3, 1.86, 0], engine: [1.86, 4.96, 0], strokes: [4.96, 10.96, 0], box: [10.96, 11.98, 14], drive: [11.96, 12.98, 0], suspension: [12.96, 13.98, 0], steering: [13.96, 14.98, 10],
-  brakes: [14.96, 15.98, 26], fuel: [15.96, 16.98, 0], cooling: [16.96, 17.98, 0], electric: [17.96, 18.98, 0], cabin: [18.96, 19.9, 0], whole: [19.9, 22, 0]};
 const plans = Object.entries(PLANS).map(([id, [from, to, turn]]) => ({el: $(`[data-plan=${id}]`), id, from, to, turn}));
 function drawPlans(t, dark) {
   for (const p of plans) {
-    const show = ease(p.from - .1, p.from + .14, t) * (1 - ease(p.to - .12, p.to + .06, t)), k = (t - p.from) / (p.to - p.from) - .5;
+    const show = planShow([p.from, p.to], t), k = (t - p.from) / (p.to - p.from) - .5;
     if (!p.el.src && t > p.from - 1.6 && t < p.to + 1) p.el.src = `engine-explorer/assets/landing/plans/${p.id}.webp`;
     p.el.style.display = show > .004 ? 'block' : 'none';if (show <= .004) continue;
-    p.el.style.opacity = (show * (.11 + .39 * dark)).toFixed(3);
+    p.el.style.opacity = (show * planInk(dark)).toFixed(3);
     p.el.style.transform = `translate3d(-50%,calc(-50% - ${(k * 16).toFixed(2)}vh),0) rotate(${(k * p.turn).toFixed(2)}deg)`;
   }
 }
-// A very fine grain, made once, so the flat colours look like paper or matte paint.
-{ const c = document.createElement('canvas'), g = c.getContext('2d');c.width = c.height = 256;const d = g.createImageData(256, 256);
-  for (let i = 0; i < d.data.length; i += 4) { d.data[i] = d.data[i + 1] = d.data[i + 2] = Math.random() < .5 ? 0 : 255;d.data[i + 3] = Math.random() * 20; }
-  g.putImageData(d, 0, 0);$('.grain').style.backgroundImage = `url(${c.toDataURL()})`; }
+grain($('.grain'));
 const theme = $('meta[name=theme-color]');let tint = '';
 let painted = '', boxes = [], vh = 1, vw = 1, slideWidth = 0, stage = null, shown = -1, last = 0, frame = 0, cost = 0, info = {}, frames = null, slow = 0;
 function measure() {
@@ -84,6 +83,7 @@ function measure() {
   boxes = sections.map(s => ({top: s.offsetTop, height: s.offsetHeight}));
   slideWidth = slideText.offsetWidth;
   for (const id of pinIds) pinWidth[id] = pins[id].firstChild.offsetWidth;
+  if (phone) return film3d?.measure();
   // The canvas covers the tallest viewport, so a collapsing phone toolbar never rescales it.
   if (stage) { const c = $('#stage');stage.resize(c.clientWidth, c.clientHeight); }
   // On tall screens the words stay put and the picture takes the space they leave free.
@@ -115,6 +115,16 @@ function text() {
     panels[i].style.visibility = on < .01 && !panels[i].contains(document.activeElement) ? 'hidden' : '';
   });
 }
+function counters(gear, fires) {
+  gears.forEach((li, j) => li.classList.toggle('on', j + 1 === gear));
+  if (ratio.dataset.key !== gear + html.lang) { ratio.dataset.key = gear + html.lang;ratio.textContent = words.ratio(TURNS_PER_WHEEL_TURN[gear - 1]); }
+  firing.forEach(li => li.classList.toggle('on', +li.textContent === fires));
+}
+let marked = -1;
+function markPart(t) {
+  let current = 0;linkAt.forEach((n, j) => { if (t >= n) current = j; });if (current === marked) return;marked = current;
+  links.forEach((a, j) => { if (j === current) a.setAttribute('aria-current', 'step');else a.removeAttribute('aria-current'); });
+}
 function draw(t) {
   const s = stage?.pose(t) ?? {dark: 0, flash: 0, crank: 0, firing: 1, explode: 0, focus: [vw / 2, vh / 2]};
   info = s;
@@ -141,9 +151,7 @@ function draw(t) {
   cycle.style.opacity = Math.max(inCycle, inTurn).toFixed(3);cycle.classList.toggle('plain', t > 12);
   cycleName.textContent = t > 12 ? words.steer : words.cycle;degrees.textContent = (t > 12 ? Math.round(Math.abs(s.steer ?? 0)) : Math.round(turn)) + '°';
   fill.style.transform = t > 12 ? `translateX(50%) scaleX(${(-(s.steer ?? 0) / 1127).toFixed(4)})` : `scaleX(${turn / 720})`;
-  const gear = s.gear ?? 1;gears.forEach((li, j) => li.classList.toggle('on', j + 1 === gear));
-  if (ratio.dataset.key !== gear + html.lang) { ratio.dataset.key = gear + html.lang;ratio.textContent = words.ratio(TURNS_PER_WHEEL_TURN[gear - 1]); }
-  firing.forEach(li => li.classList.toggle('on', +li.textContent === s.firing));
+  counters(s.gear ?? 1, s.firing);
   if (frames && stage) { const [, bottom] = stage.freeAt(t);film.style.setProperty('--pb', Math.round(bottom) + 'px'); }
   const label = ease(.9, 1, s.explode), margins = [];
   for (const id of pinIds) {
@@ -152,9 +160,8 @@ function draw(t) {
     pins[id].style.opacity = show.toFixed(3);
     if (show > 0) { const [px, py] = stage.anchor(id);pins[id].style.transform = `translate3d(${px.toFixed(1)}px,${py.toFixed(1)}px,0)`;if (!frames) placePin(id, px, n !== undefined);else if (pinWidth[id]) margins.push({id, x: px, y: py}); } else { delete sideOf[id];delete spotOf[id]; }
   }
-  if (margins.length) placeInMargins(margins, t);
-  let current = 0;linkAt.forEach((n, j) => { if (t >= n - .08) current = j; });
-  links.forEach((a, j) => { if (j === current) a.setAttribute('aria-current', 'step');else a.removeAttribute('aria-current'); });
+  if (margins.length) placeInMargins(margins, stage.freeAt(t));
+  markPart(t + .08);
 }
 function tick(now) {
   frame = 0;
@@ -169,7 +176,7 @@ function tick(now) {
   text();const before = performance.now();draw(shown);cost = performance.now() - before;
   if (shown !== goal) frame = requestAnimationFrame(tick);
 }
-function wake() { if (!frame) { last = performance.now();frame = requestAnimationFrame(tick); } }
+function wake() { if (phone) film3d?.wake();else if (!frame) { last = performance.now();frame = requestAnimationFrame(tick); } }
 
 function openMenu(open, focus) { html.classList.toggle('menu-open', open);menuButton.setAttribute('aria-expanded', String(open));if (focus) (open ? links[0] : menuButton).focus(); }
 menuButton.addEventListener('click', () => openMenu(!html.classList.contains('menu-open'), true));
@@ -178,16 +185,27 @@ addEventListener('keydown', e => { if (e.key === 'Escape' && html.classList.cont
 wide.addEventListener('change', () => { openMenu(false);wake(); });
 
 translate(getLanguage());measure();wake();
-addEventListener('scroll', wake, {passive: true});
+if (!phone) addEventListener('scroll', wake, {passive: true});
 let lastWidth = innerWidth;
 addEventListener('resize', () => { if (innerWidth === lastWidth && matchMedia('(pointer:coarse)').matches) { vh = innerHeight;wake();return; } lastWidth = innerWidth;measure();wake(); });
 calm.addEventListener('change', () => { slideText.style.transform = '';measure();wake(); });
 document.fonts?.ready.then(() => { measure();wake(); });
 
 // Let the page paint its title first; building the engine takes a moment.
-requestAnimationFrame(() => setTimeout(() => {
+if (phone) {
+  const four = [5, 6, 7, 8];let cycling = null;
+  film3d = playFilm({canvas, film, sections, panels, pins, calm, onPart: markPart, ready: () => html.classList.add('ready'),
+    placeNames: (list, room) => { for (const id in sideOf) { delete sideOf[id];delete spotOf[id]; }for (const p of list) { pins[p.id].classList.add('call', 'margin');pins[p.id].style.transform = `translate3d(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px,0)`; }placeInMargins(list.filter(p => pinWidth[p.id]), room); },
+    showState: s => {
+      counters(s.gear, s.firing);const on = four.includes(s.part);if (on !== cycling) { cycling = on;cycle.style.opacity = on ? 1 : 0;cycleName.textContent = words.cycle; }
+      if (on) { const turn = Math.min(720, Math.max(0, s.crank - 360));degrees.textContent = turn + '°';fill.style.transform = `scaleX(${turn / 720})`; }
+    }});
+  window.__story = film3d.story;measure();
+} else requestAnimationFrame(() => setTimeout(async () => {
   try {
-    stage = createStoryStage($('#stage'), wake);
+    // The 3D scene is a file of its own, so phones never download it.
+    await new Promise((done, fail) => { const s = document.createElement('script');s.src = 'engine-explorer/assets/landing/stage.js';s.onload = done;s.onerror = fail;document.head.append(s); });
+    stage = AccordStage.createStoryStage($('#stage'), wake);
     $('#stage').addEventListener('webglcontextlost', () => { stage = null;html.classList.add('no-3d');wake(); });
     measure();
     stage.prepare(); // the body is the first thing the reader meets
@@ -197,4 +215,4 @@ requestAnimationFrame(() => setTimeout(() => {
   } catch (error) { console.warn('3D is unavailable; showing the still picture.', error);html.classList.add('no-3d'); }
 }, 30));
 // Used by tests/landing-shots.mjs to wait for a settled picture.
-window.__story = {settled: () => stage && !frame && stage.solidsReady(), at: () => shown, info: () => ({cost, calls: info.calls, triangles: info.triangles})};
+if (!phone) window.__story = {settled: () => stage && !frame && stage.solidsReady(), at: () => shown, info: () => ({cost, calls: info.calls, triangles: info.triangles})};
