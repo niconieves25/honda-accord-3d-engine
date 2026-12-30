@@ -104,5 +104,6 @@ export function surface(s) {
   s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vMade, vMadeN;flat varying mat3 vTurn;').replace('#include <project_vertex>', '#include <project_vertex>\nvMade = position;vMadeN = normal;{ float l = length(normalMatrix[0]);vTurn = normalMatrix / l; }');
   s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nflat varying mat3 vTurn;' + HEAD).replace('#include <clearcoat_normal_fragment_begin>', DETAIL + '\n#include <clearcoat_normal_fragment_begin>').replace('#include <aomap_fragment>', '#include <aomap_fragment>' + REACH);
   // Glass: the reflection is added on top of what is behind it, instead of fading away with it.
-  s.fragmentShader = s.fragmentShader.replace('#include <premultiplied_alpha_fragment>', '#ifndef CLEAR\n#include <premultiplied_alpha_fragment>\n#endif');
+  // Without daylight the glass stays dark, because those scenes show the car before its cabin is loaded.
+  s.fragmentShader = s.fragmentShader.replace('#include <premultiplied_alpha_fragment>', '#ifndef CLEAR\n#include <premultiplied_alpha_fragment>\n#elif !defined(FLUTES)\ngl_FragColor = mix(vec4(gl_FragColor.rgb * min(1., gl_FragColor.a / .24), min(1., gl_FragColor.a * 3.7)), gl_FragColor, uOn);\n#endif');
 }
