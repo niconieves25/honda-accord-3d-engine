@@ -14,12 +14,14 @@ import {rising} from '../landing/solid.js';
 import {buildSolids} from '../landing/solids.js';
 import {softboxes} from '../landing/softboxes.js';
 import {NODE, SPREAD} from './gearbox-pieces.js';
+import {COVER, ID, OWNER, SHEET} from './pieces/index.js';
 import {IDS, SYSTEMS} from './systems.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), clamp = x => Math.min(1, Math.max(0, x)), smooth = k => k * k * (3 - 2 * k), mix = (a, b, k) => a + (b - a) * k;
 const KEYS = ['body', 'lamps', 'wheels', 'corners', 'hydraulics', 'drive', 'steering', 'fuel', 'cooling', 'electric', 'cabin', 'lining', 'box', 'bell', 'case', 'lines', 'clutch', 'engine'];
 const JOB_OF = {gears: 'box', release: 'box', bell: 'bell', case: 'case', lines: 'lines', front: 'corners', rear: 'corners', wheel: 'wheels', exhaust: 'fuel', climate: 'cooling', dash: 'cabin', seats: 'cabin'};
 const SYSTEM_OF = {box: 'clutch', bell: 'clutch', case: 'clutch', lines: 'clutch', clutch: 'clutch', corners: 'suspension', hydraulics: 'brakes', lamps: 'electric', wheels: 'body', lining: 'cabin'};
+const LINING = new Set(['doorTrim', 'pillars', 'headliner', 'visors', 'mirrorIn', 'mapLight', 'handles']);
 const CLUTCH = ['flywheel', 'clutchDisc', 'clutchPressurePlate'], EVERY = [...new Set(IDS.flatMap(id => SYSTEMS[id].jobs)), 'lining'];
 // The car taken apart: how far each system leaves its place, in mm (back, up, left). The body panels have their own ways out.
 const LEAVE = {engine: [-160, 640, 0], box: [-160, 640, -420], bell: [-160, 640, -420], case: [-160, 640, -420], lines: [260, 900, 0], drive: [-200, -420, 0], corners: [0, 0, 460], hydraulics: [0, 330, 0], steering: [340, 760, 0], fuel: [0, -640, 0], cooling: [-880, 40, 0], electric: [0, 420, 0], cabin: [420, 780, 0]};
@@ -31,7 +33,8 @@ const LOOK = {full: [[0, 130, 0], -50, 20, 1.95, 1.05], cut: [[0, 172, CYL[0].z]
 
 export function createStage(canvas, state, {still, onPick, onFrame, onBusy}) {
   const renderer = new THREE.WebGLRenderer({canvas, alpha: true, antialias: true, stencil: true, powerPreference: 'high-performance'});
-  configureStudioRenderer(renderer);renderer.setClearColor(0, 0);renderer.localClippingEnabled = true;
+  configureStudioRenderer(renderer);if (matchMedia('(pointer: coarse)').matches) renderer.shadowMap.enabled = false; // half the drawing on a phone
+  renderer.setClearColor(0, 0);renderer.localClippingEnabled = true;
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(30, 1, .04, 60), key = softboxes(renderer, scene);
   const rim = new THREE.DirectionalLight('#ffdcae', 0);rim.position.set(1.6, .9, -2);scene.add(rim);
   const cut = new THREE.Plane(V(0, 0, -1), 99), shellCut = new THREE.Plane(V(1, 0, 0), 99);renderer.clippingPlanes = [cut];
@@ -57,7 +60,7 @@ export function createStage(canvas, state, {still, onPick, onFrame, onBusy}) {
 
   // ---- parts
   const car = buildCar();scene.add(car.root);
-  const meshes = [], ready = new Set(), nodes = {};
+  const meshes = [], pieces = [], ready = new Set(), nodes = {};
   const solids = buildSolids(arrived, car, {split: true});scene.add(solids.root);
   const level = Object.fromEntries(KEYS.map(k => [k, 0])), rises = {...solids.rises, clutch: {value: 9}, engine: {value: 9}, hydraulics: solids.rises.corners};
   const groupsOf = k => (k === 'box' ? [solids.box.gears?.group, solids.box.release?.group] : k in solids.box ? [solids.box[k].group] : k === 'corners' ? solids.corners.map(n => n.body.parent.parent) : k === 'wheels' ? solids.wheels.map(w => w.parent.parent) : k === 'drive' ? [solids.drive?.group] : k === 'steering' ? [solids.steering?.group] : k === 'hydraulics' ? [solids.hydraulics] : k === 'engine' ? [engine?.root] : k === 'clutch' ? [clutch] : solids.plain[k]?.groups ?? []).filter(Boolean);
@@ -65,10 +68,60 @@ export function createStage(canvas, state, {still, onPick, onFrame, onBusy}) {
   const list = (group, k) => group.traverse(m => {
     if (!m.isMesh || m.userData.fx) return;
     let piece = null;if (SYSTEM_OF[k] === 'clutch') for (let o = m; o && !piece; o = o.parent) piece = NODE[o.name] ?? null;
+    if (m.geometry.userData.pieces || !['engine', 'clutch'].includes(k)) m.userData.ranges = rangesOf(m, k);
     m.userData.set = k;m.userData.piece = k === 'engine' ? m.userData.part : piece;m.userData.own = m.material;m.userData.shade = m.castShadow;
     if (k !== 'engine') { dress(m.material, m.name);const near = m.geometry.userData.near;if (near) m.userData.far = [near, m.geometry.index.count - near]; }
     if (k !== 'engine' || m.userData.part) meshes.push(m);
   });
+  /** the pieces inside one mesh: [piece, first index, how many, box] */
+  function rangesOf(m, k) {
+    if (SYSTEM_OF[k] === 'clutch') return null;
+    let panel = '';for (let o = m; o && !panel; o = o.parent) panel = ID[o.name] ?? '';
+    if (!m.geometry.userData.pieces) { m.geometry.computeBoundingBox();const {min, max} = m.geometry.boundingBox;return [[k === 'cabin' ? 'gauges' : panel, 0, (m.geometry.index ?? m.geometry.attributes.position).count, ...min.toArray(), ...max.toArray()]]; }
+    return m.geometry.userData.pieces.map(([name, ...rest]) => [ID[name] ?? (name || panel), ...rest]);
+  }
+  // Loose pieces: the same vertices drawn one piece at a time. They exist only for a system that is being taken apart,
+  // seen inside, or has a piece chosen; the rest of the time a whole system is a handful of meshes.
+  const cutUp = new WeakMap(), MIDDLE = -SIDE / 1000, box = new THREE.Box3();
+  function piecesOf(m) {
+    if (m.userData.split) return m.userData.split;
+    m.updateWorldMatrix(true, false);
+    let made = cutUp.get(m.geometry);
+    if (!made) cutUp.set(m.geometry, made = m.userData.ranges.flatMap(([id, first, count, ...b]) => {
+      const make = (index, from, n, bounds) => { const g = new THREE.BufferGeometry();for (const [k, a] of Object.entries(m.geometry.attributes)) g.setAttribute(k, a);g.setIndex(index);g.setDrawRange(from, n);g.boundingBox = bounds;g.boundingSphere = bounds.getBoundingSphere(new THREE.Sphere());return {id, g}; };
+      const whole = new THREE.Box3(V(...b.slice(0, 3)), V(...b.slice(3)));
+      return SHEET[id]?.away[2] && m.geometry.index ? halves(m, first, count, whole, make) : [make(m.geometry.index, first, count, whole)];
+    }));
+    return m.userData.split = made.map(({id, g}) => {
+      const p = new THREE.Mesh(g, m.userData.own);p.name = m.name;p.receiveShadow = m.receiveShadow;p.visible = false;p.position.copy(m.position);p.quaternion.copy(m.quaternion);p.scale.copy(m.scale);
+      box.copy(g.boundingBox).applyMatrix4(m.matrixWorld);
+      p.userData = {from: m, home: m.position.clone(), set: m.userData.set, piece: id, own: m.userData.own, shade: m.userData.shade, side: box.min.z + box.max.z > 2 * MIDDLE ? 1 : -1};
+      m.parent.add(p);pieces.push(p);return p;
+    });
+  }
+  /** a piece that is on both sides of the car becomes two, so each can leave on its own side */
+  function halves(m, first, count, whole, make) {
+    box.copy(whole).applyMatrix4(m.matrixWorld);if (box.min.z > MIDDLE - .06 || box.max.z < MIDDLE + .06) return [make(m.geometry.index, first, count, whole)];
+    const at = m.geometry.attributes.position, index = m.geometry.index, sides = [[], []], bounds = [new THREE.Box3(), new THREE.Box3()], p = V(0, 0, 0);
+    for (let i = first; i < first + count; i += 3) {
+      const t = [0, 1, 2].map(j => index.getX(i + j)), z = p.fromBufferAttribute(at, t[0]).applyMatrix4(m.matrixWorld).z - MIDDLE;
+      if (Math.abs(z) < .05) return [make(index, first, count, whole)];
+      const s = z > 0 ? 0 : 1;sides[s].push(...t);for (const j of t) bounds[s].expandByPoint(p.fromBufferAttribute(at, j));
+    }
+    return sides.flatMap((list, s) => list.length ? [make(new THREE.BufferAttribute(new index.array.constructor(list), 1), 0, list.length, bounds[s])] : []);
+  }
+  const wayOf = p => { const [x, y, z] = SHEET[p.userData.piece]?.away ?? [0, 0, 0];return V(x, y, z * p.userData.side).multiplyScalar(.001); };
+  const looseIn = k => meshes.filter(m => m.userData.set === k && m.userData.ranges).flatMap(piecesOf);
+  /** moves every loose piece along its way out, whatever its parent is doing */
+  const inverse = new THREE.Matrix3(), turned = new Map();
+  function spreadPieces(a) {
+    turned.clear();
+    for (const p of pieces) {
+      if (!p.visible) continue;p.position.copy(p.userData.home);if (a <= 0) continue;
+      let m = turned.get(p.parent);if (!m) { p.parent.updateWorldMatrix(true, false);turned.set(p.parent, m = inverse.clone().setFromMatrix4(p.parent.matrixWorld).invert()); }
+      p.position.add(wayOf(p).multiplyScalar(a).applyMatrix3(m));
+    }
+  }
   function arrived(root, job) {
     if (!job) return;const k = JOB_OF[job] ?? job;
     const groups = job === 'gears' || job === 'release' ? [solids.box[job].group] : job === 'front' ? groupsOf('corners').slice(0, 2) : job === 'rear' ? groupsOf('corners').slice(-2) : solids.plain[k] ? solids.plain[k].groups.slice(-1) : groupsOf(k);
@@ -90,18 +143,21 @@ export function createStage(canvas, state, {still, onPick, onFrame, onBusy}) {
   const have = k => k === 'engine' || k === 'clutch' ? !!engine : EVERY.filter(j => (JOB_OF[j] ?? j) === k).every(j => ready.has(j));
 
   // ---- what should be on screen for the current state
-  const show = {dirty: true, sets: {}, xray: new Set(), detail: null};
+  const show = {dirty: true, sets: {}, xray: new Set(), split: new Set(), detail: null}, piecewise = s => s && s !== 'engine' && s !== 'clutch';
   function plan() {
     const {system, view, part, hint} = state, sets = {}, on = (...ks) => { for (const k of ks) sets[k] = 1; };
     let xs = new Set();
-    if (system) { on(...SYSTEMS[system].sets);if (system === 'clutch' && view === 'inside') xs = new Set(['bell', 'case']);if (system === 'body' && view === 'inside') { delete sets.body;delete sets.lamps; } if (system === 'body' && view === 'apart') on('cabin'); }
+    if (system) { on(...SYSTEMS[system].sets);if (system === 'clutch' && view === 'inside') xs = new Set(['bell', 'case']);if (system === 'body' && view === 'inside') { delete sets.body;delete sets.lamps; } if (system === 'body' && view === 'apart') on('cabin');
+      if (system === 'electric' && view === 'inside') { on('body');xs = new Set(['body']); } if (system === 'cabin' && (view === 'apart' || LINING.has(part))) on('lining'); }
     else if (hint) { on('body', 'lamps', 'wheels', ...SYSTEMS[hint].sets);if (hint !== 'body') { const mine = new Set(SYSTEMS[hint].sets);xs = new Set(['body', 'lamps', 'wheels'].filter(k => !mine.has(k))); } }
     else if (view === 'full') on('body', 'lamps', 'wheels');
     else { on(...KEYS.filter(k => k !== 'clutch' && !(view === 'inside' && ['body', 'lamps', 'wheels', 'lining'].includes(k)) && !(view === 'apart' && k === 'lining'))); }
-    Object.assign(show, {sets, xray: xs, detail: system, open: view === 'apart' && !hint && (!system || system === 'body') ? 1 : 0, spread: system === 'clutch' && view === 'apart' ? 1 : 0, explode: system === 'engine' && view === 'apart' ? 1 : 0,
+    Object.assign(show, {sets, xray: xs, detail: system, open: view === 'apart' && !hint && (!system || system === 'body') ? 1 : 0, spread: system && system !== 'engine' && system !== 'body' && view === 'apart' ? 1 : 0, explode: system === 'engine' && view === 'apart' ? 1 : 0,
       lines: !hint && view === 'inside' && (!system || system === 'body') ? 1 : 0, cut: view === 'cut' && !part && !hint && system !== 'clutch' ? 1 : 0, shell: view === 'cut' && !part && system === 'clutch' ? 1 : 0, dirty: true});
+    const loose = piecewise(system) && (part || system !== 'body' && (view === 'apart' || view === 'inside')) ? Object.keys(sets).filter(k => !xs.has(k)) : [];
+    show.split = new Set([...loose, ...now.spread > 0 ? show.split : []]);
     const jobs = system ? SYSTEMS[system].jobs : hint ? [...SYSTEMS.body.jobs, ...SYSTEMS[hint].jobs] : view === 'full' ? SYSTEMS.body.jobs : EVERY;
-    solids.ask(system === 'body' && view === 'apart' ? [...jobs, 'dash', 'seats'] : jobs);
+    solids.ask([...jobs, ...system === 'body' && view === 'apart' ? ['dash', 'seats'] : [], ...sets.lining ? ['lining'] : [], ...system === 'electric' && sets.body ? ['body'] : []]);
     if (sets.engine || sets.clutch) needSoon();
     // The section slides along one axis: across the car, or through whatever has been opened.
     const axis = !system ? [V(0, 0, -1), CYL[2].z + .5] : system === 'engine' ? [V(0, 0, -1), CYL[0].z + .5] : ['drive', 'cooling'].includes(system) ? [V(0, 0, 0), 0] : [V(0, 0, -1), -SIDE + ({steering: 370, suspension: 560, brakes: 560}[system] ?? 0)]; // through the column, or through the left strut
@@ -114,12 +170,19 @@ export function createStage(canvas, state, {still, onPick, onFrame, onBusy}) {
 
   /** swaps finishes: a chosen piece keeps its own, its neighbours turn to x-ray */
   function paint() {
-    const {system, part} = state;thin.value = system === 'clutch' && part ? .42 : 1; // many layers over each other, so each is fainter
+    const {system, part} = state;thin.value = system === 'clutch' && part ? .42 : part ? .6 : 1; // many layers over each other, so each is fainter
     for (const m of meshes) {
       const k = m.userData.set;if (k === 'engine') continue;
       const clear = system === 'clutch' && part ? m.userData.piece !== part : show.xray.has(k);
       m.material = clear ? xray(rises[k]) : m.userData.own;m.castShadow = m.userData.shade && !clear;m.renderOrder = clear ? 5 : 0;
+      const parted = m.userData.ranges && show.split.has(k);m.visible = !parted;if (parted) piecesOf(m);
       if (m.userData.far) { const close = system || k === 'body' || k === 'lamps' || k === 'wheels';if (close) m.geometry.setDrawRange(0, m.userData.far[0]);else m.geometry.setDrawRange(...m.userData.far); }
+    }
+    const cover = state.view === 'inside' ? COVER[system] : null;
+    for (const p of pieces) {
+      const {set: k, piece: id, own, shade} = p.userData;p.visible = show.split.has(k) && !(show.spread && !part && OWNER[id] !== system);if (!p.visible) continue;
+      const clear = part ? id !== part : cover ? cover.has(id) || system === 'brakes' && OWNER[id] !== 'brakes' || system === 'electric' && p.name === 'lens' : false;
+      p.material = clear ? xray(rises[k]) : own;p.castShadow = shade && !clear;p.renderOrder = clear ? 5 : 0;
     }
     show.dirty = false;
   }
@@ -137,14 +200,31 @@ export function createStage(canvas, state, {still, onPick, onFrame, onBusy}) {
     return measured.get(id).clone().translate(V(...shift).multiplyScalar(.001));
   }
   const spreadOf = n => { const s = SPREAD[n] ?? [0, 0, 0], p = ['r34', 'r5', 'mainNear', 'mainFar'].includes(n) ? 'main' : ['r12', 'counterNear', 'counterFar'].includes(n) ? 'counter' : ['ringGear', 'diffCase', 'bevels', 'diffNear', 'diffFar'].includes(n) ? 'diff' : null, q = p ? SPREAD[p] : [0, 0, 0];return s.map((x, i) => x + q[i]); };
+  /** box around the loose pieces a view is about: the open system, or the chosen piece on one side of the car */
+  const corner = (b, i) => V(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z);
+  let spots = []; // corners of every piece in view, for a closer fit than one box around them all
+  const mark = m => { for (const [, , , ...r] of m.userData.ranges) { const b = new THREE.Box3(V(...r.slice(0, 3)), V(...r.slice(3)));for (let i = 0; i < 8; i++) spots.push(corner(b, i).applyMatrix4(m.matrixWorld)); } };
+  function pieceBox(part) {
+    const b = new THREE.Box3(), a = show.spread, groups = new Map();
+    for (const k of show.split) if (show.sets[k]) for (const p of looseIn(k)) {
+      const id = p.userData.piece;if (part ? id !== part : OWNER[id] !== state.system) continue;
+      p.userData.from.updateWorldMatrix(true, false);box.copy(p.geometry.boundingBox).applyMatrix4(p.userData.from.matrixWorld).translate(wayOf(p).multiplyScalar(a));
+      if (!part) { b.union(box);for (let i = 0; i < 8; i++) spots.push(corner(box, i)); } else { const key = p.userData.side + ' ' + p.parent.uuid, had = groups.get(key);if (had) had.union(box);else groups.set(key, box.clone()); }
+    }
+    if (!part) return b;
+    const all = [...groups.values()], mid = x => x.min.z + x.max.z, first = all.reduce((x, y) => !x || mid(y) > mid(x) + .02 ? y : x, null);if (!first) return b;
+    const reach = first.getSize(V(0, 0, 0)).length() * .6;b.copy(first);for (const x of all) if (x.clone().expandByScalar(reach).intersectsBox(first)) b.union(x);
+    return b;
+  }
   function frameOf() { // what to fit on screen
-    const {system, view, part, hint} = state, b = new THREE.Box3(), add = x => { if (x) b.union(x); };
+    spots = [];const {system, view, part, hint} = state, b = new THREE.Box3(), add = x => { if (x) b.union(x); };
     if (system === 'clutch') { const names = Object.keys(NODE).filter(n => nodes[n] && (part ? NODE[n] === part : !['master', 'clutchPipe', 'gearLever', 'cables'].includes(n)));for (const n of names) add(boxOf('n:' + n, [nodes[n]], show.spread ? spreadOf(n) : [0, 0, 0])); }
-    else if (system && system !== 'body') for (const k of SYSTEMS[system].sets) add(boxOf(k, groupsOf(k)));
+    else if (piecewise(system) && (part || show.spread)) add(pieceBox(part));
+    else if (system && system !== 'body') { for (const k of SYSTEMS[system].sets) add(boxOf(k, groupsOf(k)));if (now.spread === 0) for (const m of meshes) if (SYSTEMS[system].sets.includes(m.userData.set)) { m.updateWorldMatrix(true, false);if (m.userData.ranges) mark(m); } }
     else if (hint && hint !== 'body') { for (const k of SYSTEMS[hint].sets) add(boxOf(k, groupsOf(k)));if (!b.isEmpty()) b.union(BODY_BOX); }
     return b.isEmpty() ? (view === 'apart' && !hint ? APART_BOX : BODY_BOX).clone() : b;
   }
-  function goal() {
+  function goal(from) {
     const {system, view, part} = state;let target, dir, dist;
     const dirOf = (az, el) => { const a = az * Math.PI / 180, e = el * Math.PI / 180;return V(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)); };
     if (system === 'engine' && engine) {
@@ -153,15 +233,20 @@ export function createStage(canvas, state, {still, onPick, onFrame, onBusy}) {
       return {target: target.multiplyScalar(.001), dir, dist};
     }
     const s = SYSTEMS[system ?? 'body'], sideways = view === 'cut' && system !== 'clutch';
-    dir = system === 'clutch' ? view === 'cut' ? dirOf(-100, 16) : view === 'apart' ? dirOf(-66, 24) : dirOf(s.az, s.el) : sideways ? system === 'drive' ? dirOf(-24, 52) : dirOf(system ? -24 : -14, 12) : view === 'apart' ? dirOf(-52, 20) : dirOf(system ? s.az - 180 : -56, s.el);
-    const b = frameOf(), c = b.getCenter(V(0, 0, 0)), right = V(0, 1, 0).cross(dir).normalize(), up = dir.clone().cross(right), ty = Math.tan(camera.fov * Math.PI / 360), free = tall() ? [.92, .33] : named() ? [.46, .74] : [.62, .78];
-    dist = 0;for (let i = 0; i < 8; i++) { const p = V(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).sub(c), z = p.dot(dir);dist = Math.max(dist, z + Math.abs(p.dot(right)) / (ty * w / h * free[0]), z + Math.abs(p.dot(up)) / (ty * free[1])); }
-    return {target: c, dir, dist: Math.max(part ? 1.5 : .5, dist * (part ? 1.35 : 1))};
+    dir = system === 'clutch' ? view === 'cut' ? dirOf(-100, 16) : view === 'apart' ? dirOf(-66, 24) : dirOf(s.az, s.el) : sideways ? system === 'drive' ? dirOf(-62, 52) : dirOf(system ? -24 : -14, 12) : view === 'apart' && (!system || system === 'body') ? dirOf(-52, 20) : dirOf(system ? s.az - 180 : -56, system === 'cabin' && view !== 'full' ? 38 : s.el);
+    if (from) dir = from;
+    const b = frameOf(), c = b.getCenter(V(0, 0, 0)), right = V(0, 1, 0).cross(dir).normalize(), up = dir.clone().cross(right), ty = Math.tan(camera.fov * Math.PI / 360), free = tall() ? [.9, .3] : named() ? [.46, .74] : [.62, .78];
+    const all = spots.length ? spots : Array.from({length: 8}, (_, i) => corner(b, i)), wide = ty * w / h * free[0], high = ty * free[1];
+    for (let n = 0; n < 5; n++) { // back far enough to fit it all, then centre what is seen
+      dist = 0;const seen = all.map(p => { const q = p.clone().sub(c), at = [q.dot(right), q.dot(up), q.dot(dir)];dist = Math.max(dist, at[2] + Math.abs(at[0]) / wide, at[2] + Math.abs(at[1]) / high);return at; });
+      if (n === 4) break;const mid = i => { const u = seen.map(q => q[i] / (dist - q[2]));return (Math.min(...u) + Math.max(...u)) / 2 * dist; };c.addScaledVector(right, mid(0)).addScaledVector(up, mid(1));
+    }
+    return {target: c, dir, dist: Math.max(part ? system === 'clutch' ? 1.5 : .9 : .5, dist * (part ? 1.35 : 1))};
   }
   function aim(instant) {
-    const g = goal(), offset = camera.position.clone().sub(controls.target);
+    const offset = camera.position.clone().sub(controls.target);
     // Choosing a piece keeps the direction the person is looking from; a new view has its own.
-    if (state.part && !instant && offset.lengthSq() > .01) g.dir = offset.clone().normalize();
+    const g = goal(state.part && !instant && offset.lengthSq() > .01 ? offset.clone().normalize() : null);if (state.part && !instant && offset.lengthSq() > .01) g.dir = offset.clone().normalize();
     controls.maxDistance = Math.max(4, g.dist * 2);controls.minDistance = Math.min(.4, g.dist * .4);
     const to = {target: g.target, spot: new THREE.Spherical().setFromVector3(g.dir.multiplyScalar(g.dist))};
     if (instant || still) { fly = null;controls.target.copy(to.target);camera.position.setFromSpherical(to.spot).add(to.target);controls.update(); }
@@ -187,7 +272,7 @@ export function createStage(canvas, state, {still, onPick, onFrame, onBusy}) {
   function pose(dt) {
     moving = false;
     for (const k of KEYS) { const to = show.sets[k] && have(k) ? 1 : 0, was = level[k];level[k] = step(was, to, dt / (to ? .9 : .6));if (level[k] !== was) moving = true; }
-    for (const k of Object.keys(now)) { const to = k === 'floor' ? (state.system || state.view === 'apart' && !state.hint ? 0 : 1) : show[k], was = now[k];now[k] = step(was, to, dt * SPEED[k]);if (now[k] !== was) moving = true; }
+    for (const k of Object.keys(now)) { const to = k === 'floor' ? (state.system || state.view === 'apart' && !state.hint ? 0 : 1) : show[k], was = now[k];now[k] = step(was, to, dt * SPEED[k]);if (now[k] !== was) { moving = true;if (k === 'open' && now[k] === to && state.part && !touched) settle = true; } }
     const run = state.running, sys = state.system, open = smooth(now.open);
     if (run) { th += dt * (sys === 'clutch' ? 80 : 120);beat += dt; }
     if (run && sys === 'clutch' && !state.gear) gearNow = Math.floor(beat / 3.2) % 5 + 1;else if (state.gear) gearNow = state.gear;
@@ -204,6 +289,7 @@ export function createStage(canvas, state, {still, onPick, onFrame, onBusy}) {
     if (b.lines) { b.lines.group.visible = L.lines > .001;lift('lines', -.2, .95); }
     if (clutch) { clutch.visible = L.clutch > .001;lift('clutch', -.2, .3);for (const id of CLUTCH) nodes[id].rotation.z = th * Math.PI / 180; }
     for (const [n, way] of Object.entries(SPREAD)) { const o = nodes[n];if (!o) continue;o.userData.home ??= o.position.clone();const z = /^s\d/.test(n) || /^f\d/.test(n) ? o.position.z : o.userData.home.z;o.position.set(o.userData.home.x + way[0] * a, o.userData.home.y + way[1] * a, z + way[2] * a); }
+    if (show.split.size) { spreadPieces(a);if (now.spread === 0 && !show.spread) { const was = show.split.size;plan();if (show.split.size !== was) paint(); } }
     // The car taken apart: every system leaves its place.
     for (const [k, way] of Object.entries(LEAVE)) for (const [i, g] of groupsOf(k).entries()) { if (k === 'engine') { g.position.fromArray(way).multiplyScalar(open * .001);continue; }const home = g.userData.home ??= g.position.clone(), side = k === 'corners' ? Math.sign(g.scale.z) : 1;g.position.set(home.x + way[0] * open, home.y + way[1] * open, home.z + way[2] * open * side); }
     if (engine) {
@@ -220,12 +306,12 @@ export function createStage(canvas, state, {still, onPick, onFrame, onBusy}) {
     scene.environmentIntensity = mix(.95, .8, dusk);key.intensity = mix(2.1, 1.6, dusk);rim.intensity = dusk * 2.4;renderer.toneMappingExposure = 1.05;xrayInk.value.set('#22292d').lerp(PALE, dusk);
     { const wide = sys === 'engine' || sys === 'clutch' ? .95 : 2.9, c = key.shadow.camera;if (c.right !== wide) { c.left = c.bottom = -wide;c.right = c.top = wide;c.updateProjectionMatrix();key.target.position.set(wide > 1 ? 1.55 : 0, wide > 1 ? .2 : 0, wide > 1 ? -SIDE / 1000 : 0);key.position.set(-1.2, 3, 1.9).add(key.target.position);key.target.updateMatrixWorld(); } }
   }
-  let dusk = 0, slow = 0, waiting = false, touched = false;const PALE = new THREE.Color('#fbf3e9');
+  let settle = false, dusk = 0, slow = 0, waiting = false, touched = false;const PALE = new THREE.Color('#fbf3e9');
   const cutAt = k => { const s = cut.normal.z || cut.normal.y;return mix(show.far, -s * show.at, k); };
   function draw(time) {
     frame = 0;const gap = time - last, dt = Math.min(.05, Math.max(0, gap / 1000));last = time;slow = gap > 40 && gap < 400 ? slow + 1 : 0;
     if (slow > 24 && matchMedia('(pointer: coarse)').matches && renderer.getPixelRatio() > 1) { slow = 0;coarse = 1;resize(); } // a phone that cannot keep up draws fewer pixels
-    if (show.dirty) paint();pose(dt);
+    if (show.dirty) paint();pose(dt);if (settle) { settle = false;aim(false); } // a chosen panel has just come home
     if (fly) {
       fly.t = Math.min(1, fly.t + dt / 1.1);const k = smooth(fly.t), a = fly.from.spot, b = fly.to.spot;controls.target.lerpVectors(fly.from.target, fly.to.target, k);
       camera.position.setFromSpherical(new THREE.Spherical(Math.exp(mix(Math.log(a.radius), Math.log(b.radius), k)), mix(a.phi, b.phi, k), mix(a.theta, b.theta, k))).add(controls.target);if (fly.t === 1) fly = null;
@@ -252,10 +338,10 @@ export function createStage(canvas, state, {still, onPick, onFrame, onBusy}) {
     if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return;
     ray.setFromCamera(new THREE.Vector2(e.offsetX / w * 2 - 1, 1 - e.offsetY / h * 2), camera);
     const seen = m => { if (level[m.userData.set] < .5) return false;for (let o = m; o; o = o.parent) if (!o.visible) return false;return true; };
-    const clear = m => m.material.isShaderMaterial, hits = ray.intersectObjects(meshes.filter(m => seen(m) && !(clear(m) && !state.part && !state.hint)), false).filter(x => cut.distanceToPoint(x.point) >= 0 && (!['bell', 'case'].includes(x.object.userData.set) || shellCut.distanceToPoint(x.point) >= 0));
+    const clear = m => m.material.isShaderMaterial, hits = ray.intersectObjects([...meshes, ...pieces].filter(m => seen(m) && !(clear(m) && !state.part && !state.hint)), false).filter(x => cut.distanceToPoint(x.point) >= 0 && (!['bell', 'case'].includes(x.object.userData.set) || shellCut.distanceToPoint(x.point) >= 0));
     const hit = hits.find(x => !clear(x.object)) ?? hits[0];
-    if (!hit) return onPick(null, null);const {set, piece} = hit.object.userData, finish = hit.object.name;
-    onPick(set === 'corners' && ['disc', 'lining'].includes(finish) ? 'brakes' : SYSTEM_OF[set] ?? set, piece);
+    if (!hit) return onPick(null, null);const {set, ranges} = hit.object.userData, at = hit.faceIndex * 3, piece = hit.object.userData.piece ?? ranges?.find(([, first, count]) => at >= first && at < first + count)?.[0];
+    onPick(OWNER[piece] ?? SYSTEM_OF[set] ?? set, piece);
   });
   canvas.addEventListener('keydown', e => {
     const turn = {ArrowLeft: [-.15, 0], ArrowRight: [.15, 0], ArrowUp: [0, -.12], ArrowDown: [0, .12]}[e.key], zoom = {'+': .87, '=': .87, '-': 1.15}[e.key];if (!turn && !zoom) return;

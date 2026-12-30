@@ -1,5 +1,5 @@
 // Visual check for the car explorer. Needs playwright-core and Chrome, like landing-shots.mjs.
-//   PLAYWRIGHT_FROM=/path/with/node_modules/package.json node tests/engine-shots.mjs OUT 1440x900 [en] [reduce] [only=car,clutch,engine,rest]
+//   PLAYWRIGHT_FROM=/path/with/node_modules/package.json node tests/engine-shots.mjs OUT 1440x900 [en] [reduce] [only=car,clutch,engine,rest or drive,brakes,…]
 import {createRequire} from 'node:module';
 import path from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
@@ -28,6 +28,7 @@ if (only.includes('clutch')) {
   await page.click('[data-view=apart]');await page.selectOption('#piece', 'bevels');await shot('bevels');
 }
 if (only.includes('engine')) { await open('?system=engine');await shot('engine');await views('engine');await page.selectOption('#piece', 'camshaft');await shot('camshaft'); }
-if (only.includes('rest')) for (const s of ['body', 'drive', 'suspension', 'steering', 'brakes', 'fuel', 'cooling', 'electric', 'cabin']) { await open('?system=' + s);await shot(s);await views(s, ['cut']); }
+const PICK = {body: 'doorF', drive: 'bootOut', suspension: 'frontSpring', steering: 'tieEnd', brakes: 'caliper', fuel: 'fuelPump', cooling: 'compressor', electric: 'starter', cabin: 'doorTrim'};
+for (const [s, piece] of Object.entries(PICK)) if (only.includes('rest') || only.includes(s)) { await open('?system=' + s);await shot(s);await views(s);await page.click('[data-view=full]');await page.selectOption('#piece', piece);await shot(s + '-' + piece); }
 console.log(JSON.stringify({size, errors: [...new Set(errors)], seen}, null, 1));
 await browser.close();

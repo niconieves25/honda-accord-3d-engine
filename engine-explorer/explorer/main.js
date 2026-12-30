@@ -1,18 +1,16 @@
 // The car explorer. Two levels that work the same way: the whole Accord, and any of its eleven systems.
 // At both you can turn it, see it complete, cut, inside or taken apart, and touch a part to read or hear about it.
 // The earlier engine explorer, with every control, is still built as completo.html.
-import {PART} from '../src/parts.js';
 import ES from '../src/i18n/es.js';
 import EN from '../src/i18n/en.js';
 import {getLanguage, setLanguage} from '../src/i18n/locale.js';
-import {GROUPS, LIST, PIECES} from './gearbox-pieces.js';
 import {grain} from '../landing/grain.js';
 import {createStage} from './stage.js';
-import {engineGroups, IDS, nameOf, sheetOf, SYSTEMS, textOf, ways} from './systems.js';
+import {groupsOf, IDS, known, nameOf, sheetOf, SYSTEMS, textOf, WAYS} from './systems.js';
 
 const COPY = {
-  es: {title: 'Accord 1993 en 3D', skip: 'Ir a la lista de partes', back: 'Accord 1993', size: 'Cambiar el tamaño del texto', canvas: 'Modelo en 3D. Usa las flechas para girarlo y los signos más y menos para acercarlo.', name: 'Accord EX 1993', does: 'Arrástralo para girarlo. Toca una parte para saber qué hace y entrar en ella.', inSystem: 'Toca una pieza para saber qué hace.', listen: 'Escuchar', enter: n => `Entrar: ${n}`, out: 'Volver al auto completo', whole: 'Ver todo', find: 'O elige una parte', findPiece: 'O elige una pieza', none: 'Todas', views: 'Cómo verlo', full: 'Completo', cut: 'Cortado', inside: 'Por dentro', apart: 'Desarmado', gears: 'Elegir la marcha', gear: n => `Marcha ${n}`, on: 'Ver en marcha', off: 'Detener', busy: 'Armando las piezas…', flat: 'Este navegador no puede mostrar el modelo en 3D. Elige una parte para saber qué hace.', soon: 'Las piezas sueltas de esta parte todavía no están listas. Por ahora puedes verla completa o cortada.', sheet: 'Ficha de la pieza', na: 'No disponible', approx: 'aproximado', shape: 'La forma sigue los planos de Honda. Lo que ellos no miden es aproximado.', facts: {where: 'Dónde está', connects: 'Con qué se une', moves: 'Cómo se mueve', qty: 'Cantidad', kind: 'Material', size: 'Medidas', limit: 'Límite de desgaste', pn: 'Número Honda', shape: 'Modelo 3D', source: 'Fuente'}},
-  en: {title: '1993 Accord in 3D', skip: 'Go to the list of parts', back: 'Accord 1993', size: 'Change text size', canvas: '3D model. Use the arrow keys to turn it and plus and minus to zoom.', name: '1993 Accord EX', does: 'Drag to turn it. Tap a part to learn what it does and go inside.', inSystem: 'Tap a piece to learn what it does.', listen: 'Listen', enter: n => `Enter: ${n}`, out: 'Back to the whole car', whole: 'See it all', find: 'Or choose a part', findPiece: 'Or choose a piece', none: 'All', views: 'How to look at it', full: 'Whole', cut: 'Cut open', inside: 'Inside', apart: 'Taken apart', gears: 'Choose the gear', gear: n => `Gear ${n}`, on: 'See it move', off: 'Stop', busy: 'Putting the parts together…', flat: 'This browser cannot show the 3D model. Choose a part to learn what it does.', soon: 'The separate pieces of this part are not ready yet. For now you can see it whole or cut open.', sheet: 'Piece details', na: 'Not available', approx: 'approximate', shape: 'The shape follows Honda’s drawings. What they do not measure is approximate.', facts: {where: 'Where it is', connects: 'What it joins', moves: 'How it moves', qty: 'Quantity', kind: 'Material', size: 'Measurements', limit: 'Wear limit', pn: 'Honda number', shape: '3D model', source: 'Source'}},
+  es: {title: 'Accord 1993 en 3D', skip: 'Ir a la lista de partes', back: 'Accord 1993', size: 'Cambiar el tamaño del texto', canvas: 'Modelo en 3D. Usa las flechas para girarlo y los signos más y menos para acercarlo.', name: 'Accord EX 1993', does: 'Arrástralo para girarlo. Toca una parte para saber qué hace y entrar en ella.', inSystem: 'Toca una pieza para saber qué hace.', listen: 'Escuchar', enter: n => `Entrar: ${n}`, out: 'Volver al auto completo', whole: 'Ver todo', find: 'O elige una parte', findPiece: 'O elige una pieza', none: 'Todas', views: 'Cómo verlo', full: 'Completo', cut: 'Cortado', inside: 'Por dentro', apart: 'Desarmado', gears: 'Elegir la marcha', gear: n => `Marcha ${n}`, on: 'Ver en marcha', off: 'Detener', busy: 'Armando las piezas…', flat: 'Este navegador no puede mostrar el modelo en 3D. Elige una parte para saber qué hace.', sheet: 'Ficha de la pieza', na: 'No disponible', approx: 'aproximado', shape: 'La forma sigue los planos de Honda. Lo que ellos no miden es aproximado.', facts: {where: 'Dónde está', connects: 'Con qué se une', moves: 'Cómo se mueve', qty: 'Cantidad', kind: 'Material', size: 'Medidas', limit: 'Límite de desgaste', pn: 'Número Honda', shape: 'Modelo 3D', source: 'Fuente'}},
+  en: {title: '1993 Accord in 3D', skip: 'Go to the list of parts', back: 'Accord 1993', size: 'Change text size', canvas: '3D model. Use the arrow keys to turn it and plus and minus to zoom.', name: '1993 Accord EX', does: 'Drag to turn it. Tap a part to learn what it does and go inside.', inSystem: 'Tap a piece to learn what it does.', listen: 'Listen', enter: n => `Enter: ${n}`, out: 'Back to the whole car', whole: 'See it all', find: 'Or choose a part', findPiece: 'Or choose a piece', none: 'All', views: 'How to look at it', full: 'Whole', cut: 'Cut open', inside: 'Inside', apart: 'Taken apart', gears: 'Choose the gear', gear: n => `Gear ${n}`, on: 'See it move', off: 'Stop', busy: 'Putting the parts together…', flat: 'This browser cannot show the 3D model. Choose a part to learn what it does.', sheet: 'Piece details', na: 'Not available', approx: 'approximate', shape: 'The shape follows Honda’s drawings. What they do not measure is approximate.', facts: {where: 'Where it is', connects: 'What it joins', moves: 'How it moves', qty: 'Quantity', kind: 'Material', size: 'Measurements', limit: 'Wear limit', pn: 'Honda number', shape: '3D model', source: 'Source'}},
 };
 const params = new URLSearchParams(location.search);
 if (params.get('view') === 'assembly') location.replace('completo.html' + location.search); // old links to the assembly film
@@ -23,12 +21,10 @@ const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const state = {system: null, view: 'full', part: null, hint: null, running: false, gear: 0};
 let T, L, lang, stage = null;
 
-const pieces = () => state.system === 'engine' ? engineGroups(L) : state.system === 'clutch' ? GROUPS.map(([g, name]) => [name[lang], PIECES[g].map(p => [p.id, p[lang].name])]) : null;
-const known = (system, id) => system === 'engine' ? !!PART[id] : system === 'clutch' && LIST.some(p => p.id === id);
 function subject() { // what the card is about
   if (state.part) { const s = sheetOf(state.system, state.part, lang, L);return {name: s.name, does: s.does, sheet: s}; }
   const id = state.system ?? state.hint;
-  if (id) return {name: nameOf(id, lang), does: textOf(id, lang) + (SYSTEMS[id].full && state.system ? ' ' + T.inSystem : '')};
+  if (id) return {name: nameOf(id, lang), does: textOf(id, lang) + (state.system ? ' ' + T.inSystem : '')};
   return {name: T.name, does: html.classList.contains('no-3d') ? T.flat : T.does};
 }
 function facts(s) {
@@ -36,14 +32,14 @@ function facts(s) {
   $('#facts').replaceChildren(...Object.entries(rows).map(([k, v]) => { const d = document.createElement('div'), a = document.createElement('dt'), b = document.createElement('dd');a.textContent = T.facts[k];b.textContent = v || T.na;if (!v) b.className = 'na';d.append(a, b);return d; }));
 }
 function card() {
-  const it = subject(), open = ways(state.system);
+  const it = subject();
   $('#name').textContent = it.name;$('#does').textContent = it.does;$('#sheet').hidden = !it.sheet;if (it.sheet) facts(it.sheet);
   $('#out').hidden = !state.system;$('#enter').hidden = !state.hint;if (state.hint) $('#enter').textContent = T.enter(nameOf(state.hint, lang));
-  $('#whole').hidden = !state.part && !state.hint;$('#soon').hidden = open.length === 4;$('#soon').textContent = T.soon;
-  $('.find').hidden = open.length < 4 || state.system === 'body';$('#piece').value = state.part ?? state.hint ?? '';
+  $('#whole').hidden = !state.part && !state.hint;
+  $('#piece').value = state.part ?? state.hint ?? '';
   $('#run').textContent = state.running ? T.off : T.on;$('#run').hidden = !!SYSTEMS[state.system]?.still;$('.gears').hidden = state.system !== 'clutch';
-  for (const b of $$('[data-view]')) { b.setAttribute('aria-pressed', String(b.dataset.view === state.view));b.disabled = !open.includes(b.dataset.view); }
-  const ground = SYSTEMS[state.system]?.ground;html.dataset.ground = ground ? 'deep' : 'day';if (ground) html.style.setProperty('--ground', ground);drawing(state.system);
+  for (const b of $$('[data-view]')) { b.setAttribute('aria-pressed', String(b.dataset.view === state.view)); }
+  const ground = SYSTEMS[state.system]?.ground;html.dataset.ground = ground ? 'deep' : 'day';html.classList.toggle('one', !!state.part);if (ground) html.style.setProperty('--ground', ground);drawing(state.system);
   document.querySelector('meta[name=theme-color]').content = ground ?? '#cdd3d5';
 }
 // The giant outline of what is open, behind the model, as on the landing.
@@ -54,7 +50,7 @@ function drawing(system) {
   for (const [k, i] of plans) i.classList.toggle('on', k === id);
 }
 function options() {
-  const groups = pieces();$('#find').textContent = groups ? T.findPiece : T.find;
+  const groups = state.system && groupsOf(state.system, lang, L);$('#find').textContent = groups ? T.findPiece : T.find;
   $('#piece').replaceChildren(new Option(T.none, ''), ...groups ? groups.map(([name, list]) => { const g = document.createElement('optgroup');g.label = name;g.append(...list.map(([id, n]) => new Option(n, id)));return g; }) : IDS.map(id => new Option(nameOf(id, lang), id)));
 }
 function translate() {
@@ -67,7 +63,7 @@ function translate() {
   options();card();
 }
 function change(next, instant) {
-  const system = state.system;Object.assign(state, next);if (!ways(state.system).includes(state.view)) state.view = 'full';
+  const system = state.system;Object.assign(state, next);
   window.speechSynthesis?.cancel();if (system !== state.system) { state.gear = 0;options(); }card();$('main').scrollTop = 0;stage?.show(instant);
 }
 const link = system => { const u = new URL(location.href);u.search = system ? '?system=' + system : '';return u; };
@@ -121,7 +117,7 @@ grain($('.grain'));
 { // where the address says to start; links from the earlier engine page still work
   const s = params.get('system'), p = params.get('part'), v = params.get('view') === 'crank' ? 'inside' : params.get('view');
   if (IDS.includes(s)) state.system = s;else if (p && known('engine', p) || params.get('view') === 'crank') state.system = 'engine';
-  if (ways(state.system).includes(v)) state.view = v;if (known(state.system, p)) state.part = p;
+  if (WAYS.includes(v)) state.view = v;if (known(state.system, p)) state.part = p;
 }
 translate();
 requestAnimationFrame(() => setTimeout(() => {

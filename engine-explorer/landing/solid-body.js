@@ -183,15 +183,15 @@ export function buildBody(Q) {
     group('side' + T, k => {
       const arch = wheelGap(REAR_AXLE, ARCH), filler = (s, h) => side > 0 ? box(s, h, 3828, 3978, 741, 884, 26) : 99, roofline = s => s < HOUSE[1] ? rail(s) : edgeH(s);
       k.add('paint', onFlank(side, (s, h) => max(h - roofline(s) + 2, 8 - WINDOW(s, h), -max(h - edgeH(s) - 3, s - doorR(h) - GAP), 1484 - s, s - 4440, s > REAR_AXLE ? 618 - h : 281 - h, arch(s, h), -filler(s, h)), [1476, 4450], [270, 1370], fine));
-      if (side > 0) k.add('paint', onFlank(side, (s, h) => filler(s, h) + 2.6, [3820, 3986], [700, 900], {ds: 5, dh: 5})).add('dark', onFlank(side, (s, h) => filler(s, h) - 4, [3816, 3990], [690, 910], {ds: 12, dh: 12, lift: -8, thick: 1}));
-      k.add('paint', bent(run(a => on(REAR_AXLE - 381 * Math.cos(a), AXLE_H + 381 * Math.sin(a), -1), -.02, 2.16, 40), 5.5, {seg: 8, n: 90}));
+      if (side > 0) k.part('fuelLid').add('paint', onFlank(side, (s, h) => filler(s, h) + 2.6, [3820, 3986], [700, 900], {ds: 5, dh: 5})).add('dark', onFlank(side, (s, h) => filler(s, h) - 4, [3816, 3990], [690, 910], {ds: 12, dh: 12, lift: -8, thick: 1}));
+      k.part('');k.add('paint', bent(run(a => on(REAR_AXLE - 381 * Math.cos(a), AXLE_H + 381 * Math.sin(a), -1), -.02, 2.16, 40), 5.5, {seg: 8, n: 90}));
       k.add('black', bent(run(a => on(REAR_AXLE - 372 * Math.cos(a), AXLE_H + 372 * Math.sin(a), -12), -.02, Math.PI + .06, 40), 7, {seg: 8, n: 80}));
       // bright moulding over the side windows, from the front pillar to the rear one
       k.add('steel', onFlank(side, (s, h) => max(WINDOW(s, h) - 17, 9 - WINDOW(s, h), edgeH(s) + 6 - h), [1476, 3620], [850, 1370], {ds: 5 * rough, dh: 5, lift: 2.5, thick: 6}));
       // aerial on the left wing
-      if (side > 0) { const foot = on(4025, edgeH(4025) + 2, -16);k.add('black', turned(foot.clone().add(P(0, -6, 0)), UP, [[0, 14], [8, 14], [13, 9], [16, 5], [16, 0]], 28)).add('steel', turned(foot, UP, [[8, 3.4], [270, 3.4], [271, 2.6], [520, 2.6], [521, 1.8], [760, 1.8], [761, 3.4], [768, 3.4], [770, 0]], 12)); }
+      if (side > 0) { const foot = on(4025, edgeH(4025) + 2, -16);k.part('antenna');k.add('black', turned(foot.clone().add(P(0, -6, 0)), UP, [[0, 14], [8, 14], [13, 9], [16, 5], [16, 0]], 28)).add('steel', turned(foot, UP, [[8, 3.4], [270, 3.4], [271, 2.6], [520, 2.6], [521, 1.8], [760, 1.8], [761, 3.4], [768, 3.4], [770, 0]], 12)); }
       // sill
-      k.add('paint', panel((s, h) => V(s, h, side * (flank(s, max(h, 277)) - 5 - 26 * clamp((277 - h) / 81) ** 2)), (s, h) => box(s, h, 1306, 3262, 197, 274, 10), [1296, 3272, 100], [190, 280, 15], P(0, 0, side), 12));
+      k.part('');k.add('paint', panel((s, h) => V(s, h, side * (flank(s, max(h, 277)) - 5 - 26 * clamp((277 - h) / 81) ** 2)), (s, h) => box(s, h, 1306, 3262, 197, 274, 10), [1296, 3272, 100], [190, 280, 15], P(0, 0, side), 12));
       // black cover on the centre pillar, division bar of the rear glass
       k.add('black', onFlank(side, (s, h) => max(PILLAR(s, h), WINDOW(s, h) - 4, edgeH(s) + 2 - h), [2490, 2710], [870, 1350], {ds: 8, dh: 10, lift: 1, thick: 9}));
     });
@@ -213,7 +213,7 @@ export function buildBody(Q) {
       k.add('paint', onFlank(side, pad, [m0 - 20, m1 + 20], [470, 600], {ds: 12, dh: 6, lift: 8, thick: 10})).add('black', onFlank(side, (s, h) => max(box(s, h, m0, m1, 503, 562, 6), pad(s, h) + 5), [m0 - 20, m1 + 20], [495, 570], {ds: 12, dh: 3, lift: 9.5, thick: 4}));
       if (!front) return;
       // mirror: painted shell on a black foot, glass facing back
-      const z = side * 1, c = (s, h, d) => V(s, h, z * d), shell = fuse(24, limb([[c(1706, 936, 806), 34], [c(1700, 938, 850), 56], [c(1704, 938, 900), 55], [c(1716, 934, 936), 40]]), rod(c(1730, 938, 850), c(1734, 936, 915), 50, 44)), lo = c(1620, 860, 760), hi = c(1800, 1010, 990);
+      k.part('mirror' + T);const z = side * 1, c = (s, h, d) => V(s, h, z * d), shell = fuse(24, limb([[c(1706, 936, 806), 34], [c(1700, 938, 850), 56], [c(1704, 938, 900), 55], [c(1716, 934, 936), 40]]), rod(c(1730, 938, 850), c(1734, 936, 915), 50, 44)), lo = c(1620, 860, 760), hi = c(1800, 1010, 990);
       k.add('paint', cast(carve(5, shell, bar(c(1810, 938, 700), c(1810, 938, 1100), 108, 300, 2)), P(lo.x, lo.y, min(lo.z, hi.z)), P(hi.x, hi.y, max(lo.z, hi.z)), Q * 1.25));
       k.add('mirror', cast((x, y, w) => max(shell(x, y, w) + 7, Math.abs(x - (1757 - CRANK_S)) - 2), P(1750 - CRANK_S, lo.y, min(lo.z, hi.z)), P(1764 - CRANK_S, hi.y, max(lo.z, hi.z)), 3));
       k.add('black', cast(fuse(14, limb([[c(1640, 890, 756), 16], [c(1690, 896, 772), 22], [c(1716, 904, 812), 24]]), limb([[c(1606, 884, 750), 9], [c(1700, 940, 742), 9], [c(1720, 890, 756), 10]])), P(1590 - CRANK_S, 860 - CRANK_H, min(z * 720, z * 850)), P(1760 - CRANK_S, 966 - CRANK_H, max(z * 720, z * 850)), Q));

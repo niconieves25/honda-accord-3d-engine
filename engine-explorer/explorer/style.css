@@ -17,6 +17,8 @@ button,select{font:500 1.0625rem var(--sans);color:inherit;cursor:pointer}
 .skip{position:fixed;z-index:9;top:12px;left:12px;padding:14px 18px;background:var(--ink);color:#fff;transform:translateY(-200%)}.skip:focus{transform:none}
 #stage{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;outline-offset:-6px;opacity:0;transition:opacity .7s}
 .ready #stage{opacity:1}
+/* with one piece chosen, its see-through neighbours fade out before they reach the words */
+.one #stage{mask-image:linear-gradient(90deg,#0000 29vw,#000 42vw)}
 .still{display:none}
 header,main,.dock{position:relative;z-index:2;pointer-events:none}
 :is(header,.dock,.card-tools,.find) :is(a,button,select),#out,#sheet{pointer-events:auto}
@@ -37,11 +39,9 @@ select{width:100%;min-height:52px;padding:0 12px;border:2px solid var(--ink);bor
 .views{display:flex;flex-wrap:wrap}
 .views button{margin-left:-2px;border-radius:0}.views button:first-child{border-radius:4px 0 0 4px;margin:0}.views button:last-child{border-radius:0 4px 4px 0}
 :is(.views,.gears) button[aria-pressed=true]{background:var(--ink);color:var(--on)}
-.views button:disabled{color:color-mix(in srgb,var(--ink) 55%,var(--field));cursor:default}
 .gears{display:flex}.gears button{min-width:48px;min-height:52px;margin-left:-2px;border:2px solid var(--ink);background:var(--field)}.gears button:first-child{margin:0;border-radius:4px 0 0 4px}.gears button:last-child{border-radius:0 4px 4px 0}
 #busy{margin-left:auto;font-size:1.0625rem;font-weight:500}
 #out{align-self:flex-start;min-height:52px;padding:0 20px;border:2px solid var(--ink);border-radius:4px;background:var(--field)}
-#soon{margin-top:18px;font-size:1.0625rem}
 #sheet{margin-top:20px}#sheet summary{min-height:48px;display:flex;align-items:center;gap:10px;font-weight:600;font-size:1.0625rem;cursor:pointer;list-style:none}#sheet summary::-webkit-details-marker{display:none}
 #sheet summary::before{content:'';width:12px;height:12px;border:solid var(--ink);border-width:0 2.5px 2.5px 0;transform:rotate(-45deg);transition:transform .2s}#sheet[open] summary::before{transform:rotate(45deg) translate(-3px,-3px)}
 #facts{margin:0;max-height:max(9rem,calc(100svh - 46rem));overflow:auto;padding-right:14px;overscroll-behavior:contain}#facts div{padding:10px 0;border-top:1px solid color-mix(in srgb,var(--ink) 35%,#0000)}#facts dt{font-weight:600}#facts dd{margin:2px 0 0;font-size:1.0625rem;line-height:1.45;color:var(--soft);overflow-wrap:anywhere}#facts .na{font-style:italic}
@@ -58,6 +58,7 @@ select{width:100%;min-height:52px;padding:0 12px;border:2px solid var(--ink);bor
   .card,.find{width:100%}h1{font-size:clamp(2.1rem,9.5vw,4rem)}.card p{margin-top:8px}.card-tools{margin-top:14px}
   .views{width:100%;gap:4px}.views button,.views button:first-child,.views button:last-child{margin:0;border-radius:4px;flex:1 1 auto;padding:0 6px;min-height:48px;font-size:.95rem;white-space:nowrap}
   #run,.gears{flex:1}.gears button{flex:1;min-width:40px;min-height:48px}#run{min-height:48px;min-width:8rem;padding:0 10px}#busy{margin:0;width:100%}#busy:empty{display:none}#facts{max-height:none}#pins{display:none}
+  .one #stage{mask-image:linear-gradient(#000 38svh,#0000 46svh)}
   .plan{top:30%;width:calc(var(--pw,150vw) * 1.25)}
 }
 @media(max-height:620px) and (min-aspect-ratio:9/10){h1{font-size:2.25rem}.card p{margin-top:8px;font-size:1.0625rem}main{gap:14px}header{padding-block:6px}.card-tools{margin-top:12px}.card-tools button,.views button,#run,select{min-height:44px}}

@@ -38,7 +38,7 @@ export function buildSolids(onReady, car, {split = false} = {}) {
     for (const n of nodes) {
       const g = new THREE.Group();g.name = n.name;g.position.fromArray(n.at);g.quaternion.fromArray(n.turn);g.scale.fromArray(n.size);made.push(g);if (n.name) named[n.name] = g;if (n.parent >= 0) made[n.parent].add(g);
       for (const m of n.meshes) {
-        const geo = new THREE.BufferGeometry();for (const [k, s] of [['position', 3], ['normal', 3], ['uv', 2]]) geo.setAttribute(k, new THREE.BufferAttribute(m[k], s));geo.setIndex(new THREE.BufferAttribute(m.index, 1));geo.userData.near = m.near;geo.setDrawRange(0, m.near);
+        const geo = new THREE.BufferGeometry();for (const [k, s] of [['position', 3], ['normal', 3], ['uv', 2]]) geo.setAttribute(k, new THREE.BufferAttribute(m[k], s));geo.setIndex(new THREE.BufferAttribute(m.index, 1));geo.userData.near = m.near;geo.userData.pieces = m.pieces;geo.setDrawRange(0, m.near);
         const mesh = new THREE.Mesh(geo, set[m.finish]);mesh.name = m.finish;mesh.castShadow = mesh.receiveShadow = m.finish !== 'lens';g.add(mesh);
       }
     }

@@ -247,20 +247,24 @@ export function finishes(build, back) {
   for (const m of Object.values(F)) rising(m, build, back);
   return F;
 }
-/** Collects geometry per finish; `into` joins it to one mesh per finish. */
 /** set to a function while the line drawing is being traced: it is shown every piece as it is added */
 export const trace = {seen: null};
+/** Collects geometry per finish; `into` joins it to one mesh per finish. `part` names what is added after it,
+ *  so the explorer can tell the pieces inside a mesh apart; everywhere else they stay joined. */
 export class Kit {
-  constructor() { this.bins = new Map(); }
-  add(finish, ...geometry) { const list = this.bins.get(finish) ?? this.bins.set(finish, []).get(finish);list.push(...geometry.flat());if (trace.seen) for (const g of geometry.flat()) trace.seen(finish, g);return this; }
+  constructor() { this.bins = new Map();this.name = ''; }
+  part(name) { this.name = name;return this; }
+  add(finish, ...geometry) { const list = this.bins.get(finish) ?? this.bins.set(finish, []).get(finish);for (const g of geometry.flat()) { list.push([this.name, g]);trace.seen?.(finish, g); }return this; }
   /** [steel, rubber] pairs from bush() */
   bush(...args) { const [s, r] = bush(...args);return this.add('steel', s).add('rubber', r); }
   /** `origin` is where the parent sits, so shapes can be written in the coordinates of the whole corner */
   into(parent, origin = parent.position) {
     for (const [finish, list] of this.bins) {
-      const g = mergeGeometries(list.map(plain)).translate(-origin.x, -origin.y, -origin.z);for (const x of list) x.dispose();
-      const m = new THREE.Mesh(g);m.userData.finish = finish;parent.add(m);
+      const names = [...new Set(list.map(x => x[0]))], ready = names.flatMap(n => list.filter(x => x[0] === n).map(([, g]) => [n, plain(g)])), pieces = [];
+      for (const [n, g] of ready) { let p = pieces.at(-1);if (p?.name !== n) pieces.push(p = {name: n, points: 0, corners: 0});p.points += g.attributes.position.count;p.corners += g.index.count; }
+      const g = mergeGeometries(ready.map(x => x[1])).translate(-origin.x, -origin.y, -origin.z);for (const [, x] of list) x.dispose();
+      const m = new THREE.Mesh(g);m.userData.finish = finish;m.userData.pieces = pieces;parent.add(m);
     }
-    this.bins.clear();return parent;
+    this.bins.clear();this.name = '';return parent;
   }
 }
