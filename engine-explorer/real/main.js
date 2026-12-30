@@ -5,6 +5,7 @@ import {CRANK_H, CRANK_S, SIDE} from '../landing/car-lines.js';
 import {daylight} from '../landing/daylight.js';
 import {buildSolids} from '../landing/solids.js';
 import {configureStudioRenderer} from '../src/studio.js';
+import crosswalk from './place/crosswalk.webp'; // Poly Haven, CC0: https://polyhaven.com/a/crosswalk
 
 const COPY = {
   es: {title: 'Accord 1993 a la luz del día', wait: 'Preparando el carro…', failed: 'Este navegador no puede mostrar el carro en 3D.', canvas: 'Honda Accord 1993 en 3D. Arrastra o usa las flechas para mirar, y más o menos para acercarte.', views: 'Vistas', front: 'Frente', back: 'Atrás', seat: 'Al volante'},
@@ -20,9 +21,11 @@ for (const b of all('[data-language]')) b.onclick = () => speak(b.dataset.langua
 
 const at = (s, h, z) => new THREE.Vector3((s - CRANK_S) / 1000, (h - CRANK_H) / 1000, (z - SIDE) / 1000), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), still = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const EYE = at(2470, 1168, 370), PARTS = ['body', 'lamps', 'wheel', 'dash', 'seats', 'lining', 'steering', 'lines', 'hydraulics', 'exhaust', 'fuel'];
-function start() {
-  const canvas = $('#stage'), renderer = new THREE.WebGLRenderer({canvas, antialias: true, powerPreference: 'high-performance'});configureStudioRenderer(renderer);
-  const small = Math.min(innerWidth, innerHeight) < 700, scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(30, 1, .04, 1200), day = daylight(renderer, scene, {shadow: small ? 2048 : 4096});day.lamp.shadow.autoUpdate = false;
+/** how the road lies around the car: across it for the outside views, straight ahead from the driver's seat */
+const TURN = {out: -.265, seat: .13}, LIGHT = {out: 1.5, seat: 2.7};
+async function start() {
+  const canvas = $('#stage'), picture = await new THREE.TextureLoader().loadAsync(crosswalk), renderer = new THREE.WebGLRenderer({canvas, antialias: true, powerPreference: 'high-performance'});configureStudioRenderer(renderer);
+  const small = Math.min(innerWidth, innerHeight) < 700, scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(30, 1, .04, 1200), day = daylight(renderer, scene, {place: {picture, turn: TURN.out}, shadow: small ? 2048 : 4096});day.lamp.shadow.autoUpdate = false;
   let dirty = 3, ratio = small ? 2 : 1.75, seat = false, move = null, opened = false;const look = {yaw: 0, pitch: -.2}, orbit = new OrbitControls(camera, canvas);
   Object.assign(orbit, {enablePan: false, enableDamping: !still, minDistance: 2.4, maxDistance: 14, maxPolarAngle: 1.60, rotateSpeed: .6});orbit.target.copy(at(2250, 560, 0));orbit.addEventListener('change', () => { dirty = 3; });
   const solids = buildSolids((_, id) => { if (!id) { failed = true;document.body.classList.add('failed');speak(document.documentElement.lang);return; }day.lamp.shadow.needsUpdate = true;dirty = 3; }, null, {split: true});scene.add(solids.root);solids.ask(PARTS);
@@ -30,15 +33,16 @@ function start() {
     solids.update({shut: false, open: 0, plain: {body: 1, lamps: 1, fuel: 1, cooling: 0, electric: 0, cabin: 1, lining: 1}, corners: 0, wheels: 1, hydraulics: 1, drive: 0, steering: 1, off: 0, bump: () => 0, road: 0, roll: .3, steer: 0, lamps: 0, fans: 0, gauges: {rpm: 0, mph: 0}, box: {made: 0, closed: 0, apart: 0, slot: [0, 0, 0, 0, 0, 0], input: 0, wheel: 0, glow: 0, controls: true}});
     if (solids.plain.body.named.core) solids.plain.body.named.core.visible = false;if (solids.box.lines) solids.box.lines.group.visible = true;
   };
-  const VIEWS = {front: [at(-3000, 1080, 3300), 27], back: [at(7600, 1050, -3400), 28]};
+  const VIEWS = {front: [at(-3000, 1080, 3300), 27], back: [at(7600, 1050, 3600), 28]};
   /** on a narrow screen the camera stands further back, so the whole car stays in view */
   const frame = id => { const [p, fov] = VIEWS[id], far = Math.max(1, 1.45 / camera.aspect);return {p: orbit.target.clone().add(p.clone().sub(orbit.target).multiplyScalar(Math.min(far, 3.4))), fov}; };
   function show(id, now = still) {
     for (const b of all('[data-view]')) b.setAttribute('aria-pressed', b.dataset.view === id);
-    const from = {p: camera.position.clone(), q: camera.quaternion.clone(), fov: camera.fov, ex: renderer.toneMappingExposure};seat = id === 'seat';orbit.enabled = false;const to = seat ? {p: EYE.clone(), fov: camera.aspect < 1 ? 78 : 64, ex: 1.25} : {...frame(id), ex: .88}, c = camera.clone();
+    const from = {p: camera.position.clone(), q: camera.quaternion.clone(), fov: camera.fov, ex: renderer.toneMappingExposure};seat = id === 'seat';orbit.enabled = false;const to = seat ? {p: EYE.clone(), fov: camera.aspect < 1 ? 78 : 64, ex: LIGHT.seat, turn: TURN.seat} : {...frame(id), ex: LIGHT.out, turn: TURN.out}, c = camera.clone();
     if (seat) { look.yaw = 0;look.pitch = camera.aspect < 1 ? -.32 : -.22; }c.position.copy(to.p);c.lookAt(seat ? aim(to.p) : orbit.target);to.q = c.quaternion.clone();orbit.maxDistance = Math.max(14, to.p.distanceTo(orbit.target) * 1.1);
     move = {t: now ? 1 : 0, from, to, cut: !now && (seat || from.p.distanceTo(EYE) < .2)};dirty = 3;
   }
+  let faced = TURN.out;const face = v => { if (v !== faced) { faced = v;day.turn(v); } };
   const aim = p => new THREE.Vector3(-Math.cos(look.yaw) * Math.cos(look.pitch), Math.sin(look.pitch), Math.sin(look.yaw) * Math.cos(look.pitch)).add(p);
   function resize() { const w = canvas.clientWidth, h = canvas.clientHeight;renderer.setPixelRatio(Math.min(devicePixelRatio || 1, ratio));renderer.setSize(w, h, false);camera.aspect = w / h;camera.updateProjectionMatrix();dirty = 3; }
   addEventListener('resize', resize);resize();show('front', true);
@@ -54,8 +58,8 @@ function start() {
     requestAnimationFrame(draw);const dt = Math.min(.1, (now - last) / 1000);last = now;if (failed) return;if (!opened) { if (!PARTS.every(p => solids.ready[p])) return;opened = true;pose();day.lamp.shadow.needsUpdate = true;document.body.classList.remove('waiting');window.carReady = true; }
     if (move) { // into and out of the car the view fades through the doors instead of flying through them
       move.t = Math.min(1, move.t + dt / 1.2);const k = smooth(move.t), {from, to} = move;
-      if (move.cut) { const second = move.t >= .4, a = second ? to : from;canvas.style.opacity = second ? Math.min(1, (move.t - .4) / .4) : 1 - move.t / .4;camera.position.copy(a.p);camera.quaternion.copy(a.q);camera.fov = a.fov;renderer.toneMappingExposure = a.ex; }
-      else { const a = new THREE.Spherical().setFromVector3(from.p.clone().sub(orbit.target)), b = new THREE.Spherical().setFromVector3(to.p.clone().sub(orbit.target));let d = b.theta - a.theta;if (Math.abs(d) > Math.PI) d -= Math.sign(d) * 2 * Math.PI;if (seat || from.p.distanceTo(EYE) < .2) camera.position.copy(to.p);else camera.position.setFromSpherical(new THREE.Spherical(a.radius + (b.radius - a.radius) * k, a.phi + (b.phi - a.phi) * k, a.theta + d * k)).add(orbit.target);camera.lookAt(seat ? aim(EYE) : orbit.target);camera.fov = from.fov + (to.fov - from.fov) * k;renderer.toneMappingExposure = from.ex + (to.ex - from.ex) * k; }
+      if (move.cut) { const second = move.t >= .4, a = second ? to : from;canvas.style.opacity = second ? Math.min(1, (move.t - .4) / .4) : 1 - move.t / .4;camera.position.copy(a.p);camera.quaternion.copy(a.q);camera.fov = a.fov;renderer.toneMappingExposure = a.ex;if (second || move.t === 1) face(to.turn); }
+      else { const a = new THREE.Spherical().setFromVector3(from.p.clone().sub(orbit.target)), b = new THREE.Spherical().setFromVector3(to.p.clone().sub(orbit.target));let d = b.theta - a.theta;if (Math.abs(d) > Math.PI) d -= Math.sign(d) * 2 * Math.PI;if (seat || from.p.distanceTo(EYE) < .2) camera.position.copy(to.p);else camera.position.setFromSpherical(new THREE.Spherical(a.radius + (b.radius - a.radius) * k, a.phi + (b.phi - a.phi) * k, a.theta + d * k)).add(orbit.target);camera.lookAt(seat ? aim(EYE) : orbit.target);camera.fov = from.fov + (to.fov - from.fov) * k;renderer.toneMappingExposure = from.ex + (to.ex - from.ex) * k;face(to.turn); }
       camera.updateProjectionMatrix();dirty = 3;if (move.t === 1) { move = null;canvas.style.opacity = '';orbit.enabled = !seat; }
     } else if (seat) { camera.position.copy(EYE);camera.lookAt(aim(EYE)); } else orbit.update();
     if (dirty <= 0) { slow = 0;return; }dirty--;renderer.render(scene, camera);times.push(dt);if (times.length > 240) times.shift();
@@ -64,4 +68,4 @@ function start() {
   requestAnimationFrame(draw);
   window.realCar = {show, times, turn, renderer, camera, orbit, wake: () => { dirty = 3; }, get ratio() { return ratio; }};
 }
-try { start(); } catch (e) { console.error(e);failed = true;document.body.classList.add('failed');speak(document.documentElement.lang); }
+start().catch(e => { console.error(e);failed = true;document.body.classList.add('failed');speak(document.documentElement.lang); });

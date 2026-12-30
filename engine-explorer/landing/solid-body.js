@@ -99,7 +99,7 @@ export function buildBody(Q) {
   // ---- cowl: the black grille between hood and glass
   group('cowl', k => {
     const base = z => { const u = min(1, Math.abs(z) / 744);return 1236 + 234 * u ** 2.2; };
-    k.add('black', panel((z, s) => V(s, lid(min(s, 1250), z) - 9 - 5 * Math.abs(Math.sin(s * .16)), z), (z, s) => max(bonnetRear(z) - 10 - s, s - base(z) - 14, Math.abs(z) - 712), [-716, 716, 90], [1150, 1480, 66], UP, 10), bridge(z => V(base(z) - 6, lid(min(base(z) - 6, 1250), z) - 22, z), z => V(...screen('front', z / 744, .01)).add(P(4, -6, 0)), [-738, 738, 60]));
+    k.add('black', panel((z, s) => { const a = bonnetRear(z), foot = screen('front', z / 744, .01), q = clamp((s - a) / (foot[0] - a));return V(s, mix(lid(min(a, 1250), z) - 10, foot[1] - 7, q) - 5 * Math.abs(Math.sin(s * .16)) * clamp((690 - Math.abs(z)) / 60), z); }, (z, s) => max(bonnetRear(z) - 10 - s, s - base(z) - 14, Math.abs(z) - 704), [-716, 716, 90], [1150, 1480, 66], UP, 10), bridge(z => V(base(z) - 6, screen('front', z / 744, .01)[1] - 14, z), z => V(...screen('front', z / 744, .01)).add(P(4, -6, 0)), [-700, 700, 60]));
   });
   // ---- windscreen and rear window: glass, black border, bright moulding
   for (const which of ['front', 'rear']) group('glass' + which, k => {
@@ -165,7 +165,7 @@ export function buildBody(Q) {
     // one slim bright bar carries the H, with dark slats well behind it
     for (const h of [602, 617, 632]) k.add('trim', bent([-312, -160, 0, 160, 312].map(z => at(z, h, 10)), 3.4, {seg: 8, n: 30}));
     k.add('chrome', ...badge((x, y) => at(-x, 616 + y, -4), 58, 2.6));
-    k.add('paint', bridge(z => V(...wrap('lamps', along('lamps', z), Math.abs(z) < 332 ? 657 : lampTop(z) + 3)).add(P(3, 0, 0)), z => V(bonnetFront(z) + 12, lid(bonnetFront(z) + 12, z) - 3, z), [-764, 764, 120]));
+    k.add('paint', bridge(z => V(...wrap('lamps', along('lamps', z), Math.abs(z) < 332 ? 657 : lampTop(z) + 3)).add(P(3, 0, 0)), z => { const a = Math.abs(z);if (a < 712) return V(bonnetFront(z) + 12, lid(bonnetFront(z) + 12, z) - 3, z);let lo = 660, hi = edgeH(300) - 2;for (let i = 0; i < 16; i++) { const m = (lo + hi) / 2;if (flank(300, m) > a) lo = m;else hi = m; }return V(300, lo - 2, z); }, [-764, 764, 240]));
   });
 
   for (const side of [1, -1]) {
@@ -212,9 +212,9 @@ export function buildBody(Q) {
       k.add('paint', onFlank(side, pad, [m0 - 20, m1 + 20], [470, 600], {ds: 12, dh: 6, lift: 8, thick: 10})).add('black', onFlank(side, (s, h) => max(box(s, h, m0, m1, 517, 555, 5), pad(s, h) + 4), [m0 - 20, m1 + 20], [495, 570], {ds: 12, dh: 2.5, lift: 14, thick: 8}));
       if (!front) return;
       // mirror: painted shell on a black foot, glass facing back
-      k.part('mirror' + T);const z = side * 1, c = (s, h, d) => V(s, h, z * d), shell = fuse(34, bar(c(1722, 942, 800), c(1728, 938, 972), 76, 122, 36), limb([[c(1700, 938, 822), 46], [c(1690, 938, 880), 50], [c(1706, 935, 936), 42]])), lo = c(1610, 860, 756), hi = c(1800, 1020, 1000);
-      k.add('paint', cast(carve(5, shell, bar(c(1802, 941, 812), c(1802, 938, 962), 100, 98, 26)), P(lo.x, lo.y, min(lo.z, hi.z)), P(hi.x, hi.y, max(lo.z, hi.z)), min(3, Q)));
-      k.add('mirror', panel((q, h) => c(1754.5 + ((q - 887) / 75) ** 2 * 1.2, h, q), (q, h) => box(q, h, 811, 963, 891, 988, 27), [806, 968, 24], [886, 994, 16], P(1, 0, 0), 1)).add('dark', panel((q, h) => c(1753.4, h, q), (q, h) => box(q, h, 809, 965, 889, 990, 28), [806, 968, 12], [886, 994, 8], P(1, 0, 0), 1));
+      k.part('mirror' + T);const z = side * 1, c = (s, h, d) => V(s, h, z * d), shell = fuse(34, bar(c(1722, 942, 800), c(1728, 938, 972), 76, 122, 36), bar(c(1702, 938, 806), c(1706, 935, 958), 94, 94, 45)), lo = c(1610, 860, 756), hi = c(1800, 1020, 1000);
+      k.add('paint', cast(carve(5, shell, bar(c(1802, 941, 812), c(1802, 938, 962), 164, 98, 26)), P(lo.x, lo.y, min(lo.z, hi.z)), P(hi.x, hi.y, max(lo.z, hi.z)), min(3, Q)));
+      k.add('mirror', panel((q, h) => c(1741 + (q - 887) * .2 - (h - 938) * .13 + ((q - 887) / 75) ** 2 * 1.2, h, q), (q, h) => box(q, h, 811, 963, 891, 988, 27), [806, 968, 24], [886, 994, 16], P(1, 0, 0), 1)).add('dark', panel((q, h) => c(1739.6 + (q - 887) * .2 - (h - 938) * .13, h, q), (q, h) => box(q, h, 809, 965, 889, 990, 28), [806, 968, 12], [886, 994, 8], P(1, 0, 0), 1));
       k.add('black', cast(fuse(14, limb([[c(1640, 890, 756), 16], [c(1690, 896, 772), 22], [c(1716, 904, 812), 24]]), limb([[c(1606, 884, 750), 9], [c(1700, 940, 742), 9], [c(1720, 890, 756), 10]])), P(1590 - CRANK_S, 860 - CRANK_H, min(z * 720, z * 850)), P(1760 - CRANK_S, 966 - CRANK_H, max(z * 720, z * 850)), Q));
     });
     // ---- mud flaps behind the wheels
@@ -223,7 +223,7 @@ export function buildBody(Q) {
     group('liner' + T, k => { for (const axle of [FRONT_AXLE, REAR_AXLE]) { const zs = [470, 560, 700, 806];k.add('dark', panel((a, z) => V(axle - 375 * Math.cos(a), AXLE_H + 375 * Math.sin(a), side * z), () => -1, [-.05, Math.PI + .05, 40], [zs[0], zs[3], 4], P(0, 0, 0), 2), panel((x, h) => V(axle + x, h, side * 470), (x, h) => max(Math.hypot(x, h - AXLE_H) - 377, 240 - h), [-381, 381, 30], [236, 680, 24], P(0, 0, side), 2)); } });
   }
   // ---- floor and the dark inside, so nothing shows through the arches or the glass
-  group('floor', k => k.add('dark', block(V(380, 270, 0), 360, 8, 1000, 3), block(V(2300, 226, 0), 1960, 14, 1580, 5), block(V(4290, 300, 0), 380, 8, 1360, 3), block(V(4540, 300, 0), 160, 8, 1040, 3)));
+  group('floor', k => k.add('dark', block(V(312, 268, 0), 270, 8, 1060, 3), block(V(425, 266, 0), 270, 8, 1480, 3), block(V(2300, 226, 0), 1960, 14, 1580, 5), block(V(4290, 300, 0), 380, 8, 1360, 3), block(V(4540, 300, 0), 160, 8, 1040, 3)));
   group('core', k => k.add('dark', ...[1, -1].map(q => onFlank(q, (s, h) => max(1310 - s, s - 3500, 281 - h, h - edgeH(s) + 14, wheelGap(REAR_AXLE, ARCH - 4)(s, h), wheelGap(FRONT_AXLE, ARCH - 4)(s, h)), [1300, 3510], [270, 900], {ds: 40, dh: 24, lift: -24, thick: 1})), block(V(2330, 560, 0), 1780, 12, 1380, 5), block(V(3960, 420, 0), 900, 330, 900, 30), block(V(1300, 500, 0), 20, 480, 1380, 5), block(V(330, 440, 0), 30, 330, 1000, 5)));
   return root;
 }

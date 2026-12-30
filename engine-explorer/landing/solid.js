@@ -231,7 +231,7 @@ export function finishes(build, back) {
     tank: std('#8b8f93', .44, .55, {bumpMap: grain, bumpScale: .3}), // painted sheet steel
     rubber: std('#34373a', .78, 0),
     plastic: std('#dcd6c4', .5, 0),
-    leather: std('#27282b', .5, 0, close(1.7, .11)),
+    leather: std('#27282b', .5, 0, close(1.0, .05)),
     tyre: std('#26272a', .92, 0, {defines: does('TREAD')}),
     resin: std('#6c7073', .56, .04), // moulded boxes and ducts
     black: std('#202225', .5, 0, {side: THREE.DoubleSide}),
@@ -240,9 +240,9 @@ export function finishes(build, back) {
     lens: std('#0b0d0e', .05, 0, {transparent: true, opacity: .10, depthWrite: false, premultipliedAlpha: true, defines: {STANDARD: '', CLEAR: '', FLUTES: '15.0'}}), milk: std('#dcdcd8', .42, 0), reflector: std('#dfe3e5', .1, 1, {side: THREE.DoubleSide, defines: does('FLUTES', '26.0')}), bulb: std('#fffdf4', .2, 0, {emissive: '#fff0cf', emissiveIntensity: 0}),
     lining: std('#4a4540', .95, .05),
     // Interior: moulded pad and panels, seat cloth, carpet, roof lining, and what lights up on the dashboard.
-    trim: std('#414346', .66, 0, close(1.9, .12)), panel: std('#484a4e', .64, 0, close(1.9, .11)), lining2: std('#85878a', .8, 0, close(1.9, .08)),
-    fabric: std('#7f8288', .97, 0, {defines: does('WEAVE', '1.5')}), weave: std('#8f9298', .97, 0, {defines: does('WEAVE', '1.5')}), carpet: std('#3b3d41', 1, 0, {defines: does('PILE')}), mat: std('#43454a', 1, 0, {defines: does('PILE')}), ceiling: std('#a9aaab', .95, 0, close(1.9, .08)),
-    dark: std('#0c0d0e', .5, 0, {side: THREE.DoubleSide}), mirror: std('#aeb8bd', .04, 1), glow: std('#efe6d4', .5, 0, {emissive: '#ffe2b0', emissiveIntensity: 0}), screen: std('#7be0c4', .5, 0, {emissive: '#55e8c0', emissiveIntensity: .4}), needle: std('#f3efe4', .5, 0, {emissive: '#fff3dc', emissiveIntensity: .3}),
+    trim: std('#414346', .66, 0, close(1.3, .07)), panel: std('#484a4e', .64, 0, close(1.3, .07)), lining2: std('#74767a', .8, 0, close(1.3, .05)),
+    fabric: std('#7f8288', .97, 0, {defines: does('WEAVE', '1.5')}), weave: std('#8f9298', .97, 0, {defines: does('WEAVE', '1.5')}), carpet: std('#3b3d41', 1, 0, {defines: does('PILE')}), mat: std('#43454a', 1, 0, {defines: does('PILE')}), ceiling: std('#a9aaab', .95, 0, close(1.3, .05)),
+    dark: std('#0c0d0e', .5, 0, {side: THREE.DoubleSide}), mirror: std('#c4cacc', .02, 1, {defines: does('OUTSIDE')}), glow: std('#efe6d4', .5, 0, {emissive: '#ffe2b0', emissiveIntensity: 0}), screen: std('#7be0c4', .5, 0, {emissive: '#55e8c0', emissiveIntensity: .4}), needle: std('#f3efe4', .5, 0, {emissive: '#fff3dc', emissiveIntensity: .3}),
     wheel: std('#c9c4ba', .34, .78),
     // Bodywork: flakes under clear lacquer, and lightly tinted glass that shows the cabin behind its reflections.
     paint: lacquered('#5a0a20', .36, .62, {side: THREE.DoubleSide, defines: {STANDARD: '', PHYSICAL: '', FLAKES: '', OUTSIDE: ''}}),

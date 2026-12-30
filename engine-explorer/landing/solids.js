@@ -23,14 +23,14 @@ export function stand(mesh, material, place) {
   material.stencilWrite = place !== 'free';material.stencilRef = 1;
   material.stencilFunc = place === 'back' ? THREE.NotEqualStencilFunc : THREE.AlwaysStencilFunc;material.stencilZPass = place === 'front' ? THREE.ReplaceStencilOp : THREE.KeepStencilOp;
 }
-/** split: the explorer's gearbox, whose clutch housing and controls answer on their own */
-export function buildSolids(onReady, car, {split = false} = {}) {
+/** split: the explorer's gearbox, whose clutch housing and controls answer on their own; detail: a finer step in mm, for still images */
+export function buildSolids(onReady, car, {split = false, detail = 0} = {}) {
   const root = new THREE.Group(), rise = {value: -9}, rollOff = {value: -9}, back = Object.fromEntries(['box', 'corners', 'wheels', 'drive', 'steering', ...Object.keys(PLAIN)].map(id => [id, {value: 0}])), F = finishes(rise, back.corners), W = finishes(rollOff, back.wheels);
   const boxRise = {value: 9}, caseRise = {value: 9}, B = finishes(boxRise, back.box), C = finishes(caseRise, back.box), box = {}, pairs = [];
   const driveRise = {value: 9}, steerRise = {value: 9}, D = finishes(driveRise, back.drive), S = finishes(steerRise, back.steering), chassis = new THREE.Group();chassis.position.z = -SIDE;root.add(chassis);
   const bellRise = split ? {value: 9} : boxRise, lineRise = split ? {value: 9} : steerRise, E = split ? finishes(bellRise, back.box) : B, N = split ? finishes(lineRise, back.box) : S;
   root.scale.setScalar(.001);root.visible = false;
-  const corners = [], wheels = [], ready = {}, small = Math.min(innerWidth, innerHeight) < 700, Q = small ? 5 : 3.2;
+  const corners = [], wheels = [], ready = {}, small = Math.min(innerWidth, innerHeight) < 700, Q = detail || (small ? 5 : 3.2);
   const plain = Object.fromEntries(Object.entries(PLAIN).map(([id, p]) => { const at = {value: 9};return [id, {...p, at, set: finishes(at, back[id]), groups: [], named: {}}]; }));
   let dials = null, hydraulics = null, drive = null, steering = null;
   const unpack = (nodes, set) => {

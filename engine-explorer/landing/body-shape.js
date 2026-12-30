@@ -22,6 +22,9 @@ export function curve(points) {
   };
 }
 
+/** the same curve with its bends spread over 2r, so a reflection runs across it without a break */
+const soften = (f, a, b, r, step = 10) => curve(Array.from({length: Math.round((b - a) / step) + 1}, (_, i) => { const x = a + i * step;let sum = 0;for (let j = -8; j <= 8; j++) sum += f(Math.min(b, Math.max(a, x + j / 8 * r))) * (9 - Math.abs(j));return [x, sum / 81]; }));
+
 export const FRONT_AXLE = 925, REAR_AXLE = 3645, AXLE_H = 304, ARCH = 378;
 /** silhouette along the centre line: bonnet, windscreen, roof, rear window, boot */
 export const top = curve([[106, 654], [135, 689], [200, 714], [384, 767], [670, 814], [955, 846], [1173, 877], [1236, 889], [1262, 902], [1985, 1317], [2010, 1329], [2127, 1350], [2318, 1374], [2808, 1391], [3135, 1386], [3462, 1363], [3515, 1342], [3540, 1328], [4105, 1016], [4135, 1002], [4580, 968], [4606, 950], [4615, 915]]);
@@ -33,7 +36,7 @@ const creaseAt = curve([[270, 640], [400, 690], [955, 746], [1480, 772], [2550, 
 export const crease = s => Math.min(creaseAt(s), edgeH(s) - 14);
 const width = curve([[0, 330], [33, 420], [75, 560], [134, 690], [206, 783], [300, 808], [430, 824], [870, 850], [1400, 842], [3700, 842], [4030, 826], [4466, 800], [4560, 783], [4631, 745], [4704, 560]]);
 /** how the flank tucks in above and below its widest line */
-export const tuck = curve([[190, .915], [290, .958], [400, .988], [560, 1], [640, 1], [760, .965], [850, .94]]);
+export const tuck = soften(curve([[190, .915], [290, .958], [400, .988], [560, 1], [640, 1], [760, .965], [850, .94]]), 190, 850, 70);
 /** half width of the lower body */
 export function sideZ(s, h) {
   const c = crease(s), e = edgeH(s);if (h <= c) return width(s) * tuck(h);

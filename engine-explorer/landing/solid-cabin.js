@@ -150,7 +150,7 @@ export function buildSeats(Q) {
   // Carpet: toe board, footwells, tunnel, step up to the rear seat; mats on top.
   k.part('carpet');const floor = (s, z) => { const toe = Math.max(0, 1580 - s), heel = Math.min(1, Math.max(0, (s - 2930) / 90)), side = Math.max(0, Math.abs(z) - 640) / 60;return 250 + toe * 1.7 + 104 * Math.exp(-((z / 150) ** 4)) * (1 - toe / 400) + 90 * heel * heel * (3 - 2 * heel) + 60 * side * side; };
   k.add('carpet', sheet((u, v) => { const s = mix(1400, 3060, u), z = mix(700, -700, v);return V(s, floor(s, z), z); }, 60, 48, 8));
-  k.add('carpet', sheet((u, v) => V(1404, mix(520, 890, v), mix(690, -690, u)), 4, 2, 6)); // bulkhead
+  k.add('carpet', sheet((u, v) => V(1404, mix(520, 846, v), mix(690, -690, u)), 4, 2, 6)); // bulkhead
   for (const s of [1, -1]) k.add('panel', sheet((u, v) => V(mix(1400, 3060, s > 0 ? v : 1 - v), 300 + 24 * Math.sin(u * 2.4), s * mix(684, 768, u)), 6, 24, 4)); // sill covers
   k.part('mats');for (const s of [1, -1]) for (const [a, b] of [[1610, 2080], [2660, 2930]]) k.add('mat', sheet((u, v) => { const q = mix(a, b, u), z = s > 0 ? mix(590, 180, v) : mix(-180, -590, v);return V(q, floor(q, z) + 8, z); }, 8, 8, 6));
   k.into(root, O);return root;
@@ -175,7 +175,7 @@ export function buildLining(Q) {
     // Pillar covers follow the inside of the body.
     k.part('pillars');const inner = (q, n, d) => { const [z, h] = skin(q, n), [z1, h1] = skin(q, Math.min(.99, n + .01)), l = Math.hypot(z1 - z, h1 - h) || 1;return V(q, h - Math.abs(z1 - z) / l * d, s * (z - Math.abs(h1 - h) / l * d)); };
     const cover = (f, nu = 24, nv = 6) => sheet(s > 0 ? f : (u, v) => f(u, 1 - v), nu, nv, 5), glass = q => q < 1560 ? .62 : mix(.6, .455, Math.min(1, (q - 1560) / 515));
-    k.add('lining2', cover((u, v) => { const q = mix(1450, 3060, u);return inner(q, mix(.395, glass(q) + .004, v), 3 + 19 * Math.sin(v * Math.PI) ** .6); }, 150, 18), cover((u, v) => inner(mix(2404, 2500, u) + 14 * v, mix(.455, .65, v), 34 + 14 * Math.sin(u * Math.PI)), 8, 12), cover((u, v) => { const q = mix(3040, 3700, u), g = q < 3390 ? mix(.455, .56, (q - 3040) / 350) : Math.min(.655, mix(.56, .655, (q - 3390) / 90));return inner(q, mix(.428, g, v), 34 + 8 * Math.sin(v * Math.PI)); }, 24, 8));
+    k.add('lining2', cover((u, v) => { const q = mix(1500, 3060, u);return inner(q, mix(.395, glass(q) + .004, v), 14 + 14 * Math.sin(v * Math.PI) ** .6); }, 150, 18), cover((u, v) => inner(mix(2404, 2500, u) + 14 * v, mix(.455, .65, v), 34 + 14 * Math.sin(u * Math.PI)), 8, 12), cover((u, v) => { const q = mix(3040, 3700, u), g = q < 3390 ? mix(.455, .56, (q - 3040) / 350) : Math.min(.655, mix(.56, .655, (q - 3390) / 90));return inner(q, mix(.428, g, v), 34 + 8 * Math.sin(v * Math.PI)); }, 24, 8));
     k.add('panel', block(V(2452, 580, s * 742), 92, 620, 22, 8));
     // Sun visors, grab handles.
     k.part('visors');k.add('ceiling', cast(bar(V(2108, 1304, s * 205), V(2108, 1282, s * 505), 158, 16, 7, P(-.12, 1, 0)), V(2016, 1258, Math.min(s * 195, s * 515)), V(2200, 1326, Math.max(s * 195, s * 515)), 3.4)).add('chrome', bent([V(2040, 1296, s * 196), V(2040, 1274, s * 518), V(2030, 1278, s * 536)], 4));
@@ -186,6 +186,6 @@ export function buildLining(Q) {
   k.add('ceiling', sheet((u, v) => { const q = mix(1996, 3480, u);const e = Math.abs(v * 2 - 1);return roof(q, mix(-1, 1, v) * (skin(q, .43)[0] - 8), 6 + 34 * Math.min(1, (1 - e) * 9, u * 14, (1 - u) * 14) ** .5); }, 60, 48, 8));
   k.add('ceiling', sheet((u, v) => roof(mix(2150, 2500, u), mix(-380, 380, v), 50), 10, 14, 5)).add('black', bent([[2140, -390], [2510, -390], [2510, 390], [2140, 390]].map(([q, z]) => roof(q, z, 50)), 6, {closed: true, tension: .08, n: 120, seg: 8}));
   k.part('mapLight');k.add('ceiling', block(roof(2050, 0, 50), 104, 20, 150, 9)).add('milk', block(roof(2056, 0, 60), 50, 5, 104, 2)).add('black', block(roof(2012, 0, 60), 12, 6, 40, 2));
-  k.part('mirrorIn');k.add('black', cast(fuse(8, bar(V(1980, 1226, -118), V(1980, 1226, 118), 34, 66, 14), limb([[V(1966, 1234, 0), 11], [V(1954, 1262, 0), 9], [V(1996, 1304, 0), 16]])), V(1930, 1186, -128), V(2016, 1326, 128), 3)).add('mirror', plate([[-106, -24], [106, -24], [112, -14], [112, 14], [106, 24], [-106, 24], [-112, 14], [-112, -14]], [], 2, {at: V(1998.5, 1226, 0), u: P(0, 0, -1), v: Y}));
+  k.part('mirrorIn');k.add('black', cast(fuse(8, bar(V(2018, 1226, -112), V(1942, 1226, 112), 34, 66, 14, P(.08, .997, .024)), limb([[V(1966, 1234, 0), 11], [V(1954, 1262, 0), 9], [V(1996, 1304, 0), 16]])), V(1914, 1186, -128), V(2050, 1326, 128), 2.4)).add('mirror', plate([[-106, -24], [106, -24], [112, -14], [112, 14], [106, 24], [-106, 24], [-112, 14], [-112, -14]], [], 2, {at: V(1997.6, 1226, 6), u: P(.326, 0, -.945), v: P(.08, .997, .024)}));
   k.into(root, O);return root;
 }

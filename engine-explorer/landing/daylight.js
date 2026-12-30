@@ -1,5 +1,6 @@
 // The car outdoors: a clear day on pale concrete, the light and surroundings of a real photograph of a car.
-// Shared by any page that wants it; nothing is downloaded, the sky, trees and ground are worked out in shaders.
+// Shared by any page that wants it. Given a photographed place (a 360-degree picture made by studio/place.py), the car
+// stands on that road and reflects it; without one, the sky, trees and ground are worked out in shaders.
 import * as THREE from 'three';
 import {UNDER, world} from './surface.js';
 
@@ -28,8 +29,19 @@ const GROUND = `vec3 floorColour(vec2 p) { vec2 q = mat2(.94, .34, -.34, .94) * 
   float stripe = smoothstep(.055 + px, .05, abs(mod(q.x + 4.7, 5.6) - 2.8)) * smoothstep(3.5, 3.45, abs(q.y - 6.6));c = mix(c, vec3(.74, .72, .67), stripe * (.45 + .4 * mid));
   return c; }`;
 
-/** options: `sun` [toward x, up, toward z]; `shadow` pixels of the shadow map; `ground: false` for the light alone */
-export function daylight(renderer, scene, {sun = [-.42, .74, .62], shadow = 2048, ground = true, strength = 1, y = -.33} = {}) {
+// The photograph: which way each part of it lies, and its light, stored as sqrt(L / (1 + L)).
+const PHOTO = `uniform sampler2D uPhoto;uniform float uTurn;
+vec3 photo(vec3 d, float soft) { float a = atan(d.z, d.x) / 6.2831853 + .5 + uTurn;vec2 t = vec2(a, asin(clamp(d.y, -1., 1.)) / 3.14159265 + .5), s = vec2(4096., 2048.), p = t * s - .5, i = floor(p), f = p - i;
+  vec2 w0 = f * (-.5 + f * (1. - .5 * f)), w1 = 1. + f * f * (-2.5 + 1.5 * f), w2 = f * (.5 + f * (2. - 1.5 * f)), w3 = f * f * (-.5 + .5 * f), w12 = w1 + w2, o = w2 / w12;
+  vec2 a0 = (i - .5) / s, a1 = (i + .5 + o) / s, a2 = (i + 2.5) / s;
+  vec3 c = soft > 0. ? textureLod(uPhoto, t, soft).rgb : (textureLod(uPhoto, vec2(a1.x, a0.y), 0.).rgb * w12.x * w0.y + textureLod(uPhoto, vec2(a0.x, a1.y), 0.).rgb * w0.x * w12.y + textureLod(uPhoto, a1, 0.).rgb * w12.x * w12.y + textureLod(uPhoto, vec2(a2.x, a1.y), 0.).rgb * w3.x * w12.y + textureLod(uPhoto, vec2(a1.x, a2.y), 0.).rgb * w12.x * w3.y) / (w12.x * w0.y + w0.x * w12.y + w12.x * w12.y + w3.x * w12.y + w12.x * w3.y);
+  c = clamp(c, 0., .966);c *= c;return c / (1. - c); }`;
+/** what studio/place.py measured in the photograph: the sun's light and where it stands (turns, radians) */
+const CROSSWALK = {lamp: [3.64, 3.23, 2.49], at: .6004, high: .6697, eye: 1.7, shade: [.227, .303, .409]};
+
+/** options: `place` {picture: texture, turn}, the photograph to stand in; `sun` [toward x, up, toward z]; `shadow` pixels of the shadow map; `ground: false` for the light alone */
+export function daylight(renderer, scene, {sun = [-.42, .74, .62], shadow = 2048, ground = true, strength = 1, y = -.33, place = null} = {}) {
+  if (place) return photographed(renderer, scene, place, {shadow, y});
   world.on.value = 1;world.sun.value.set(...sun).normalize();world.ground.value = y;const group = new THREE.Group();group.name = 'daylight';scene.add(group);
   const dome = (disc, soft) => new THREE.Mesh(new THREE.SphereGeometry(400, 64, 40), new THREE.ShaderMaterial({side: THREE.BackSide, depthWrite: false, toneMapped: true, uniforms: {uSun: world.sun, uSoft: {value: soft}, uDisc: {value: disc}},
     vertexShader: 'varying vec3 d;void main() { d = position;gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
@@ -52,4 +64,34 @@ export function daylight(renderer, scene, {sun = [-.42, .74, .62], shadow = 2048
     const floor = new THREE.Mesh(new THREE.CircleGeometry(390, 72).rotateX(-Math.PI / 2), m);floor.position.y = y;floor.receiveShadow = true;group.add(floor);
   }
   return {group, lamp, back, dispose() { world.on.value = 0;target.dispose();lamp.shadow.map?.dispose();scene.remove(group);scene.environment = null;group.traverse(o => { o.geometry?.dispose();o.material?.dispose(); }); }};
+}
+
+function photographed(renderer, scene, {picture, turn = 0}, {shadow, y}) {
+  const P = CROSSWALK, group = new THREE.Group(), photo = {value: picture}, turned = {value: turn};group.name = 'daylight';scene.add(group);world.on.value = 1;world.ground.value = y;
+  Object.assign(picture, {colorSpace: THREE.NoColorSpace, wrapS: THREE.RepeatWrapping, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: true});picture.needsUpdate = true;
+  const dome = soft => new THREE.Mesh(new THREE.SphereGeometry(400, 64, 40), new THREE.ShaderMaterial({side: THREE.BackSide, depthWrite: false, uniforms: {uPhoto: photo, uTurn: turned, uSoft: {value: soft}},
+    vertexShader: 'varying vec3 d;void main() { d = position;gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+    fragmentShader: `varying vec3 d;uniform float uSoft;${PHOTO}void main() { gl_FragColor = vec4(photo(normalize(d), uSoft), 1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}`}));
+  const back = dome(0), room = new THREE.Scene(), pm = new THREE.PMREMGenerator(renderer);back.renderOrder = -5;group.add(back);room.add(dome(.5));let target = null;
+  const lamp = new THREE.DirectionalLight(new THREE.Color(...P.lamp).multiplyScalar(1 / P.lamp[0]), P.lamp[0]);lamp.castShadow = true;lamp.target.position.set(1.55, .1, -.13);
+  Object.assign(lamp.shadow.camera, {left: -3.1, right: 3.1, top: 2.5, bottom: -2.5, near: 1, far: 13});lamp.shadow.mapSize.set(shadow, shadow);lamp.shadow.bias = -.0003;lamp.shadow.normalBias = .012;lamp.shadow.radius = 2.6;group.add(lamp, lamp.target);
+  // The photographed road, laid flat: it already holds its own light, so the car only takes light away from it.
+  const m = new THREE.ShadowMaterial();
+  m.onBeforeCompile = s => {
+    Object.assign(s.uniforms, {uPhoto: photo, uTurn: turned, uEye: {value: new THREE.Vector3(1.55, y + P.eye, -.13)}, uShade: {value: new THREE.Vector3(...P.shade)}});
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vAt;').replace('#include <project_vertex>', '#include <project_vertex>\nvAt = (modelMatrix * vec4(transformed, 1.)).xyz;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vAt;uniform vec3 uEye, uShade;${NOISE}${UNDER}${PHOTO}`).replace(/gl_FragColor = vec4\( color[^;]*;/, `
+      vec3 way = normalize(vAt - uEye);vec2 q = vAt.xz;float px = length(fwidth(q)), near = smoothstep(16., 5., length(q - uEye.xz));
+      vec3 c = photo(way, 0.);float grit = mix(noise(q * 210.), .5, smoothstep(.002, .010, px)) * .55 + mix(noise(q * 83. + 7.), .5, smoothstep(.005, .025, px)) * .45;c *= 1. + near * (grit - .5) * 1.1;
+      float hid = 1. - carHides(q), lit = getShadowMask() * smoothstep(.0, .35, hid);gl_FragColor = vec4(c * (uShade * (.05 + .95 * hid * sqrt(hid)) + (1. - uShade) * lit), 1.);`);
+  };
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(60, 72).rotateX(-Math.PI / 2).translate(1.55, 0, -.13), m);floor.position.y = y;floor.receiveShadow = true;floor.renderOrder = -4;group.add(floor);
+  const day = {group, lamp, back, photographed: true,
+    /** turns the whole place around the car, sun and reflections included */
+    turn(v) {
+      turned.value = v;const a = (P.at - .5 - v) * 2 * Math.PI, c = Math.cos(P.high);world.sun.value.set(c * Math.cos(a), Math.sin(P.high), c * Math.sin(a));lamp.position.copy(lamp.target.position).addScaledVector(world.sun.value, 7);
+      const next = pm.fromScene(room, 0, .1, 1000, {size: 512});scene.environment = next.texture;scene.environmentIntensity = 1;target?.dispose();target = next;lamp.shadow.needsUpdate = true;
+    },
+    dispose() { world.on.value = 0;target.dispose();pm.dispose();picture.dispose();lamp.shadow.map?.dispose();scene.remove(group);scene.environment = null;group.traverse(o => { o.geometry?.dispose();o.material?.dispose(); }); }};
+  day.turn(turn);return day;
 }

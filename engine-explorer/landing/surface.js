@@ -96,7 +96,7 @@ if (uOn > 0.) { vec3 wn = inverseTransformDirection(normal, viewMatrix), wr = re
   #ifdef USE_CLEARCOAT
   vec3 cr = reflect(-inverseTransformDirection(normalize(vViewPosition), viewMatrix), inverseTransformDirection(clearcoatNormal, viewMatrix));clearcoatSpecularIndirect *= mix(1., k.y * mirrored(vAt, cr), uOn);
   #endif
-  reflectedLight.indirectDiffuse *= mix(vec3(1.), vec3(1.10, 1., .88), uOn * smoothstep(.95, .4, k.x)) * mix(1., k.x * mix(1., mix(.42, 1., 1. - carHides(vAt.xz + wn.xz * .5)), smoothstep(.1, -.6, wn.y)), uOn);reflectedLight.indirectSpecular *= mix(1., k.y * mirrored(vAt, wr), uOn); }`;
+  reflectedLight.indirectDiffuse *= mix(vec3(1.), vec3(1.05, 1., .94), uOn * smoothstep(.95, .4, k.x)) * mix(1., k.x * mix(1., mix(.42, 1., 1. - carHides(vAt.xz + wn.xz * .5)), smoothstep(.1, -.6, wn.y)), uOn);reflectedLight.indirectSpecular *= mix(1., k.y * mirrored(vAt, wr), uOn); }`;
 
 /** adds the above to a material while three compiles it; the caller provides the varying vAt (metres) */
 export function surface(s) {
