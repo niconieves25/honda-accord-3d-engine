@@ -1,5 +1,6 @@
 // Writes assets/landing/film/*.bin and landing/film-data.json: the pictures a phone shows while it scrolls,
 // made from the landing's own 3D scene. Run it again after changing the models, the camera or landing/film-steps.js.
+// The word `sketch` instead of section ids only makes the small sketches again.
 //   PLAYWRIGHT_FROM=/path/with/node_modules/package.json node scripts/film.mjs [section ids]
 import fs from 'node:fs';
 import path from 'node:path';
@@ -67,7 +68,7 @@ for (const {id, steps, talk} of FILM) {
       const rest = i === ts.length - 1, p = await page.evaluate(t => state(t), t);
       const mix = rgb(p.ground).map((c, j) => Math.round((SILVER[j] + (c - SILVER[j]) * p.dark) * (1 - p.flash * .8) + [143, 60, 22][j] * p.flash * .8)), color = mix.map(c => c.toString(16).padStart(2, '0')).join('');
       const ink = names.map((n, i) => [i, +(planShow(PLANS[n], t) * planInk(p.dark)).toFixed(3)]).filter(x => x[1] > .004);
-      const file = Buffer.from(await page.evaluate(x => save(...x), [t, rest ? 960 : 640, rest ? .78 : .45, '#' + color, ink]), 'base64');files.push(file);
+      const file = Buffer.from(await page.evaluate(x => save(...x), [t, rest ? 960 : 576, rest ? .78 : .42, '#' + color, ink]), 'base64');files.push(file);
       // size, ground colour, outlines behind it, crank angle, gear, cylinder firing, and where the names point on a picture that rests
       made.push([file.length, color, ink, Math.round(p.crank), p.gear, p.firing, ...(rest && labels.length ? [await page.evaluate(ns => Object.fromEntries(ns.map(n => [n, stage.anchor(n).map(Math.round)])), labels)] : [])]);
     }
@@ -75,5 +76,12 @@ for (const {id, steps, talk} of FILM) {
   if (made.length) { data[id] = made;fs.writeFileSync(path.join(out, id + '.bin'), Buffer.concat(files)); }
   const size = (data[id] ?? []).reduce((s, f) => s + f[0], 0);bytes += size;pictures += data[id]?.length ?? 0;console.log(`${id}: ${data[id]?.length} pictures, ${(size / 1024).toFixed(0)} KB`);
 }
+// Sketches: every fifth picture very small and all in one file. They stand in when a flick outruns the real pictures.
+{ const all = FILM.flatMap(({id}) => { const pack = fs.readFileSync(path.join(out, id + '.bin'));let at = 0;return data[id].map(f => pack.subarray(at, at += f[0])); }), files = [];data.sketch = [];
+  for (let n = 0; n < all.length; n = n === all.length - 1 ? n + 1 : Math.min(n + 5, all.length - 1)) {
+    const file = Buffer.from(await page.evaluate(async src => { const i = new Image();i.src = 'data:image/webp;base64,' + src;await i.decode();const c = document.createElement('canvas');c.width = 240;c.height = 288;const g = c.getContext('2d');g.imageSmoothingQuality = 'high';g.drawImage(i, 0, 0, 240, 288);return c.toDataURL('image/webp', .4).split(',')[1]; }, all[n].toString('base64')), 'base64');
+    files.push(file);data.sketch.push([n, file.length]);
+  }
+  const sketch = Buffer.concat(files);fs.writeFileSync(path.join(out, 'sketch.bin'), sketch);console.log(`sketches: ${files.length}, ${(sketch.length / 1024).toFixed(0)} KB`); }
 fs.writeFileSync(dataFile, JSON.stringify(data));console.log(`${pictures} pictures, ${(bytes / 1048576).toFixed(1)} MB`);
 await browser.close();
