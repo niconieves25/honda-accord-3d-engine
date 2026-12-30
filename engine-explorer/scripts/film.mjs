@@ -2,26 +2,27 @@
 // made from the landing's own 3D scene. Run it again after changing the models, the camera or landing/film-steps.js.
 // The word `sketch` instead of section ids only makes the small sketches again.
 //   PLAYWRIGHT_FROM=/path/with/node_modules/package.json node scripts/film.mjs [section ids]
+// STORY=drive makes the pictures of the first drive (drive/) instead.
 import fs from 'node:fs';
 import path from 'node:path';
 import {createRequire} from 'node:module';
 import {build} from 'esbuild';
 import {project} from './presentation.mjs';
 import {solidWorker} from './solid-worker.mjs';
-import {BOX, FILM, START} from '../landing/film-steps.js';
-import {PHONE_PLANS, PLANS, planInk, planShow} from '../landing/plans.js';
+import {PHONE_PLANS, planInk, planShow} from '../landing/plans.js';
+const DRIVE = process.env.STORY === 'drive', {BOX, FILM, START} = await import(DRIVE ? '../drive/film-steps.js' : '../landing/film-steps.js'), {PLANS} = await import(DRIVE ? '../drive/story.js' : '../landing/plans.js');
 const {chromium} = createRequire(process.env.PLAYWRIGHT_FROM || import.meta.url)('playwright-core');
-const out = path.join(project, 'assets/landing/film'), dataFile = path.join(project, 'landing/film-data.json'), asked = process.argv.slice(2);
-const code = (await build({plugins: [solidWorker], stdin: {contents: "export * from './landing/story-stage.js'", resolveDir: project}, bundle: true, format: 'iife', globalName: 'Accord', write: false, target: 'es2022'})).outputFiles[0].text;
+const FOLDER = DRIVE ? 'film-drive' : 'film', out = path.join(project, 'assets/landing', FOLDER), dataFile = path.join(project, DRIVE ? 'drive' : 'landing', 'film-data.json'), asked = process.argv.slice(2);
+const code = (await build({plugins: [solidWorker], stdin: {contents: DRIVE ? "export * from './drive/stage.js'" : "export * from './landing/story-stage.js'", resolveDir: project}, bundle: true, format: 'iife', globalName: 'Accord', write: false, target: 'es2022'})).outputFiles[0].text;
 const browser = await chromium.launch({channel: 'chrome', args: ['--use-angle=metal', '--enable-gpu']}), page = await browser.newPage({viewport: {width: BOX.w, height: BOX.h}, deviceScaleFactor: 2});
 page.on('pageerror', e => console.error(e.message));
 await page.setContent('<!doctype html><style>body{margin:0}</style><canvas></canvas>');await page.addScriptTag({content: code});
-const names = Object.keys(PLANS), art = names.map(n => 'data:image/webp;base64,' + fs.readFileSync(path.join(project, `assets/landing/plans/${n}.webp`)).toString('base64'));
+const names = Object.keys(PHONE_PLANS), art = names.map(n => 'data:image/webp;base64,' + fs.readFileSync(path.join(project, `assets/landing/plans/${n}.webp`)).toString('base64'));
 await page.evaluate(async ([BOX, art, places]) => {
   const plans = await Promise.all(art.map(async src => { const i = new Image();i.src = src;await i.decode();return i; }));
   const canvas = document.querySelector('canvas'), stage = window.stage = Accord.createStoryStage(canvas, () => {}, {still: true});
   stage.resize(BOX.w, BOX.h);stage.setFrames(Array(21).fill(BOX.free));stage.prepare();
-  for (const t of [4.5, 7.1, 9.2, 10.5, 11.7, 16.5, 18.5, 19.8, 20.6]) stage.pose(t);
+  for (const t of Accord.WARM ?? [4.5, 7.1, 9.2, 10.5, 11.7, 16.5, 18.5, 19.8, 20.6]) stage.pose(t);
   await new Promise(done => { const wait = () => stage.solidsReady() ? done() : setTimeout(wait, 100);wait(); });
   stage.renderer.setPixelRatio(3);stage.renderer.setSize(BOX.w, BOX.h, false);
   const flat = document.createElement('canvas'), g = flat.getContext('2d', {willReadFrequently: true});
@@ -67,7 +68,7 @@ for (const {id, steps, talk} of FILM) {
     for (const [i, t] of ts.entries()) {
       const rest = i === ts.length - 1, p = await page.evaluate(t => state(t), t);
       const mix = rgb(p.ground).map((c, j) => Math.round((SILVER[j] + (c - SILVER[j]) * p.dark) * (1 - p.flash * .8) + [143, 60, 22][j] * p.flash * .8)), color = mix.map(c => c.toString(16).padStart(2, '0')).join('');
-      const ink = names.map((n, i) => [i, +(planShow(PLANS[n], t) * planInk(p.dark)).toFixed(3)]).filter(x => x[1] > .004);
+      const ink = names.map((n, i) => [i, +(PLANS[n] && planShow(PLANS[n], t) * planInk(p.dark)).toFixed(3)]).filter(x => x[1] > .004);
       const file = Buffer.from(await page.evaluate(x => save(...x), [t, rest ? 960 : 576, rest ? .78 : .42, '#' + color, ink]), 'base64');files.push(file);
       // size, ground colour, outlines behind it, crank angle, gear, cylinder firing, and where the names point on a picture that rests
       made.push([file.length, color, ink, Math.round(p.crank), p.gear, p.firing, ...(rest && labels.length ? [await page.evaluate(ns => Object.fromEntries(ns.map(n => [n, stage.anchor(n).map(Math.round)])), labels)] : [])]);
@@ -83,5 +84,5 @@ for (const {id, steps, talk} of FILM) {
     files.push(file);data.sketch.push([n, file.length]);
   }
   const sketch = Buffer.concat(files);fs.writeFileSync(path.join(out, 'sketch.bin'), sketch);console.log(`sketches: ${files.length}, ${(sketch.length / 1024).toFixed(0)} KB`); }
-fs.writeFileSync(dataFile, JSON.stringify(data));console.log(`${pictures} pictures, ${(bytes / 1048576).toFixed(1)} MB`);
+if (DRIVE) data.folder = FOLDER;fs.writeFileSync(dataFile, JSON.stringify(data));console.log(`${pictures} pictures, ${(bytes / 1048576).toFixed(1)} MB`);
 await browser.close();

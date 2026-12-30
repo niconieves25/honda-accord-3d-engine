@@ -7,6 +7,7 @@ const destination=path.join(project,'dist');
 fs.rmSync(destination,{recursive:true,force:true});
 fs.mkdirSync(path.join(destination,'engine-explorer'),{recursive:true});
 fs.copyFileSync(path.join(project,'../index.html'),path.join(destination,'index.html'));
+fs.copyFileSync(path.join(project,'../primera-vuelta.html'),path.join(destination,'primera-vuelta.html'));
 for(const name of ['index.html','completo.html','assets']){
   fs.cpSync(path.join(project,name),path.join(destination,'engine-explorer',name),{recursive:true});
 }

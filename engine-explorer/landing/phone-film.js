@@ -6,7 +6,7 @@ import {BOX, FILM, PACE, START} from './film-steps.js';
 import data from './film-data.json';
 import {ease, PHONE_PLANS} from './plans.js';
 
-const BASE = 'engine-explorer/assets/landing/', PLAN_IDS = Object.keys(PHONE_PLANS);
+const BASE = 'engine-explorer/assets/landing/', FOLDER = data.folder ?? 'film', PLAN_IDS = Object.keys(PHONE_PLANS);
 const VERSION = data.sketch.reduce((n, [, bytes]) => n + bytes, 0); // new pictures never meet an old file kept by the browser
 const AHEAD = 22, BEHIND = 12, KEEP = 30, BUSY = 3;
 
@@ -44,18 +44,18 @@ function decoder() {
 export function playFilm({canvas, film, sections, panels, pins, calm, placeNames, showState, onPart, ready}) {
   const {shots, legs, parts} = plot(), g = canvas.getContext('2d', {alpha: false}), decode = decoder(), html = document.documentElement, theme = document.querySelector('meta[name=theme-color]');
   const packs = {}, plans = {}, cache = new Map(), sketches = new Map(), busy = new Set();
-  let boxes = [], frame = 0, last = 0, shown = -1, goal = 0, way = 1, drawn = '', views = [], view = {k: 1, x: 0, y: 0, room: [0, 1]}, size = {w: 1, h: 1, dpr: 1}, started = false, worst = 0, pace = 0, cost = 12, turn = {leg: null, on: false, far: 0}, waited = 0, held = -1;
+  let boxes = [], frame = 0, last = 0, shown = -1, goal = 0, way = 1, drawn = '', views = [], view = {k: 1, x: 0, y: 0, room: [0, 1]}, size = {w: 1, h: 1, dpr: 1}, started = false, worst = 0, pace = 0, cost = 12, turn = {leg: null, on: false, far: 0}, waited = 0, held = -1, hand = null;
   sections.forEach((s, i) => { s.style.setProperty('--h', (parts[i].size * 100 + (i === parts.length - 1 ? 100 : 0)).toFixed(1));s.style.scrollMarginTop = `${-parts[i].lands * 100}svh`; });
 
   // --- loading
   async function pack(i, tries = 0) {
     const p = parts[i];if (!p || packs[i] && !tries) return;packs[i] = 'loading';
-    try { const r = await fetch(`${BASE}film/${p.id}.bin?v=${VERSION}`);if (!r.ok) throw Error(r.status);packs[i] = await r.blob();wake(); }
+    try { const r = await fetch(`${BASE}${FOLDER}/${p.id}.bin?v=${VERSION}`);if (!r.ok) throw Error(r.status);packs[i] = await r.blob();wake(); }
     catch { if (tries < 6) setTimeout(() => pack(i, tries + 1), 600 * 2 ** tries);else delete packs[i]; }
   }
   async function sketch(tries = 0) {
     try {
-      const r = await fetch(`${BASE}film/sketch.bin?v=${VERSION}`);if (!r.ok) throw Error(r.status);const all = await r.blob();let at = 0;
+      const r = await fetch(`${BASE}${FOLDER}/sketch.bin?v=${VERSION}`);if (!r.ok) throw Error(r.status);const all = await r.blob();let at = 0;
       for (const [n, bytes] of data.sketch) { const p = await decode(-1 - n, all.slice(at, at += bytes, 'image/webp'));if (p) sketches.set(n, p);if (!cache.has(goal)) wake(); }
     } catch { if (tries < 6) setTimeout(() => sketch(tries + 1), 600 * 2 ** tries); }
   }
@@ -151,8 +151,8 @@ export function playFilm({canvas, film, sections, panels, pins, calm, placeNames
   }
   function tick(now) {
     frame = 0;const gap = now - last, dt = Math.min(.05, Math.max(.004, gap / 1000));last = now;if (gap < 500) worst = Math.max(worst, gap);
-    const y = screens(), to = aimed(y);
-    if (to !== goal) { way = to >= shown ? 1 : -1;goal = to; }
+    const y = screens(), to = hand ?? aimed(y), near = Math.round(to);
+    if (near !== goal) { way = to >= shown ? 1 : -1;goal = near; }
     if (shown < 0 || calm.matches || Math.abs(to - shown) > 170) { shown = to;pace = 0; } // the menu
     else if (shown !== to) play(to, dt, now);
     aim();draw(shown);words(y);fetchAhead();
@@ -175,5 +175,7 @@ export function playFilm({canvas, film, sections, panels, pins, calm, placeNames
     hide();named = null;drawn = '';wake();
   }
   addEventListener('scroll', wake, {passive: true});
-  return {measure, wake, story: {settled: () => started && !frame && shown === goal && cache.has(goal) && !busy.size, at: () => goal, seen: () => [shown, drawn ? +drawn.split(':')[1] + (+drawn.split(':')[3]) : -1, drawn], info: () => { const r = {worst, kept: cache.size};worst = 0;return r; }, legs, parts, goTo: y => { let i = parts.length - 1;while (i > 0 && y < parts[i].from) i--;scrollTo(0, boxes[i].top + (y - parts[i].from) * boxes[i].height / (parts[i].size + (i === parts.length - 1 ? 1 : 0))); }}};
+  /** a hand on the picture: k is how far, 0..1, through the move after the one resting now; null lets go and the scroll takes over again */
+  function drag(k, leg) { hand = k === null ? null : leg.a + (leg.b - leg.a) * k;wake(); }
+  return {measure, wake, drag, resting: () => legs.findIndex(l => l === (legs.findLast(l => screens() >= l.y0) ?? legs[0])), story: {settled: () => started && !frame && shown === goal && cache.has(goal) && !busy.size, at: () => goal, seen: () => [shown, drawn ? +drawn.split(':')[1] + (+drawn.split(':')[3]) : -1, drawn], info: () => { const r = {worst, kept: cache.size};worst = 0;return r; }, legs, parts, goTo: y => { let i = parts.length - 1;while (i > 0 && y < parts[i].from) i--;scrollTo(0, boxes[i].top + (y - parts[i].from) * boxes[i].height / (parts[i].size + (i === parts.length - 1 ? 1 : 0))); }}};
 }

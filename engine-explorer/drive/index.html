@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#cdd3d5">
+  <meta name="description" content="Tu primera vuelta en un Honda Accord 1993: súbete, gira la llave y mete primera. En español e inglés.">
+  <meta name="robots" content="noindex">
+  <title>Honda Accord 1993, la primera vuelta</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%2308090c'/%3E%3Cpath d='M15 20h34v30H15zM23 12h18v8M8 28h7M49 28h7M26 26v18M38 26v18' fill='none' stroke='%23ff4056' stroke-width='4'/%3E%3C/svg%3E">
+  <style>/* LANDING_STYLES */</style>
+  <script>
+    // The opening: the name slides in, then the car is drawn. Any scroll, tap or key goes straight to the page.
+    (() => {
+      const h = document.documentElement, c = h.classList, skips = ['wheel', 'touchstart', 'pointerdown', 'keydown', 'scroll'];
+      if (location.hash || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const end = arrive => { c.remove('intro');c.toggle('arrive', arrive);skips.forEach(e => removeEventListener(e, skip)); }, skip = () => end(false);
+      c.add('intro');skips.forEach(e => addEventListener(e, skip, {passive: true}));
+      addEventListener('animationend', e => { if (e.animationName === 'enter-name' && c.contains('intro')) end(true); });
+      setTimeout(() => { if (c.contains('intro')) end(true); }, 4000);
+    })();
+  </script>
+</head>
+<body>
+  <a class="skip" href="engine-explorer/index.html" data-i18n="skip"></a>
+  <div class="film" aria-hidden="true">
+    <img class="plan" data-plan="car" alt="" decoding="async">
+    <p class="nameplate"><span>Accord</span></p>
+    <div class="depth"></div>
+    <img class="plan" data-plan="cabin" alt="" decoding="async">
+    <img class="plan" data-plan="engine" alt="" decoding="async">
+    <img class="plan" data-plan="box" alt="" decoding="async">
+    <img class="plan" data-plan="whole" alt="" decoding="async">
+    <div class="grain"></div>
+    <canvas id="stage"></canvas>
+  </div>
+  <header class="bar">
+    <a class="mark" href="./"><span>Honda </span>Accord 1993</a>
+    <a class="bar-link" href="engine-explorer/index.html" data-i18n="explorer">Explorar en 3D</a>
+    <div class="language" role="group" aria-label="Idioma / Language"><button type="button" data-language="es" aria-pressed="true" lang="es" aria-label="Español">ES</button><button type="button" data-language="en" aria-pressed="false" lang="en" aria-label="English">EN</button></div>
+  </header>
+  <main>
+    <section id="car" style="--h:190"><div class="panel panel-hero"><h1><span class="sr">Honda Accord 1993. </span><span data-i18n="car"></span></h1></div></section>
+    <section id="meet" style="--h:260"><div class="panel"><h2 data-i18n="meet"></h2></div></section>
+    <section id="inside" style="--h:300"><div class="panel"><h2 data-i18n="inside"></h2></div></section>
+    <section id="key" style="--h:320"><div class="panel"><h2 data-i18n="key"></h2></div></section>
+    <section id="engine" style="--h:300"><div class="panel"><h2 data-i18n="engine"></h2></div></section>
+    <section id="first" style="--h:300"><div class="panel"><h2 data-i18n="first"></h2></div></section>
+    <section id="go" style="--h:420"><div class="panel"><h2 data-i18n="go"></h2><p data-i18n="next"></p></div></section>
+  </main>
+  <div class="hands">
+    <button type="button" class="hand" data-hand="key" data-i18n-aria="doKey"><svg viewBox="0 0 120 120" aria-hidden="true"><path d="M60 10a50 50 0 0 1 50 50"/><path d="M99 49l11 13 9-14"/></svg></button>
+    <button type="button" class="hand" data-hand="first" data-i18n-aria="doFirst"><svg viewBox="0 0 120 120" aria-hidden="true"><path d="M60 104V18"/><path d="M46 32l14-16 14 16"/></svg></button>
+  </div>
+  <script type="module">/* LANDING_SCRIPT */</script>
+</body>
+</html>
