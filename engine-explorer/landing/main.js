@@ -31,7 +31,7 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)');
 // With reduced motion each section shows one still picture instead of a moving camera.
 const STILLS = [0, 1.44, 2.3, 3.4, 4.5, 5.55, 6.6, 7.12, 8.5, 9.5, 10.5, 11.7, 12.5, 13.36, 14.36, 15.4, 16.62, 17.36, 18.5, 20, 21];
 const layers = $('.layers'), links = $$('.layers a'), linkAt = links.map(a => sections.findIndex(s => '#' + s.id === a.hash));
-const slide = $('.slide-type'), slideText = $('span', slide), plate = $('.nameplate'), depth = $('.depth'), scrim = $('.scrim'), ember = $('.ember'), cycle = $('.cycle'), cycleName = $('span', cycle), degrees = $('b', cycle), fill = $('i', cycle), firing = $$('.firing li'), gears = $$('.gears li'), ratio = $('.ratio'), menuButton = $('.menu-button');
+const slide = $('.slide-type'), slideText = $('span', slide), plate = $('.nameplate'), depth = $('.depth'), glow = $('.glow'), scrim = $('.scrim'), ember = $('.ember'), cycle = $('.cycle'), cycleName = $('span', cycle), degrees = $('b', cycle), fill = $('i', cycle), firing = $$('.firing li'), gears = $$('.gears li'), ratio = $('.ratio'), menuButton = $('.menu-button');
 const wide = matchMedia('(min-width:1101px) and (min-aspect-ratio:9/10) and (min-height:621px)');
 const tall = matchMedia('(max-aspect-ratio:9/10)'), coarse = matchMedia('(pointer:coarse)');
 const TURNS_PER_WHEEL_TURN = [13, 7, 5, 4, 3];
@@ -132,7 +132,7 @@ function draw(t) {
   const opening = t < 15;depth.style.opacity = opening ? 1 : s.dark.toFixed(3); // the dark opens as a circle, and lifts like a morning at the end
   depth.style.clipPath = !opening ? 'none' : `circle(${(reach * s.dark).toFixed(1)}px at ${x.toFixed(1)}px ${y.toFixed(1)}px)`;
   drawPlans(t, s.dark);
-  { const c = s.dark > .5 && s.ground ? s.ground[0] : '#cdd3d5';if (c !== tint) { theme.content = tint = c;html.style.backgroundColor = c; } } // Safari paints its bars with this
+  { const c = s.dark > .5 && s.ground ? s.ground[0] : '#e9ebe9';if (c !== tint) { theme.content = tint = c;html.style.backgroundColor = c; } } // Safari paints its bars with this
   scrim.style.opacity = (s.dark * (1 - ease(20.05, 20.25, t))).toFixed(3);
   html.dataset.ground = s.dark > .5 ? 'deep' : 'day';
   ember.style.opacity = s.flash.toFixed(3);ember.style.setProperty('--x', x + 'px');ember.style.setProperty('--y', y + 'px');
@@ -140,6 +140,7 @@ function draw(t) {
   canvas.style.setProperty('--m', (1 - .93 * (s.sketch ?? 0)).toFixed(3));
   html.classList.toggle('seated', t > 19.1 && t < 20.1);
   if (s.ground && s.ground[0] !== painted) { painted = s.ground[0];s.ground.forEach((c, i) => film.style.setProperty('--g' + i, c));film.style.setProperty('--oil', s.ground[1]); }
+  const lit = 1 - ease(.5, 1, t);glow.style.opacity = lit.toFixed(3);glow.style.display = lit ? '' : 'none'; // the light behind the car belongs to the opening
   const out = ease(.3, .8, t);
   plate.style.opacity = (1 - out).toFixed(3);plate.style.transform = `translate3d(0,${(-out * 12).toFixed(2)}vh,0)`;
   const menu = !wide.matches ? 1 : ease(.75, .95, t) * (1 - ease(2.7, 2.85, t) * (1 - ease(3.8, 3.95, t)));

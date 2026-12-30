@@ -16,7 +16,7 @@ export const AXLES = [925, 3645], WHEEL_H = 304, TRACK = 738;
 /** the engine sits this far to the left of the car's centre, so the gearbox clears the right wheel (estimated) */
 export const SIDE = 130;
 export const ROAD_Y = -CRANK_H;
-export const INK = new THREE.Color(0x15191c), PALE = new THREE.Color(0xe9dccd), DAY = new THREE.Color(0xd0d7d9), DEEP = new THREE.Color(0x221913); // DEEP follows the background of the part being shown
+export const INK = new THREE.Color(0x15191c), PALE = new THREE.Color(0xe9dccd), DAY = new THREE.Color(0xe9ebe9), DEEP = new THREE.Color(0x221913); // DEEP follows the background of the part being shown
 // The drawing stays clear of the words: it fades out beside the copy, under the header and behind the list
 // of parts, while the metal stays whole. shy: screen size in device pixels, strength, how far the copy is
 // to the side (0 centred, 1 beside, -1 below on tall screens). shyEdge: header height in device pixels.
