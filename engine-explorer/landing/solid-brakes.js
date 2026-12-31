@@ -5,6 +5,7 @@
 // 195/60 R15 from Honda's 1993 brochure. APPROXIMATE: slot count, depth of the face, tread pattern,
 // booster and modulator size, where the modulator sits and the exact route of the pipes.
 import * as THREE from 'three';
+import {strokes} from './lettering.js';
 import {bar, bellows, bent, block, bolt, boss, carve, cast, drum, fuse, Kit, nut, P, plate, rod, spun, thread, turned} from './solid.js';
 import {AXLES, CRANK_H, CRANK_S, WHEEL_H} from './car-lines.js';
 
@@ -17,12 +18,12 @@ export function buildWheel(Q) {
   const SLOTS = 12;
   // The face: a shallow dome, slots cut through near the rim, and a flat cap with the H over the nuts.
   const dome = r => 57 + 20 * Math.cos(r / 183 * Math.PI / 2);
-  const disc = (x, y, z) => { const r = Math.hypot(x, y), q = Math.min(1, Math.max(0, (r - 72) / 16)), m = 53 + (dome(r) - 53) * q, d = (Math.abs(z - m) - 7) * .72;return Math.max(d, r - 183); };
-  const cuts = (x, y, z) => { const a = Math.atan2(y, x), s = TAU / SLOTS, b = a - Math.round(a / s) * s, r = Math.hypot(x, y), u = r * Math.cos(b) - 149, v = Math.abs(r * Math.sin(b)) - 24 - u * .2, q = Math.abs(u) - 18;return Math.hypot(Math.max(v + 10, 0), Math.max(q + 10, 0)) + Math.min(Math.max(v, q) + 10, 0) - 10; };
-  k.part('wheel');k.add('wheel', cast(carve(9, fuse(5, disc, (x, y, z) => Math.hypot(Math.max(0, Math.abs(z - 50) - 6), Math.max(0, Math.abs(Math.hypot(x, y) - 178) - 5)) - 3), cuts, boss(P(0, 0, 50), Z, 32, 60, 1), ...[0, 1, 2, 3].map(i => { const a = i * TAU / 4 + TAU / 8;return boss(P(57.15 * Math.cos(a), 57.15 * Math.sin(a), 50), Z, 6.8, 60, 1); })), P(-188, -188, 36), P(188, 188, 82), Q));
+  const disc = (x, y, z) => { const r = Math.hypot(x, y), q = Math.min(1, Math.max(0, (r - 72) / 16)), m = 53 + (dome(r) - 53) * q, e = Math.min(1, Math.max(0, (r - 106) / 18)), deep = 24 * e * e * (3 - 2 * e), d = Math.max(z - m - 7, m - 7 - deep - z) * .72;return Math.max(d, r - 183); };
+  const cuts = (x, y, z) => { const a = Math.atan2(y, x), s = TAU / SLOTS, b = a - Math.round(a / s) * s, r = Math.hypot(x, y), u = r * Math.cos(b) - 149, v = Math.abs(r * Math.sin(b)) - 24 - u * .2, q = Math.abs(u) - 18.5;return Math.hypot(Math.max(v + 10, 0), Math.max(q + 10, 0)) + Math.min(Math.max(v, q) + 10, 0) - 10; };
+  k.part('wheel');k.add('wheel', cast(carve(13, fuse(5, disc, (x, y, z) => Math.hypot(Math.max(0, Math.abs(z - 50) - 6), Math.max(0, Math.abs(Math.hypot(x, y) - 178) - 5)) - 3), cuts, boss(P(0, 0, 50), Z, 32, 60, 1), ...[0, 1, 2, 3].map(i => { const a = i * TAU / 4 + TAU / 8;return boss(P(57.15 * Math.cos(a), 57.15 * Math.sin(a), 50), Z, 6.8, 60, 1); })), P(-188, -188, 12), P(188, 188, 82), Q));
   k.add('wheel', turned(P(0, 0, 0), Z, [[-76, 192], [-78, 200], [-74, 203], [-71, 200], [-69, 190], [-40, 188], [-30, 176], [20, 174], [34, 187], [69, 190], [71, 200], [74, 203], [78, 200], [76, 192], [66, 183], [44, 181], [30, 169], [-32, 170], [-44, 182], [-66, 185], [-76, 192]], 96));
   k.add('wheel', turned(P(0, 0, 0), Z, [[dome(84) + 3, 84], [dome(84) + 7.6, 84], ...[82, 70, 55, 40, 25, 12, 0].map(r => [dome(r) + 8.2, r])], 80));
-  k.add('dark', new THREE.TorusGeometry(85.4, 1.1, 6, 90).translate(0, 0, dome(85) + 7.2), new THREE.CircleGeometry(172, 48).translate(0, 0, 22));
+  k.add('dark', new THREE.TorusGeometry(85.4, 1.1, 6, 90).translate(0, 0, dome(85) + 7.2));
   const mark = (x, y) => P(x, y, dome(Math.hypot(x, y)) + 8);k.add('dark', ...[-1, 1].map(s => bent([mark(s * 15, 18), mark(s * 9.5, 0), mark(s * 12, -18)], 2.6, {seg: 8, n: 10})), bent([mark(-9, 0), mark(9, 0)], 2.6, {seg: 8, n: 3}));
   k.part('wheelNuts');for (let i = 0; i < 4; i++) { const a = i * TAU / 4 + TAU / 8, at = P(57.15 * Math.cos(a), 57.15 * Math.sin(a), 57);k.add('chrome', turned(at, Z, [[-2, 6], [-2, 7], [4, 10.5], [5, 10.5]], 24), new THREE.CylinderGeometry(10.9, 10.9, 11, 6).rotateX(Math.PI / 2).translate(at.x, at.y, at.z + 9), spun(at.clone().add(P(0, 0, 14)), Z, [[0, 9.4], [3, 8.4], [5.5, 4], [6, 0]], 18, 3)); }
   k.part('wheel');k.add('black', turned(P(178 * Math.cos(.4), 178 * Math.sin(.4), 66), P(-.3, -.12, 1), [[0, 5.5], [10, 5], [12, 3.6], [34, 3.6], [36, 4], [44, 4], [45, 0]], 14));
@@ -32,6 +33,9 @@ export function buildWheel(Q) {
   const blocks = [], ribs = [[-66, 26, 1.7], [-33, 25, 1.1], [0, 24, 0], [33, 25, -1.1], [66, 26, -1.7]], N = Q > 4 ? 48 : 68;
   for (let i = 0; i < N; i++) for (const [z, w, lean] of ribs) { const a = (i + (z ? .25 * Math.sign(z) : 0)) / N * TAU, b = new THREE.BoxGeometry(7.2, TAU * 304 / N - (z ? 4.4 : 2), w);const p = b.attributes.position;for (let j = 0; j < p.count; j++) { p.setY(j, p.getY(j) + p.getZ(j) * lean * .22);if (Math.abs(z) > 60 && p.getZ(j) * z > 0) p.setX(j, p.getX(j) - 3.4); }b.computeVertexNormals();blocks.push(b.translate(303.9 - (Math.abs(z) > 60 ? .8 : 0), 0, z).rotateZ(a)); }
   k.add('tyre', blocks);
+  // Raised lettering on the outer wall, following the curve of the rubber.
+  const wall = r => 97.2 - ((r - 248) / 20) ** 2 * 2.4, arc = (text, mid, r0, size, thick) => { const s = strokes(text);return s.map(line => bent(line.map(([x, y]) => { const r = r0 + y * size, a = mid - (x - s.wide / 2) * size / (r0 + size / 2);return P(r * Math.cos(a), r * Math.sin(a), wall(r)); }), thick, {seg: 5, n: 1})); };
+  k.add('tyre', ...arc('195/60R15 88H', Math.PI / 2, 233, 13, 1), ...arc('STEEL BELTED RADIAL', -Math.PI / 2, 236, 9, .8), ...arc('TUBELESS', 0, 251, 9, .8), ...arc('M+S', Math.PI, 247, 13, 1), ...arc('TREADED 4 PLIES', Math.PI * .72, 221, 6, .6), ...arc('MAX LOAD 560 L', -Math.PI * .2, 221, 6, .6));
   k.into(g);return g;
 }
 

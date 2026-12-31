@@ -93,13 +93,15 @@ if (uOn > 0.) { vec3 wn = inverseTransformDirection(normal, viewMatrix), wr = re
   #else
   vec2 k = reach(vAt, wn, wr);
   #ifdef RECESS
-  k *= vec2(.22, .05); // the gauges sit deep under their hood
+  k *= vec2(.22, .02);reflectedLight.directDiffuse *= .35;reflectedLight.directSpecular *= .1; // the gauges sit deep under their hood
   #endif
   #endif
   #ifdef USE_CLEARCOAT
   vec3 cr = reflect(-inverseTransformDirection(normalize(vViewPosition), viewMatrix), inverseTransformDirection(clearcoatNormal, viewMatrix));clearcoatSpecularIndirect *= mix(1., k.y * mirrored(vAt, cr), uOn);
   #endif
-  reflectedLight.indirectDiffuse *= mix(vec3(1.), vec3(1.05, 1., .94), uOn * smoothstep(.95, .4, k.x)) * mix(1., k.x * mix(1., mix(.42, 1., 1. - carHides(vAt.xz + wn.xz * .5)), smoothstep(.1, -.6, wn.y)), uOn);reflectedLight.indirectSpecular *= mix(1., k.y * mirrored(vAt, wr), uOn); }`;
+  // Inside, light has bounced off so many surfaces that the blue of the sky and the brown of the ground have mixed.
+  float mixed = uOn * smoothstep(.95, .4, k.x) * .85;vec3 grey = vec3(.2126, .7152, .0722);reflectedLight.indirectDiffuse = mix(reflectedLight.indirectDiffuse, diffuseColor.rgb * dot(reflectedLight.indirectDiffuse, grey) / max(1e-4, dot(diffuseColor.rgb, grey)), mixed);reflectedLight.indirectSpecular = mix(reflectedLight.indirectSpecular, vec3(dot(reflectedLight.indirectSpecular, grey)), mixed * .8);
+  reflectedLight.indirectDiffuse *= mix(1., k.x * mix(1., mix(.42, 1., 1. - carHides(vAt.xz + wn.xz * .5)), smoothstep(.1, -.6, wn.y)), uOn);reflectedLight.indirectSpecular *= mix(1., k.y * mirrored(vAt, wr), uOn); }`;
 
 /** adds the above to a material while three compiles it; the caller provides the varying vAt (metres) */
 export function surface(s) {

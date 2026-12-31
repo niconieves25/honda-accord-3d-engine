@@ -50,7 +50,7 @@ export function buildSolids(onReady, car, {split = false, detail = 0} = {}) {
   const place = (part, axle, side) => { const g = new THREE.Group();g.position.set(axle - CRANK_S, WHEEL_H - CRANK_H, 0);g.scale.z = side;g.add(part.group);chassis.add(g);return part.named; };
   function arrive(id, nodes) {
     if (id === 'front' || id === 'rear') { const i = id === 'front' ? 0 : 1, a = unpack(nodes, F), b = twin(a);corners[i * 2] = place(a, AXLES[i], 1);corners[i * 2 + 1] = place(b, AXLES[i], -1); }
-    if (id === 'wheel') { const a = unpack(nodes, W);for (let i = 0; i < 4; i++) wheels.push(place(i ? twin(a) : a, AXLES[i >> 1], i & 1 ? -1 : 1).wheel); }
+    if (id === 'wheel') { const a = unpack(nodes, W);for (let i = 0; i < 4; i++) { const w = place(i ? twin(a) : a, AXLES[i >> 1], i & 1 ? -1 : 1).wheel;w.scale.x = i & 1 ? -1 : 1;wheels.push(w); } }
     if (id === 'hydraulics') { hydraulics = unpack(nodes, F).group;chassis.add(hydraulics); }
     if (id === 'drive') { const g = new THREE.Group();g.position.set(AXLES[0] - CRANK_S, WHEEL_H - CRANK_H, 0);drive = unpack(nodes, D);g.add(drive.group);chassis.add(g); }
     if (id === 'steering') { steering = unpack(nodes, S);chassis.add(steering.group); }

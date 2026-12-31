@@ -11,6 +11,7 @@
 //
 // Written in engine coordinates: x back, y up, z along the crankshaft; the gearbox is on the -z side.
 import * as THREE from 'three';
+import {strokes} from './lettering.js';
 import {CRANK_H, CRANK_S, SIDE} from './car-lines.js';
 import {toCreasedNormals} from 'three/addons/utils/BufferGeometryUtils.js';
 import {bar, bellows, bent, block, bolt, boss, both, carve, cast, drum, fuse, Kit, limb, nut, P, plate, rod, spun, thread, turned} from './solid.js';
@@ -233,8 +234,12 @@ export function buildClutchLines() {
   // Gear lever on its seat in the tunnel, and the two cables to the gearbox.
   const l = (x, y, z = 0) => V(1985, 360, 0).add(P(x, y, z));
   k.add('enamel', plate([[-120, -62], [120, -62], [120, 62], [-120, 62]], [[-100, -46, 4], [100, -46, 4], [-100, 46, 4], [100, 46, 4]], 3, {at: l(0, 0), u: X, v: Z}), bar && cast(fuse(6, boss(l(0, 14), Y, 30, 30, 4), bar(l(-60, 8, 40), l(60, 8, 40), 10, 16, 3)), l(-72, -6, -36), l(72, 36, 52), 3.4));
-  k.add('chrome', bent([l(0, 20), l(0, 110), l(-26, 190), l(-34, 268)], 5.5));k.add('leather', cast(fuse(9, limb([[l(-31, 226), 12], [l(-34, 262), 15], [l(-37, 292), 21]]), bar(l(-38, 284), l(-40, 320), 46, 46, 17, X)), l(-70, 208, -32), l(-8, 332, 32), 2)).add('steel', turned(l(-31, 222), P(-.08, 1, 0), [[0, 9], [0, 14.5], [6, 14.5], [6, 9]], 32));
-  { const on = (x, z) => l(-40 + x, 320.6 - (x * x + z * z) * .004 - x * .05, z);for (const z of [-9, 0, 9]) k.add('steel', bent([on(-9, z), on(9, z)], .8, {seg: 5, n: 4}));k.add('steel', bent([on(0, -9), on(0, 9)], .8, {seg: 5, n: 6}), bent([on(-15, -15), on(-15, 15), on(15, 15), on(15, -15)], .7, {closed: true, tension: .15, n: 48, seg: 5})); }
+  k.add('chrome', bent([l(0, 20), l(0, 110), l(-26, 190), l(-34, 268)], 5.5));k.add('leather', cast(carve(5, fuse(10, limb([[l(-31, 226), 12.5], [l(-34, 254), 16], [l(-37, 284), 25], [l(-39, 300), 26.5]]), bar(l(-38, 290), l(-40, 318), 47, 47, 20, X)), bar(l(-41, 322), l(-42, 350), 70, 70, 3, X)), l(-76, 208, -34), l(-4, 334, 34), 1.8)).add('steel', turned(l(-31, 222), P(-.08, 1, 0), [[0, 9], [0, 14.5], [6, 14.5], [6, 9]], 32));
+  { // the pattern, let into the flat top: 1 3 5 over 2 4 R as the driver reads it
+    const on = (x, z) => l(-41 + x, 322.2 + x * .036, z), pen = (...p) => k.add('steel', bent(p, .55, {seg: 5, n: Math.max(1, p.length - 1), tension: 0}));
+    for (const z of [-8, 0, 8]) pen(on(-5, z), on(5, z));pen(on(0, -8), on(0, 8));
+    for (const [c, x, z] of [['1', -7, 8], ['3', -7, 0], ['5', -7, -8], ['2', 11.5, 8], ['4', 11.5, 0], ['R', 11.5, -8]]) for (const line of strokes(c, .62)) pen(...line.map(([u, v]) => on(x - v * 4.6, z - (u - .31) * 4.6)));
+    k.add('steel', bent([on(-15, -14), on(-15, 14), on(15, 14), on(15, -14)], .6, {closed: true, tension: .15, n: 48, seg: 5})); }
   k.add('rubber', spun(l(0, 26), Y, [[0, 40], [8, 36], [18, 38], [26, 28], [36, 30], [46, 20], [56, 21], [66, 9]], 40, 5));
   k.into(node(root, 'gearLever'), centre);
   for (const [z, end] of [[24, P(-62, 206, -470)], [-24, P(-78, 206, -494)]]) {

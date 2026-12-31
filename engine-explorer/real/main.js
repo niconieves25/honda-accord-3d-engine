@@ -23,7 +23,7 @@ for (const b of all('[data-language]')) b.onclick = () => speak(b.dataset.langua
 const at = (s, h, z) => new THREE.Vector3((s - CRANK_S) / 1000, (h - CRANK_H) / 1000, (z - SIDE) / 1000), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), still = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const EYE = at(2470, 1168, 370), PARTS = ['body', 'lamps', 'wheel', 'dash', 'seats', 'lining', 'steering', 'lines', 'hydraulics', 'exhaust', 'fuel'];
 /** how the road lies around the car: across it for the outside views, straight ahead from the driver's seat */
-const TURN = {out: -.265, seat: .13}, LIGHT = {out: 1.5, seat: 2.7};
+const TURN = {out: -.265, seat: .13}, LIGHT = {out: 1.75, seat: 3.0};
 async function start() {
   const canvas = $('#stage'), picture = await new THREE.TextureLoader().loadAsync(crosswalk), renderer = new THREE.WebGLRenderer({canvas, antialias: true, powerPreference: 'high-performance'});configureStudioRenderer(renderer);
   const small = Math.min(innerWidth, innerHeight) < 700, scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(30, 1, .04, 1200), day = daylight(renderer, scene, {place: {picture, turn: TURN.out}, shadow: small ? 2048 : 4096});day.lamp.shadow.autoUpdate = false;
@@ -45,7 +45,7 @@ async function start() {
   }
   let faced = TURN.out, glass = null;const sunlight = day.lamp.intensity;
   /** the place for a view; the driver also gets a softer sun and live mirrors */
-  const face = v => { if (v === faced) return;faced = v;const inside = v === TURN.seat;day.turn(v);day.lamp.intensity = sunlight * (inside ? .6 : 1);if (opened) { glass ??= mirrors(renderer, scene, solids, EYE);if (inside) glass.draw(LIGHT.seat);glass.wear(inside); } };
+  const face = v => { if (v === faced) return;faced = v;const inside = v === TURN.seat;day.turn(v);day.seenFrom(inside ? EYE : null);day.lamp.intensity = sunlight * (inside ? .6 : 1);if (opened) { glass ??= mirrors(renderer, scene, solids, EYE);if (inside) glass.draw(LIGHT.seat);glass.wear(inside); } };
   const aim = p => new THREE.Vector3(-Math.cos(look.yaw) * Math.cos(look.pitch), Math.sin(look.pitch), Math.sin(look.yaw) * Math.cos(look.pitch)).add(p);
   function resize() { const w = canvas.clientWidth, h = canvas.clientHeight;renderer.setPixelRatio(Math.min(devicePixelRatio || 1, ratio));renderer.setSize(w, h, false);camera.aspect = w / h;camera.updateProjectionMatrix();dirty = 3; }
   addEventListener('resize', resize);resize();show('front', true);

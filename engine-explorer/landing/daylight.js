@@ -76,9 +76,9 @@ function photographed(renderer, scene, {picture, turn = 0}, {shadow, y}) {
   const lamp = new THREE.DirectionalLight(new THREE.Color(...P.lamp).multiplyScalar(1 / P.lamp[0]), P.lamp[0]);lamp.castShadow = true;lamp.target.position.set(1.55, .1, -.13);
   Object.assign(lamp.shadow.camera, {left: -3.1, right: 3.1, top: 2.5, bottom: -2.5, near: 1, far: 13});lamp.shadow.mapSize.set(shadow, shadow);lamp.shadow.bias = -.0003;lamp.shadow.normalBias = .012;lamp.shadow.radius = 2.6;group.add(lamp, lamp.target);
   // The photographed road, laid flat: it already holds its own light, so the car only takes light away from it.
-  const m = new THREE.ShadowMaterial();
+  const m = new THREE.ShadowMaterial(), from = new THREE.Vector3(1.55, y + P.eye, -.13), eye = {value: from.clone()};
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, {uPhoto: photo, uTurn: turned, uEye: {value: new THREE.Vector3(1.55, y + P.eye, -.13)}, uShade: {value: new THREE.Vector3(...P.shade)}});
+    Object.assign(s.uniforms, {uPhoto: photo, uTurn: turned, uEye: eye, uShade: {value: new THREE.Vector3(...P.shade)}});
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vAt;').replace('#include <project_vertex>', '#include <project_vertex>\nvAt = (modelMatrix * vec4(transformed, 1.)).xyz;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vAt;uniform vec3 uEye, uShade;${NOISE}${UNDER}${PHOTO}`).replace(/gl_FragColor = vec4\( color[^;]*;/, `
       vec3 way = normalize(vAt - uEye);vec2 q = vAt.xz;float px = length(fwidth(q)), near = smoothstep(16., 5., length(q - uEye.xz));
@@ -87,6 +87,8 @@ function photographed(renderer, scene, {picture, turn = 0}, {shadow, y}) {
   };
   const floor = new THREE.Mesh(new THREE.CircleGeometry(60, 72).rotateX(-Math.PI / 2).translate(1.55, 0, -.13), m);floor.position.y = y;floor.receiveShadow = true;floor.renderOrder = -4;group.add(floor);
   const day = {group, lamp, back, photographed: true,
+    /** the point the road is seen from: from inside the car it is the driver's own eye, so that posts and kerbs run straight into the ground */
+    seenFrom(p) { eye.value.copy(p || from); },
     /** turns the whole place around the car, sun and reflections included */
     turn(v) {
       turned.value = v;const a = (P.at - .5 - v) * 2 * Math.PI, c = Math.cos(P.high);world.sun.value.set(c * Math.cos(a), Math.sin(P.high), c * Math.sin(a));lamp.position.copy(lamp.target.position).addScaledVector(world.sun.value, 7);
